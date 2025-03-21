@@ -1,0 +1,19 @@
+setuptools~=70.0.0
+# 调度
+schedule~=1.2.2
+
+# mysql
+PyMySQL~=1.1.1
+pytz~=2025.1
+# postgresql
+psycopg2~=2.9.10
+# http
+requests~=2.32.3
+# influxdb
+influxdb~=5.3.2
+msgpack~=1.1.0
+# mqtt客户端
+paho-mqtt~=2.1.0
+
+# 蓝牙
+bleak~=0.22.3

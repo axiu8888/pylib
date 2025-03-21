@@ -1,0 +1,294 @@
+from typing import Any
+
+import pymysql
+import psycopg2
+
+from psycopg2 import sql
+
+from .core import singleton
+from .logger import get_logger
+
+
+log = get_logger()
+
+
+def connect_postgresql(conf: dict, **kwargs: Any):
+    """
+    连接 postgresql 数据库
+    :param conf: 配置： host、port、username、password、db
+    """
+    return psycopg2.connect(
+        host=conf['host'],
+        port=conf['port'],
+        user=conf['username'],
+        password=conf['password'],
+        dbname=conf['db'],
+        **kwargs
+    )
+
+
+def connect_mysql(conf: dict, **kwargs: Any):
+    """
+    连接 mysql 数据库
+    :param conf: 配置： host、port、username、password、db
+    """
+    return pymysql.connect(
+        host=conf['host'],
+        port=conf['port'],
+        user=conf['username'],
+        password=conf['password'],
+        database=conf['db'],
+        **kwargs
+    )
+    # import mysql.connector
+    # return mysql.connector.connect(
+    #     host=conf['host'],
+    #     port=conf['port'],
+    #     user=conf['username'],
+    #     password=conf['password'],
+    #     database=conf['db'],
+    #     **kwargs
+    # )
+
+
+def select(conn, command: str, auto_close=True):
+    """
+    查询
+    :param conn: 连接（MySQL 或 PostgreSQL）
+    :param command: SQL语句
+    :param auto_close: 是否自动关闭
+    """
+    # 创建一个游标对象
+    cur = conn.cursor()
+    try:
+        # 执行查询
+        log.debug(f"sql: {command}")
+        cur.execute(command)
+        columns = [column[0].encode().decode('utf-8') for column in cur.description]
+        # 获取所有行数据
+        results = cur.fetchall()
+        arr = []
+        # 遍历结果
+        for row in results:
+            record = {}
+            for i, v in enumerate(columns):
+                v = row[i]
+                record[columns[i]] = v
+            arr.append(record)
+    finally:
+        if auto_close:
+            # 关闭游标和数据库连接
+            cur.close()
+    return arr
+
+
+def count(conn, command: str):
+    """
+    查询
+    :param conn: 连接（MySQL 或 PostgreSQL）
+    :param command: SQL语句
+    """
+    arr = select(conn=conn, command=command)
+    return arr[0] if len(arr) == 1 else arr
+
+
+def insert_or_update(conn, table: str, records: [], primary_key: str = 'id', auto_commit=True, auto_close=True):
+    """
+    数据库插入或更新
+    :param conn: 连接（MySQL 或 PostgreSQL）
+    :param table: 表
+    :param records: 插入的记录
+    :param primary_key: 主键的字段
+    :param auto_commit: 是否自动提交
+    :param auto_close: 是否自动关闭
+    """
+    if records is None or len(records) <= 0:
+        return
+    if table is None:
+        raise Exception("缺少table参数!")
+    # 创建一个游标对象
+    cur = conn.cursor()
+    try:
+        # 构建 SQL 插入或更新语句
+        for record in records:
+            fields = [field for field in record]
+            values = [record[name] for name in record]
+            placeholder = ['%s' for field in record]
+            if isinstance(conn, pymysql.Connection):
+                update_fields = [f"{field} = VALUES({field})" for field in record if field != primary_key]
+                insert_sql = f"""INSERT INTO {table} ({", ".join(fields)}) VALUES ({', '.join(placeholder)}) ON DUPLICATE KEY UPDATE {", ".join(update_fields)};"""
+                log.debug(insert_sql)
+                cur.execute(insert_sql, values)
+            else:
+                update_fields = [f"{field} = EXCLUDED.{field}" for field in record]
+                insert_sql = f"""INSERT INTO {table} ({", ".join(fields)}) VALUES ({', '.join(placeholder)}) ON CONFLICT (id) DO UPDATE SET {", ".join(update_fields)};"""
+                log.debug(insert_sql)
+                # 执行插入或更新操作
+                cur.execute(sql.SQL(insert_sql), [record[name] for name in record])
+        if auto_commit:
+            # 提交事务
+            conn.commit()
+    finally:
+        if auto_close:
+            # 关闭游标和连接
+            cur.close()
+    pass
+
+
+def execute(conn, command: str, handle=None, fetchall=False, auto_commit=False, auto_close=True):
+    """
+    执行SQL
+    :param conn: 连接（MySQL 或 PostgreSQL）
+    :param command: SQL
+    :param auto_commit: 是否自动提交
+    :param auto_close: 是否自动关闭
+    :param handle: 结果处理
+    :param fetchall: 是否拉取结果
+    """
+    if command is None:
+        raise Exception("sql 不能为空!")
+    log.debug(command)
+    # 创建一个游标对象
+    cur = conn.cursor()
+    try:
+        from psycopg2 import sql
+        if isinstance(conn, pymysql.Connection):
+            cur.execute(command)
+        else:
+            cur.execute(sql.SQL(command))
+
+        if handle is not None:
+            rows = cur.fetchall() if fetchall else None
+            handle(cur, rows)
+
+        if auto_commit:
+            # 提交事务
+            conn.commit()
+    finally:
+        if auto_close:
+            # 关闭游标和连接
+            cur.close()
+
+
+def execute_sql(conn, command: str):
+    """
+    执行SQL语句
+    :param conn: 连接（MySQL 或 PostgreSQL）
+    :param command: SQL
+    :return: 返回结果
+    """
+    try:
+        return execute(conn=conn, command=command, auto_commit=True, handle=None, fetchall=False)
+    except Exception as e:
+        log.warn(f"exec error, sql: {command}")
+        raise e
+
+
+def parse_cmd_query(lines: list[str]):
+    """
+    解析命令行查询记录
+    :param lines: 命令行结果
+    :return: 返回解析的结果
+    """
+    split_pos = [i for i in range(len(lines)) if '----' in lines[i]]
+    if len(split_pos) <= 0:
+        return
+    pos = split_pos[0]
+    headers: list[str] = [v.strip() for v in lines[pos - 1].split(' | ')]
+    records = []
+    for i, line in enumerate(lines):
+        if len(line.strip()) > 0 and i > pos:
+            values = [v.strip() for v in line.split(' | ')]
+            record = {}
+            for j, header in enumerate(headers):
+                record[header] = values[j] if j < len(values) and len(values[j]) > 0 else None
+            records.append(record)
+    return records
+
+
+@singleton
+class DbUtils(object):
+    def __init__(self):
+        ...
+
+    def connect_postgresql(self, conf: dict, **kwargs: Any):
+        """
+        连接 postgresql 数据库
+        :param conf: 配置： host、port、username、password、db
+        """
+        return connect_postgresql(conf, **kwargs)
+
+    def connect_mysql(self, conf: dict, **kwargs: Any):
+        """
+        连接 mysql 数据库
+        :param conf: 配置： host、port、username、password、db
+        """
+        return connect_mysql(conf, **kwargs)
+
+    def select(self, conn, command: str, auto_close=True):
+        """
+        查询
+        :param conn: 连接（MySQL 或 PostgreSQL）
+        :param command: SQL语句
+        :param auto_close: 是否自动关闭
+        """
+        # 创建一个游标对象
+        return select(conn=conn, command=command, auto_close=auto_close)
+
+    def count(self, conn, command: str):
+        """
+        查询
+        :param conn: 连接（MySQL 或 PostgreSQL）
+        :param command: SQL语句
+        """
+        return count(conn=conn, command=command)
+
+    def insert_or_update(self, conn, table: str, records: [], primary_key: str = 'id',
+                         auto_commit=True, auto_close=True):
+        """
+        数据库插入或更新
+        :param conn: 连接（MySQL 或 PostgreSQL）
+        :param table: 表
+        :param records: 插入的记录
+        :param primary_key: 主键的字段
+        :param auto_commit: 是否自动提交
+        :param auto_close: 是否自动关闭
+        """
+        insert_or_update(conn=conn, table=table, records=records, primary_key=primary_key,
+                         auto_commit=auto_commit, auto_close=auto_close)
+        ...
+
+    def execute(self, conn, command: str, handle=None, fetchall=False, auto_commit=False, auto_close=True):
+        """
+        执行SQL
+        :param conn: 连接（MySQL 或 PostgreSQL）
+        :param command: SQL
+        :param auto_commit: 是否自动提交
+        :param auto_close: 是否自动关闭
+        :param handle: 结果处理
+        """
+        execute(conn=conn, command=command, handle=handle, fetchall=fetchall,
+                auto_commit=auto_commit, auto_close=auto_close)
+
+    def execute_sql(self, conn, command: str):
+        """
+        执行SQL
+        :param conn:
+        :param command:
+        :return:
+        """
+        return execute_sql(conn=conn, command=command)
+
+    def parse_cmd_query(self, lines: list[str]):
+        """
+        解析命令行查询记录
+        :param lines: 命令行结果
+        :return: 返回解析的结果
+        """
+        return parse_cmd_query(lines)
+
+
+dbutils = DbUtils()
+"""
+db 工具
+"""

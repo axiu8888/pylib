@@ -1,0 +1,1200 @@
+"""
+采集器解析
+"""
+import binascii
+import datetime
+import json
+import logging
+import math
+import os
+import time
+from enum import Enum
+
+import schedule
+
+from ..binary import binary
+from ..core import Udp, singleton, dateutils
+from ..logger import get_logger
+
+
+log = get_logger()
+
+
+class PacketType(Enum):
+    """
+    数据包类型
+    """
+    register = 0x01 & 0xFF  # 注册
+    realtime = 0x03 & 0xFF  # 实时数据
+    realtime2 = 0xF3 & 0xFF  # 肺康复的数据包，包含流速仪数据
+    realtime3 = 0x04 & 0xFF  # 实时数据
+    fast_upload = 0x10 & 0xFF  # 集中上传通用数据包
+    feedback_fast_upload = 0x43 & 0xFF  # 集中上传通用数据包 = 响应)
+    packet_retry = 0x08 & 0xFF  # 丢包重传
+    feedback_packet_retry = 0x83 & 0xFF  # 丢包重传 = 响应)
+    feedback_set_time = 0x09 & 0xFF  # 设置时间反馈
+    feedback_delete_log = 0x0A & 0xFF  # 删除日志文件反馈 10
+    feedback_switch_status = 0x0B & 0xFF  # 状态开关提示
+    unregister = 0x0C & 0xFF  # 收到注销反馈包
+    feedback_bluetooth = 0x0D & 0xFF  # 蓝牙配置反馈
+    feedback_realtime = 0x04 & 0xFF  # 实时数据反馈
+    blood_pressure_measure = 0x0E & 0xFF  # 开始测量血压
+    blood_pressure_data = 0x0F & 0xFF  # 血压采集数据包
+    _5bl1_feedback = 0x10 & 0xFF  # 5bl1 采集控制指令反馈
+    _5bl1_heartbeat = 0x11 & 0xFF  # 5bl1 设备心跳
+    feedback_upgrade = 0x20 & 0xFF  # 固件升级
+    simulate = 0xEE & 0xFF  # 模拟程序
+    unknown = 0  # 未知
+
+    def is_realtime(self):
+        """ 检查是否为实时数据类型 """
+        return True if (self == PacketType.realtime
+                        or self == PacketType.realtime2
+                        or self == PacketType.realtime3
+                        or self == PacketType.simulate) else False
+
+    def is_data(self):
+        """ 检查是否为数据类型 """
+        if self.is_realtime():
+            return True
+        return True if self == PacketType.feedback_packet_retry or self == PacketType.feedback_fast_upload else False
+
+
+class Packet:
+    """解析后的数据包"""
+
+    packetLength: int
+    """包长度"""
+
+    type: int
+    """包类型"""
+
+    packetType: PacketType
+    """包类型"""
+
+    deviceId: str
+    """设备ID，16进制的设备ID，参考{@link #deviceCode}"""
+
+    deviceCode: int
+    """设备号，4个字节的设备编码，参考{@link #deviceId}"""
+
+    versionName: str
+    """版本名"""
+
+    versionCode: int
+    """版本号：整形的数值"""
+
+    realtime: bool
+    """是否实时数据包"""
+
+    packageSn: int
+    """包序号"""
+
+    deviceDate: str
+    """设备时间"""
+
+    time: int
+    """设备时间戳 秒"""
+
+    ecgList: []
+    """心电信号"""
+
+    xList: []
+    """三轴：X轴"""
+
+    yList: []
+    """三轴：Y轴"""
+
+    zList: []
+    """三轴：Z轴"""
+
+    rawRespList: []
+    """呼吸list"""
+
+    rawAbdominalRespList: []
+    """腹呼吸list"""
+
+    spo2List: []
+    """血氧list"""
+
+    temperatureTime: str
+    """体温计时间"""
+
+    temperature: int
+    """体温"""
+
+    pulseRate: int
+    """脉率"""
+
+    deviceOverload: int
+    """设备功耗过高标识"""
+
+    respConnState: int
+    """胸呼吸连接状态"""
+
+    abdominalConnState: int
+    """腹呼吸连接状态"""
+
+    spo2Signal: int
+    """血氧信号强度"""
+
+    respRatio: int
+    """胸呼吸系数"""
+
+    abdominalRatio: int
+    """腹呼吸系数"""
+
+    spo2: int
+    """血氧饱和度"""
+
+    powerOn: int
+    """开机数据包 1：开机数据包 0：非开机数据包"""
+
+    calibrationTime: int
+    """时间校准参数，如果为1则需要发送时间校准指令"""
+
+    elecMmhgConnState: int
+    """电子血压计连接状态"""
+
+    spo2ConnState: int
+    """血氧设备连接状态 0正常 1告警"""
+
+    temperatureConnState: int
+    """体温设备连接状态"""
+
+    spo2ProbeConnState: int
+    """血氧设备探头连接状态"""
+
+    ecgConnState: int
+    """心电导联脱落状态"""
+
+    flowmeterConnState: int
+    """流速仪连接断开标识"""
+
+    flowmeterBatteryAlarm: int
+    """流速仪电量低告警"""
+
+    deviceOuterBatteryAlarm: int
+    """外部电池电量低告警"""
+
+    temperatureBatteryAlarm: int
+    """蓝牙体温计电池电量低告警"""
+
+    spo2BatteryAlarm: int
+    """蓝牙血氧电池电量告警"""
+
+    elecMmhgBatteryAlarm: int
+    """蓝牙血压计电池电量低告警"""
+
+    """----------------开关  0-关 1-开"""
+
+    flowmeterSwitch: int
+    """流速计开关"""
+
+    elecMmhgSwitch: int
+    """血压计开关"""
+
+    spo2Switch: int
+    """蓝牙血氧计开关"""
+
+    temperatureSwitch: int
+    """蓝牙体温计开关"""
+
+    batteryLowLightSwitch: int
+    """锂电池电量低绿闪开关"""
+
+    batteryLowShockSwitch: int
+    """锂电池电量低震动开关"""
+
+    bluetoothLightSwitch: int
+    """蓝牙设备电量低绿闪"""
+
+    bluetoothConnSwitch: int
+    """蓝牙设备连接断开蓝闪"""
+
+    """----------------电量------------------"""
+
+    deviceBattery: int
+    """设备电量"""
+
+    temperatureBattery: int
+    """体温计电量"""
+
+    spo2Battery: int
+    """血氧电量"""
+
+    deviceOuterBattery: int
+    """设备外部电池电量"""
+
+    elecMmhgBattery: int
+    """电子血压计电量"""
+
+    flowmeterBattery: int
+    """流速计电量"""
+
+    wifiSignal: int
+    """wifi信号强度"""
+
+    apMac: str
+    """设备连接wifi热点的mac"""
+
+    flowmeter: bool
+    """是否启用肺康复的设备"""
+
+    breath: []
+    """是否是呼气"""
+
+    realtimeFlowVelocity: []
+    """实时流速"""
+
+    realtimeVolume: []
+    """实时容积"""
+
+    batteryLevelGridCount: int
+    """电池电量格数"""
+
+    carepatchTemperature: int
+    """质子体温"""
+
+    carepatchSn: int
+    """质子体温包序号"""
+
+    def __init__(self):
+        pass
+
+
+
+class ZCenterPacket(object):
+    """中央台数据包"""
+
+    head: str
+    """包头"""
+
+    packageType: int
+    """类型"""
+
+    length: int
+    """长度"""
+
+    orderNum: int
+    """床号"""
+
+    deviceId: str
+    """设备ID"""
+
+    packageSn: int
+    """包序号"""
+
+    respList: []
+    """胸呼吸波形"""
+
+    abdominalList: []
+    """腹呼吸波形"""
+
+    ecgList: []
+    """心电波形"""
+
+    spo2List: []
+    """血氧波形"""
+
+    hr: int
+    """心率"""
+
+    rr: int
+    """呼吸率"""
+
+    pulseRate: int
+    """脉率"""
+
+    temperature: int
+    """体温"""
+
+    spo2: int
+    """血氧"""
+
+    outBattery: int
+    """外部电池电量"""
+
+    connAbnormal: int
+    """连接异常"""
+
+    signalAbnormal: int
+    """signal异常"""
+
+    otherAbnormal: int
+    """其他异常"""
+
+    gesture: int
+    """体位"""
+
+    wifiSignal: int
+    """wifi信号"""
+
+    calibration: int
+    """肺康复，是否校准,用于在pad端显示校准过的还是呼吸波形"""
+
+    eiRatio: int
+    """实时呼吸比"""
+
+    caRatio: int
+    """实时胸腹呼吸共享比"""
+
+    tidalVolumeList: []
+    """潮气量"""
+
+    hrAlarm: int
+    """
+    心率告警, [631]
+     * NORMAL_SINUS_RHYTHM = prepare_1, // 窦性心律
+     * SINUS_TACHYCARDIA = prepare_2, // 窦性心动过速
+     * SINUS_BRADYCARDIA = 3, // 窦性心动过缓
+     * SUPRAVENTRICULAR_PREMATURE_CONTRACTION = 4, // 室上性期前收缩
+     * PAC_BIGEMINY = 5, // 室上性期前收缩二联律
+     * PAC_TRIGEMINY = 6, // 室上性期前收缩三联律
+     * PAIR_PAC = 7, // 成对室上性期前收缩
+     * SHORT_TUN = 8, // 短阵室上性心动过速
+     * ATRIAL_FIBRILLATION = 9, // 心房颤动
+     * ATRIAL_FLUTTER = 10, // 心房扑动
+     * PREMATURE_VENTRICULAR_CONTRACTION = 11, // 室性期前收缩
+     * PVC_BIGEMINY = 12, // 室性期前收缩二联律
+     * PVC_TRIGEMINY = 13, // 室性期前收缩三联律
+     * PAIR_PVC = 14, // 成对室性期前收缩
+     * VENTRICULAR_TACHYCARDIA = 15, // 室性心动过速
+     * VENTRICULAR_FIBRILLATION = 16, // 室颤
+     * LONG_RR_INTERVAL = 17, // 长RR间期
+     * BEAT_STOP = 18, // 停搏
+    """
+
+    acceleration: int
+    """加速度"""
+
+    step: int
+    """步数"""
+
+    sportTrends: int
+    """运动趋势"""
+
+    time: int
+    """时间 秒"""
+
+    bpTime: int
+    """血压时间"""
+
+    systolic: int
+    """收缩压"""
+
+    diastolic: int
+    """舒张压"""
+
+    volume: int
+    """volume"""
+
+    circle: int
+    """是否加圈：0-否、1-是"""
+
+    spo2Battery: int
+    """血氧电池电量"""
+
+    chbr: []
+    """过滤后的胸呼吸"""
+    abbr: []
+    """过滤后的腹呼吸"""
+    x: []
+    """x轴波形"""
+    y: []
+    """y轴波形"""
+    z: []
+    """z轴波形"""
+
+    def __init__(self):
+        pass
+
+
+_HEAD = (0x55, 0xAA)
+"""包头"""
+
+_WAVE_BIT = (0b00000011, 0b00001100, 0b00110000, 0b11000000)
+"""波形高位需要相 & 的位"""
+
+_MOVE = (0, 2, 4, 6)
+"""移位"""
+
+_batteryLevelCache = dict()
+"""电池电量"""
+
+_temperatureSnCache = dict()
+"""体温序号缓存"""
+
+
+class BatteryLevel(Enum):
+    """电池电量"""
+
+    COLLECTOR_INNER = 0
+    """采集器内部电池"""
+
+    COLLECTOR_OUTER = 1
+    """采集器外部电池"""
+
+    THERMOMETER = 2
+    """体温计电池"""
+
+    OXIMETER = 3
+    """血氧计电池"""
+
+    SPHYGMOMANOMETER = 4
+    """血压计电池"""
+
+    FLOWMETER = 5
+    """流速仪电池"""
+
+    UNKNOWN = 0xff
+    """流速仪电池"""
+
+    pass
+
+
+@singleton
+class CollectorParser:
+    def is_head(self, data: [], start: int = 0):
+        """是否为数据头"""
+        return data[start] == _HEAD[0] and data[start + 1] == _HEAD[1]
+
+    def length(self, data: [], start=2):
+        """长度，除包头外的剩余字节"""
+        return binary.bytes_to_number(data, start, 2)
+
+    def is_collector_length(self, data: [], start=2):
+        """是否为采集器的数据长度"""
+        return (2 + self.length(data, start)) == len(data)
+
+    def check_sum(self, data: [], start=0):
+        """计算校验和"""
+        v = 0
+        for i in range(start, min(start + 545 - 1, len(data) - 1)):
+            v += data[i]
+        return v & 0xFF
+
+    def verify(self, data: [], start=0, checksum=False):
+        """验证UDP数据"""
+        sum_result = True
+        if checksum:
+            sum_result = self.check_sum(data, start) == data[min(start + 545 - 1, len(data) - 1)]
+        return self.is_head(data, start) \
+            and self.is_collector_length(data, start + 2) \
+            and sum_result
+
+    def get_device_id(self, data: [], start=4, size=4):
+        """解析设备ID"""
+        return binary.bytes_to_hex(data[4:8])
+
+    def get_packet_type(self, data: [], start=8):
+        """解析数据包类型"""
+        try:
+            return PacketType(data[start] & 0xFF)
+        except:
+            return PacketType.unknown
+
+    def parse_header(self, data: []):
+        """
+        解析文件头
+        :param data: 文件头的字节数据
+        :return: 返回解析的对象
+        """
+        try:
+            head_str = data.decode('UTF-8') if isinstance(data, bytes) else data
+        except:
+            head_str = data.decode("ISO-8859-1")
+        if "SensEcho" in head_str:
+            array = head_str.rstrip().split('_')
+            return dict(manufacturer=array[0],  # 厂商名
+                        deviceName=array[1],  # 设备名称
+                        firmwareVersion=array[3].split(':')[1],  # 固件版本
+                        hardwareVersion=array[4].split(':')[1],  # 硬件版本
+                        deviceId=array[5].split(':')[1],  # 设备ID
+                        resp=array[6].split(':')[1],  # 呼吸位数和采样率
+                        ecg=array[7].split(':')[1],  # 心电位数和采样率
+                        axes=array[8].split(':')[1],  # 三轴位数和采样率
+                        spo2=array[9].split(':')[1],  # 血氧位数和采样率
+                        )
+        return None
+
+    def get_sn(self, data: [], start: int = None):
+        """解析包序号"""
+        start = 9 if not start and self.is_head(data) else 0 if not start else start
+        return binary.bytes_to_number(data, start, 4)
+
+    def get_time(self, data: [], start: int = None, size=4):
+        """解析时间"""
+        start = 13 if not start and self.is_head(data) else 0 if not start else start
+        timestamp = binary.bytes_to_number(data, start, 4) * 1.0
+        if size == 6:
+            timestamp = timestamp + binary.bytes_to_number[data, start + 4, 2] * 0.001
+        return timestamp
+
+    def __right_move(self, b, move: int):
+        """
+        右移
+        :param b: 字节
+        :param move: 右移的位数
+        :return: 返回右移的结果
+        """
+        value = b
+        if move == 0:
+            value = (b & 0b00000001)
+        elif move == 1:
+            value = (b & 0b00000010)
+        elif move == 2:
+            value = (b & 0b00000100)
+        elif move == 3:
+            value = (b & 0b00001000)
+        elif move == 4:
+            value = (b & 0b00010000)
+        elif move == 5:
+            value = (b & 0b00100000)
+        elif move == 6:
+            value = (b & 0b01000000)
+        elif move == 7:
+            value = (b & 0b10000000)
+        return value >> move
+
+    def parse_packet(self, data: [], start=0, device_id: str = None) -> Packet:
+        if not isinstance(start, int):
+            raise ValueError("start must be int")
+        if not isinstance(device_id, str):
+            if device_id:
+                raise ValueError("device_id must be string")
+            else:
+                device_id = self.get_device_id(data, start=start + 4)
+        """
+        解析数据包
+        :param data: 数据
+        :param start: 开始的位置
+        :param device_id: 设备ID
+        :return: 返回解析后的包对象
+        """
+        start = start + 9 if self.verify(data=data, start=start, checksum=False) else start
+
+        pkt: Packet = Packet()
+        pkt.deviceId = device_id
+        pkt.deviceCode = binary.hex_to_number(device_id) if device_id is not None and isinstance(device_id, str) else 0
+        pkt.packetType = self.get_packet_type(data, 8) if start == 9 else PacketType.realtime
+        # 包序号: (0 ~ 3)
+        pkt.packageSn = self.get_sn(data, start)
+        # 获取设备时间: (4 ~ 9)
+        pkt.time = self.get_time(data, start + 4)
+        pkt.deviceDate = dateutils.fmt(pkt.time)
+
+        # 解析波形数据
+        # 胸呼吸波形: (10 ~ 59) => 50
+        pkt.rawRespList = self.parse_array(data, start + 10, start + 60, 2)
+        # 腹呼吸波形: (60 ~ 109) => 50
+        pkt.rawAbdominalRespList = self.parse_array(data, start + 60, start + 110, 2)
+        # 心电波形: (110 ~ 361) => [4 * (50 + 13) = 252]
+        pkt.ecgList = self.parse_wave(4, 50, 13, data, start + 110)
+        # 加速度波形数据 (362, 456) => 96
+        # X轴 (362, 393) => [25 + 7 = 32]
+        pkt.xList = self.parse_wave(1, 25, 7, data, start + 362)
+        # Y轴 (394, 425) => [25 + 7 = 32]
+        pkt.yList = self.parse_wave(1, 25, 7, data, start + 394)
+        # Z轴 (426, 457) => [25 + 7 = 32]
+        pkt.zList = self.parse_wave(1, 25, 7, data, start + 426)
+        # 血氧波形: (458, 507) => 50
+        pkt.spo2List = self.parse_spo2_array(data=data, start=start + 458, end=start + 508)
+
+        # 包含流速仪数据: (544, 668)
+        pkt.flowmeter = (data[start + 8] & 0xFF) == 0xF3 and len(data) > (544 + 50)
+        if pkt.flowmeter:
+            # 流速仪第0组数据 (544, 549]
+            # 25组，
+            # 第一组:
+            # 吹气或呼吸(0/1)，1个字节(544)
+            # 实时流速值 ml/s，2个字节(545, 547]
+            # 实时容积 ml，2个字节(547, 549]
+            pkt.breathList = [0] * 25
+            pkt.flowVelocityList = [0] * 25
+            pkt.volumeList = [0] * 25
+            j = start + 544
+            for i in range(25):
+                pkt.breathList[i] = data[i + j] & 0xFF
+                pkt.flowVelocityList[i] = binary.bytes_to_number([data[i + j + 1], data[i + j + 2]])
+                pkt.volumeList[i] = binary.bytes_to_number([data[i + j + 3], data[i + j + 4]])
+                j += 5
+
+        # 体温时间: (508, 511)
+        pkt.temperatureTime = self.get_time(data, 508 + start, 4) * 1000
+
+        # 参数高位：(512)
+        param_high = data[512 + start]
+        # 设备功耗过高标志       (5)
+        pkt.deviceOverload = self.__right_move(param_high, 5)
+        # 胸呼吸连接标志( 0 连接 (6)
+        pkt.respConnState = self.__right_move(param_high, 6)
+        # 腹呼吸连接标志( 0 连接 (7)
+        pkt.abdominalConnState = self.__right_move(param_high, 7)
+        # 血氧信号强度(513)
+        pkt.spo2Signal = data[513 + start]
+        # 胸呼吸系数(514)
+        pkt.respRatio = data[513 + start]
+        # 腹呼吸系数(515)
+        pkt.abdominalRatio = (data[515 + start] & 0xff)
+        # 体温(516)
+        pkt.temperature = ((self.__right_move(param_high, 2) << 8) | (data[516 + start] & 0xFF))
+        # 血氧饱和度(517)
+        pkt.spo2 = data[517 + start]
+
+        # 设备状态: (518)   ... 0 为正常; / 1 为告警;
+        # 开机标志在开机第一包数据该位置 1, 其他数据包该位置 0;
+        # 时间设置标志开机置 1,在接收到时间设备指令后置 0
+        device_state = data[518 + start]
+        # 心电导联脱落状态
+        pkt.ecgConnState = self.__right_move(device_state, 0)
+        # 血氧探头脱落标志
+        pkt.spo2ProbeConnState = self.__right_move(device_state, 1)
+        # 体温连接断开标志
+        pkt.temperatureConnState = self.__right_move(device_state, 2)
+        # 血氧连接断开标志
+        pkt.spo2ConnState = self.__right_move(device_state, 3)
+        # 血压连接断开标志
+        pkt.elecMmhgConnState = self.__right_move(device_state, 4)
+        # 流速仪连接断开标志
+        pkt.flowmeterConnState = self.__right_move(device_state, 5)
+        # 时间设置标志
+        pkt.calibrationTime = self.__right_move(device_state, 6)
+        # 开机标志
+        pkt.powerOn = self.__right_move(device_state, 7)
+
+        # 电量提示：(519)   0 为正常; 1 为告警
+        battery_hint = data[519 + start]
+        # 外部电池电量低
+        pkt.deviceOuterBatteryAlarm = self.__right_move(battery_hint, 0)
+        # 蓝牙体温计电量低
+        pkt.temperatureBatteryAlarm = self.__right_move(battery_hint, 1)
+        # 蓝牙血氧电量低
+        pkt.spo2BatteryAlarm = self.__right_move(battery_hint, 2)
+        # 蓝牙血压计电量低
+        pkt.elecMmhgBatteryAlarm = self.__right_move(battery_hint, 3)
+        # 流速仪电量低
+        pkt.flowmeterBatteryAlarm = self.__right_move(battery_hint, 4)
+
+        # 状态开关: (520)，0为关; 1为开
+        switch_state = data[520 + start]
+        # 蓝牙连接断开蓝闪
+        pkt.bluetoothConnSwitch = self.__right_move(switch_state, 0)
+        # 锂电池电量低绿闪
+        pkt.batteryLowLightSwitch = self.__right_move(switch_state, 1)
+        # 锂电池电量低震动
+        pkt.batteryLowShockSwitch = self.__right_move(switch_state, 2)
+        # 蓝牙设备电量低绿闪
+        pkt.bluetoothLightSwitch = self.__right_move(switch_state, 3)
+        # 蓝牙体温计开关位
+        pkt.temperatureSwitch = self.__right_move(switch_state, 4)
+        # 蓝牙血氧计开关位
+        pkt.spo2Switch = self.__right_move(switch_state, 5)
+        # 蓝牙血压计开关位
+        pkt.elecMmhgSwitch = self.__right_move(switch_state, 6)
+        # 蓝牙流速仪开关位
+        pkt.flowmeterSwitch = self.__right_move(switch_state, 7)
+
+        # 电量: (521)
+        try:
+            battery_type = BatteryLevel(data[521 + start])
+        except:
+            battery_type = BatteryLevel.UNKNOWN
+
+        battery = _batteryLevelCache.get(device_id)
+        if battery is None:
+            battery = dict()
+            _batteryLevelCache[device_id] = battery
+        if battery_type != BatteryLevel.COLLECTOR_INNER and battery_type != BatteryLevel.COLLECTOR_OUTER:
+            battery[battery_type.name] = data[522 + start] & 0xFF
+        else:
+            power = math.floor(((((data[522 + start] & 0xFF) - 15) * 5 + 3200 - 3300) / (4050 - 3300)) * 100)
+            battery[battery_type.name] = max(min(power, 100), 0)
+        # 0：内部电池
+        pkt.deviceBattery = battery.get(BatteryLevel.COLLECTOR_INNER.name, None)
+        # 1：外部电池
+        pkt.deviceOuterBattery = battery.get(BatteryLevel.COLLECTOR_OUTER.name, None)
+        # 2：体温计电池
+        pkt.temperatureBattery = battery.get(BatteryLevel.THERMOMETER.name, None)
+        # 3：血氧计电池
+        pkt.spo2Battery = battery.get(BatteryLevel.OXIMETER.name, None)
+        # 4：血压计电池
+        pkt.elecMmhgBattery = battery.get(BatteryLevel.SPHYGMOMANOMETER.name, None)
+        # 5：流速仪
+        pkt.flowmeterBattery = battery.get(BatteryLevel.FLOWMETER.name, None)
+
+        # WiFi信号强度(523)
+        pkt.wifiSignal = -(data[523 + start] & 0xFF)
+        # 脉率 (524)
+        pkt.pulseRate = ((self.__right_move(param_high, 1) << 8) | (data[524 + start] & 0xFF))
+
+        pkt.temperature = 0 if pkt.temperatureSwitch != 1 or pkt.temperatureConnState != 1 else pkt.pulseRate
+
+        # AP MAC (525, 529)
+        ap_mac = data[525 + start:525 + start + 5]
+        if device_id is not None and device_id.startswith('11'):
+            # 体温数据
+            temperature_sn = ap_mac[2] & 0xFF
+            old_temperature_sn = _temperatureSnCache.get(device_id)
+            pkt.carepatchSn = temperature_sn
+            if old_temperature_sn is not None:
+                if temperature_sn != old_temperature_sn:
+                    temperature = (((ap_mac[0] & 0xFF) << 8) | (ap_mac[1] & 0xFF))
+                    pkt.carepatchTemperature = temperature
+                    _temperatureSnCache[device_id] = temperature_sn
+                else:
+                    pkt.carepatchTemperature = None
+            else:
+                pkt.carepatchTemperature = None
+                _temperatureSnCache[device_id] = temperature_sn
+        # pkt.setTemperature = 0
+        else:
+            pkt.apMac = ap_mac.hex()
+
+        # 电池电量格数
+        pkt.batteryLevelGridCount = data[534 + start] & 0xFF
+
+        # 版本号 (530)
+        version = data[530 + start]
+        if version != 0:
+            # 高位
+            high = (version & 0b11100000) >> 5
+            # 中位
+            middle = (version & 0b00011100) >> 2
+            # 低位
+            low = version & 0b00000011
+            # 固件版本
+            pkt.versionCode = (high << 5) | (middle << 2) | low
+            pkt.versionName = f"{high}.{middle}.{low}"
+
+        return pkt
+
+    def parse_spo2_array(self, data: [], start: int, end: int):
+        """
+        解析血氧
+        """
+        return [data[i] & 0b01111111 for i in range(start, end)]
+
+    def parse_array(self, data: list, start: int, end: int, byte_size: int) -> list:
+        """解析数组"""
+        arr_len = int((end - start) / byte_size)
+        if byte_size == 1:
+            return [data[start + i] & 0xFF for i in range(arr_len)]
+        else:
+            return [binary.bytes_to_number(data[start + i * byte_size: start + (i + 1) * byte_size]) for i in
+                    range(arr_len)]
+
+    def parse_wave(self, group: int, wave_len: int, high_len: int, data: list, start: int) -> list:
+        """解析波形数组"""
+        return [
+            self.calculate(wave_len, high_len, data, start, n, j)
+            for n in range(group)
+            for j in range(wave_len)
+        ]
+
+    def calculate(self, wave_len, high_len, data, start, group, index):
+        # 数据范围是“左开右闭”，以心电波形数据为例，其他同理
+        # ============================================
+        # 心电波形: (119, 371] == >: 252
+        # ============================================
+        # 心电波形1(高位)(119, 132] == >: 13
+        # 心电波形1(低位)(132, 182] == >: 50
+        # ============================================
+        # 心电波形2(高位)   (182, 195]   ==>: 13
+        # 心电波形2(低位)   (195, 245]   ==>: 50
+        # ============================================
+        # 心电波形3(高位)   (245, 258]   ==>: 13
+        # 心电波形3(低位)   (258, 308]   ==>: 50
+        # ============================================
+        # 心电波形4(高位)   (308, 321]   ==>: 13
+        # 心电波形4(低位)   (321, 371]   ==>: 50
+        # ============================================
+        # 4 * 63 ==>: 252
+        # ============================================
+        # 1个字节有8位
+        # 每个波形的高位占2两位，如下标为119的字节值，8位分别为(132 ~ 136] 4个波形提供高位
+        # ============================================
+        # 以波形1为例：(119, 182]
+        # 假如下标119的值为：55，即：‭0011 0111‬，第0个波形值取(0, 2]的2位(11)
+        # 假如下标119的值为：55，即：‭0011 0111‬，第1个波形值取(2, 4]的2位(01)
+        # 假如下标119的值为：55，即：‭0011 0111‬，第2个波形值取(4, 6]的2位(11)
+        # 假如下标119的值为：55，即：‭0011 0111‬，第3个波形值取(6, 8]的2位(00)
+
+        # 则，(((data[119] & (0000 0011)) >>> 0) << 8) | (data[132] & 0xFF)
+        # 则，(((data[119] & (0000 1100)) >>> 2) << 8) | (data[133] & 0xFF)
+        # 则，(((data[119] & (0011 0000)) >>> 4) << 8) | (data[134] & 0xFF)
+        # 则，(((data[119] & (1100 0000)) >>> 6) << 8) | (data[135] & 0xFF)
+
+        # 共有4组，每组占63个字节，n记录是第几组，假如第0组的第9个值，
+        # 即，
+        # 高位为：data[(n * 63) + (i / 4) + start]  ==>: data[(0 * 63) + (8 / 4) + 119] = data[121]
+        # (data[121] & WAVE_BIT[i % 4]) >>> MOVE[i % 4]
+        #
+        # 低位为：data[(n * 63) + 13 + start]  ==>: data[(0 * 63) + 13 + 119] = data[132]
+        # (data[132] & 0xFF)
+
+        # 高位 | 低位  ==> 波形值
+
+        size = wave_len + high_len
+        try:
+            high = ((((data[group * size + int(index / 4) + start] & 0xFF) & _WAVE_BIT[index % 4]) >> _MOVE[index % 4]) << 8)
+            low = (data[group * size + high_len + index + start] & 0xFF)
+            return high | low
+        except Exception as e:
+            print(e)
+
+    def convert_to_udp(self, device_id: str, src: [], start=0, packet_sn=0, timestamp=0):
+        """
+        转换成UDP数据包
+        :param device_id: 设备ID，字节数组或字符串
+        :param src: 数据(576字节)
+        :param start: 开始读取的位置
+        :param packet_sn: 包序号
+        :param timestamp: 时间
+        :return: 返回转换后的UDP数据包
+        """
+        dest = bytearray([0] * 545)
+        # 包头
+        dest[0] = 0x55
+        dest[1] = 0xAA
+        # 长度, 543
+        dest[2] = 0x02
+        dest[3] = 0x1F
+
+        # 拷贝设备ID, 4 ~ 7
+        # device_id =
+        if isinstance(device_id, str):
+            device_id = binascii.unhexlify(device_id)
+        binary.arraycopy(device_id, 0, dest, 4, 4)
+
+        # 类型
+        dest[8] = 0x03
+
+        # len: 2(head) + 2(length) + 4(deviceId) + 1(type) + 1(checkSum)
+        binary.arraycopy(src, start, dest, 9, min(535, len(src) - start))
+
+        if packet_sn > 0:
+            # 包序号
+            binary.arraycopy(binary.number_to_bytes(num=packet_sn, byte_size=4), 0, dest, 9, 4)
+
+        if timestamp > 0:
+            # 修改时间
+            binary.arraycopy(binary.number_to_bytes(num=int(timestamp / 1000), byte_size=4), 0, dest, 13, 4)
+
+        # 校验和
+        dest[len(dest) - 1] = self.check_sum(dest)
+
+        return dest
+
+    def joint(self, pkg0: [] = None, pkg1: [] = None, pkg2: [] = None, pkg3: [] = None):
+        """
+        拼包
+        :param pkg0: 小包1
+        :param pkg1: 小包2
+        :param pkg2: 小包3
+        :param pkg3: 小包4  已废弃
+        :return:
+        """
+        if not pkg0 or not pkg1 or not pkg2:
+            return None
+        type = parser.get_packet_type(pkg0)
+        data = [0] * 545
+        # 包头(2) + 长度(2) + 设备ID(4) + 包类型(1) + 包序号(4) ==>: 13
+        binary.arraycopy(pkg0, 0, data, 0, 13)  # total(0, 13]
+        # 长度
+        length = binary.number_to_bytes(num=len(data) - 2, byte_size=2)
+        binary.arraycopy(length, 0, data, 2, len(length))
+        # 设置类型
+        data[8] = 0xf3 if type == 0x03 and pkg3 else 0x03
+        # 时间(4), (14, 19)    p(13, 18) segment1.length =>: 197
+        binary.arraycopy(pkg0, 14, data, 13, 6)  # 14 + 6 = 20
+        # 数据, segment1(19, 69)(呼吸波型)   p(19, 118) segment1.length =>: 197
+        binary.arraycopy(pkg0, 20, data, 19, 50)  # 20 + 50 = 70
+        # 数据, segment1(70, 195)    p(119, 245) segment1.length =>: 197
+        binary.arraycopy(pkg0, 70, data, 119, 126)  # 119 + 126 = 245
+        # 数据, segment2(14, 189) segment2.length =>: 191
+        binary.arraycopy(pkg1, 14, data, 245, 190 - 14)  # 245 + 125 = 370
+        # 数据, segment1(140, 189)(腹呼吸波型)   p(69, 118) segment1.length =>: 197
+        binary.arraycopy(pkg1, 140, data, 69, 50)  # 140 + 50 = 190
+        # 空出一个字节
+        # 370
+        # 数据, segment3(14, 187) segment1.length =>: 188
+        binary.arraycopy(pkg2, 14, data, 371, 187 - 14)  # 371 + 173 = 544
+
+        # 拷贝流速仪数据
+        if type == 0x03 and pkg3:
+            # 数据, segment4(14, 139) segment1.length =>: 140
+            binary.arraycopy(pkg3, 14, data, 544, 139 - 14)  # 544 + 125 = 669
+        # 设置校验和(545/670)
+        data[len(data) - 1] = parser.check_sum(data)
+
+        return data
+
+    def parse_zcenter(self, data: []) -> ZCenterPacket:
+        """
+        解析中央数据包
+        :param data: 数据
+        """
+        try:
+            if len(data) <= 20:
+                return None
+
+            zp = ZCenterPacket()
+            zp.head = binary.bytes_to_hex(data[0:2])  # 包头
+            zp.packageType = data[2] & 0xff  # 类型
+            zp.length = binary.bytes_to_number(data=data[3:5])  # 长度
+            zp.orderNum = data[5] & 0xff  # 床号
+            zp.deviceId = binary.bytes_to_hex(data=data[6:6 + 4])  # 设备ID
+            zp.packageSn = binary.bytes_to_number(data=data[10:10 + 4])  # 包序号
+            zp.respList = binary.bytes_to_number_array(data=data[14:14 + 50], bit=16)
+            zp.abdominalList = binary.bytes_to_number_array(data=data[64:64 + 50], bit=16)
+            zp.ecgList = binary.bytes_to_number_array(data=data[114:114 + 400], bit=16)
+            zp.spo2List = binary.bytes_to_number_array(data[514:514 + 50], bit=8)
+            zp.hr = binary.bytes_to_number(data=data[564:564 + 2])
+            zp.rr = data[566] & 0xff
+            zp.pulseRate = binary.bytes_to_number(data=data[567:567 + 2])
+            zp.temperature = binary.bytes_to_number(data=data[568:568 + 2])
+            zp.spo2 = data[571] & 0xff
+            zp.outBattery = data[572] & 0xff
+            zp.connAbnormal = data[573] & 0xff
+            zp.signalAbnormal = data[574] & 0xff
+            zp.otherAbnormal = data[575] & 0xff
+            zp.gesture = data[576] & 0xff
+            zp.wifiSignal = data[577] & 0xff
+            zp.calibration = data[578] & 0xff
+            zp.eiRatio = data[579] & 0xff
+            zp.caRatio = data[580] & 0xff
+            zp.tidalVolumeList = binary.bytes_to_number_array(data=data[581:581 + 50], bit=16)
+            zp.hrAlarm = data[631] & 0xff
+            zp.acceleration = binary.bytes_to_number(data=data[632:632 + 2])
+            zp.step = data[634] & 0xff
+            zp.sportTrends = data[635] & 0xff
+            zp.time = binary.bytes_to_number(data=data[636:636 + 4]) * 1.0
+            zp.bpTime = binary.bytes_to_number(data=data[640:640 + 4])
+            zp.systolic = binary.bytes_to_number(data=data[644:644 + 2])
+            zp.diastolic = binary.bytes_to_number(data=data[646:646 + 2])
+            zp.volume = binary.bytes_to_number(data=data[648:648 + 2])
+            zp.circle = data[650] & 0xff
+            zp.spo2Battery = data[651] & 0xff
+
+            if len(data) >= 651 + 200:
+                zp.chbr = binary.bytes_to_number_array(data=data[652:652 + 100], bit=32, signed=True)
+                zp.abbr = binary.bytes_to_number_array(data=data[652+100:652 + 200], bit=32, signed=True)
+
+            if len(data) >= 651 + 200:
+                zp.x = binary.bytes_to_number_array(data=data[852:852 + 50], bit=16, signed=False)
+                zp.y = binary.bytes_to_number_array(data=data[852+50:852 + 100], bit=16, signed=False)
+                zp.z = binary.bytes_to_number_array(data=data[852+100:852 + 150], bit=16, signed=False)
+
+            return zp
+        except Exception as e:
+            logging.exception(e)
+
+    def parse_che(self, che_file: str, start_sn: int = 0, end_sn: int = -1, handle=None):
+        """
+        解析CHE
+        :param che_file: CHE文件
+        :param start_sn: 开始的包序号
+        :param end_sn: 结束的包序号
+        :param handle: 处理函数  def handle(hp: Packet, index: int, total: int): print(f"{hp}, {index} {total}")
+        """
+        with open(che_file, 'rb+') as f:
+            che_header = parser.parse_header(f.read(576))
+            che_header = {"deviceId": "01000001"} if che_header is None else che_header
+            total = int(os.path.getsize(f.name) / 576) - 1
+            end_sn = end_sn if end_sn > start_sn else total
+            for i in range(total):
+                # f.seek(i * 576)
+                data = f.read(576)
+                if start_sn <= i <= end_sn:
+                    hp: Packet = parser.parse_packet(data=data, device_id=che_header['deviceId'])
+                    handle(hp, i, total)
+                elif i > end_sn:
+                    return
+
+    def get_first_last_package(self, che_file: str):
+        """
+        获取CHE的第一个包和最后一个包
+        :param che_file: CHE文件
+        :return: 返回第一个包和最后一个包
+        """
+        with open(che_file, 'rb+') as f:
+            che_header = parser.parse_header(f.read(576))
+            che_header = {"deviceId": "01000001"} if che_header is None else che_header
+            arr = []
+            first: Packet = parser.parse_packet(data=f.read(576), device_id=che_header['deviceId'])
+            arr.append(first)
+            f.seek((int(os.path.getsize(f.name) / 576) - 1) * 576)
+            last: Packet = parser.parse_packet(data=f.read(576), device_id=che_header['deviceId'])
+            arr.append(last)
+            return arr
+
+    def get_first_package(self, che_file: str):
+        """
+        获取第一个包
+        :param che_file: CHE文件
+        :return: 返回CHE的第一个包
+        """
+        return self.get_first_last_package(che_file)[0]
+
+    def get_last_package(self, che_file: str):
+        """
+        获取最后一个包
+        :param che_file: CHE文件
+        :return: 返回CHE的最后一个包
+        """
+        return self.get_first_last_package(che_file)[1]
+
+
+class AlarmStatus:
+    """异常状态"""
+
+    @staticmethod
+    def isEcgFallOff(zp: ZCenterPacket) -> bool:
+        """心电导联状态"""
+        return (zp.connAbnormal & 0b00000001) > 0
+
+    @staticmethod
+    def isSpo2FallOff(zp: ZCenterPacket) -> bool:
+        """血氧连接脱落报警"""
+        return (zp.connAbnormal & 0b00000010) > 0
+
+    @staticmethod
+    def getHrAlarm(zp: ZCenterPacket) -> int:
+        """心率报警  0：无  1：低 2：高"""
+        return zp.signalAbnormal & 0b00000011
+
+    @staticmethod
+    def getRrAlarm(zp: Packet) -> int:
+        """呼吸率报警：0：无 1：低 2：高"""
+        return (zp.signalAbnormal & 0b00001100) >> 2
+
+    @staticmethod
+    def getPlusRateAlarm(zp: Packet) -> int:
+        """呼吸率报警：0：无 1：低 2：高"""
+        return (zp.signalAbnormal & 0b00110000) >> 2
+
+    @staticmethod
+    def isSpo2Alarm(zp: ZCenterPacket) -> bool:
+        """血氧异常报警"""
+        return (zp.otherAbnormal & 0b00000011) > 0
+
+    @staticmethod
+    def isDeviceOutBatteryAlarm(zp: ZCenterPacket) -> bool:
+        """外部电池异常报警"""
+        return (zp.otherAbnormal & 0b00001100) > 0
+
+    @staticmethod
+    def isSpo2BatteryAlarm(zp: ZCenterPacket) -> bool:
+        return (zp.otherAbnormal & 0b11000000) > 0
+
+
+class CollectorDevice:
+    """采集器设备"""
+
+    def __init__(self, device_id, mac_address, ble_name):
+        self.device_id = device_id
+        self.mac_address = mac_address
+        self.ble_name = ble_name
+        self.last_sn = None
+        self.active_time = datetime.datetime.now()
+
+    def refresh_psn(self, sn):
+        """刷新包序号"""
+        self.last_sn = sn
+        self.active_time = datetime.datetime.now()
+
+
+parser = CollectorParser()
+"""采集器解析器"""
+
+
+class ZCenterClient(Udp):
+    """中央台数据包"""
+
+    def __init__(self, local_addr="", port=0, on_message=None, allowNone=False):
+        """
+        @param local_addr: 本地地址
+        @param port: 监听的端口
+        @param on_message: 接收消息，参数(zp, address)
+        """
+        super().__init__(local_addr=local_addr, port=port)
+        self.remote = None
+        self.device_patients = dict({})  # 设备和患者
+        self.ward_code = None  # 病区号
+        self.type = types[0]  # 类型、默认是患者
+
+        def handle(data, address):
+            if on_message is not None:
+                zp = parser.parse_zcenter(data)
+                if allowNone or zp:
+                    on_message(zp, address)
+
+        self.on_message = handle
+
+    def send_at_time(self, remote=None):
+        """按时发送数据"""
+        remote = remote if remote is not None else self.remote
+        if remote is None:
+            raise Exception('remote不能为空!')
+
+        def schedule_send():
+            try:
+                self.send(data=self.get_heartbeat(), address=remote)
+            except Exception as e:
+                logging.exception(e)
+
+        schedule.every().second.do(schedule_send)  # 每秒执行一次
+        while self.__active__:
+            try:
+                schedule.run_pending()
+                time.sleep(1)
+            except KeyboardInterrupt as e:
+                log.exception(f"调度中断: {e}")
+                return None
+
+    def get_heartbeat(self):
+        hb_bytes = json.dumps(Heartbeat(
+            type=self.type[2],
+            person_id=list(self.device_patients.values()) if self.type[0] == '患者' else [],
+            ward_code=self.ward_code if self.type[0] == '病区' else None,
+            fkf=list(self.device_patients.values()) if self.type[0] == '肺康复' else [],
+            breathing_training=list(self.device_patients.values()) if self.type[0] == '呼吸训练' else [],
+        ).__dict__).encode("utf-8")
+        packet = [0] * (2 + 1 + 2 + len(hb_bytes))
+        packet[0] = 0x12
+        packet[1] = 0x26
+        packet[2] = self.type[1]
+        packet[3:5] = binary.number_to_bytes(num=5 + len(hb_bytes), byte_size=2)
+        packet[5:] = hb_bytes
+        feedback = bytes(packet)
+        log.debug(f"发送心跳: {str(feedback)}")
+        return feedback
+
+
+class Heartbeat(object):
+    """心跳包"""
+
+    def __init__(self,
+                 type='heart',
+                 person_id=[],
+                 ward_code=None,
+                 fkf=[],
+                 breathing_training=[]):
+        self.type = type
+        self.person_id = person_id
+        self.ward_code = ward_code
+        self.fkf = fkf
+        self.breathing_training = breathing_training
+        pass
+
+
+types = [
+    ('患者', 0x02, "heart"),  # 患者
+    ('病区', 0x02, "heart"),  # 病区
+    ('肺康复', 0x05, "fkf"),  # 肺康复
+    ('呼吸训练', 0x07, "breathing_training"),  # 呼吸训练
+]
+"""
+类型：患者 、 病区、肺康复、呼吸训练
+"""
