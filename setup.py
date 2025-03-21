@@ -11,13 +11,12 @@ setup(
     package_dir={"": "src"},  # 指定包的根目录为 src
     packages=find_packages(where="src"),  # 查找 src 目录下的包
     install_requires=[         # 依赖项
-        "requests>=2.32.3",
         "setuptools>=70.0.0",
+        "requests>=2.30.0",
         "schedule>=1.2.2",
         "PyMySQL>=1.1.1",
         "pytz>=2025.1",
         "psycopg2>=2.9.10",
-        "requests>=2.32.3",
         "influxdb>=5.3.2",
         "msgpack>=1.1.0",
         "paho-mqtt>=2.1.0",
