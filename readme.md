@@ -34,11 +34,19 @@ python setup.py sdist bdist_wheel
 
 上传
 ```
+
 twine upload --repository-url http://192.168.1.200:9001/repository/pypi-hosted/ -u admin -p admin123 dist/*
+
+twine upload --repository-url http://127.0.0.1:9001/repository/pypi-hosted/ -u admin -p admin123 dist/*
+
 ```
 
 
 测试下载依赖
 ```
+
 pip3 install pylib --index-url=http://192.168.1.200:9001/repository/pypi-group/simple --trusted-host=192.168.1.200
+
+pip3 install pylib --index-url=http://127.0.0.1:9001/repository/pypi-group/simple --trusted-host=127.0.0.1
+
 ```
