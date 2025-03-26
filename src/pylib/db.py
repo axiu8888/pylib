@@ -8,7 +8,6 @@ from psycopg2 import sql
 from .core import singleton
 from .logger import get_logger
 
-
 log = get_logger()
 
 
@@ -206,8 +205,32 @@ def parse_cmd_query(lines: list[str]):
     return records
 
 
+pg_table_comment_sql = lambda table, comment: f"COMMENT ON TABLE {table} IS '{comment}'"
+"""
+postgresql 表注释
+"""
+
+pg_column_comment_sql = lambda table, column, comment: f"COMMENT ON COLUMN {table}.{column} IS '{comment}'"
+"""
+postgresql 字段注释
+"""
+
+pg_fk_comment_sql = lambda table, fk_name, comment: f"COMMENT ON CONSTRAIN {fk_name} ON {table} IS '{comment}'"
+"""
+postgresql 外键注释
+"""
+
+pg_idx_comment_sql = lambda idx_name, comment: f"COMMENT ON INDEX {idx_name} IS '{comment}'"
+"""
+postgresql 索引注释
+"""
+
+
 @singleton
 class DbUtils(object):
+    """
+    数据库操作
+    """
     def __init__(self):
         ...
 
@@ -288,7 +311,69 @@ class DbUtils(object):
         return parse_cmd_query(lines)
 
 
+@singleton
+class PostgresUtils(object):
+
+    def __init__(self):
+        ...
+
+    def table_comment_sql(self, table, comment):
+        """
+        表注释
+        :param table: 表名
+        :param comment: 注释
+        :return: 返回SQL
+        """
+        return pg_table_comment_sql(table, comment)
+
+    def column_comment_sql(self, table, column, comment):
+        """
+        字段注释
+        :param table: 表名
+        :param column: 字段
+        :param comment: 注释
+        :return: 返回SQL
+        """
+        return pg_column_comment_sql(table, column, comment)
+
+    def fk_comment_sql(self, table, fk_name, comment):
+        """
+        postgresql 外键注释
+        :param table: 表名
+        :param fk_name: 外键名
+        :param comment: 注释
+        :return: 返回SQL
+        """
+        return pg_fk_comment_sql(table, fk_name, comment)
+
+    def idx_comment_sql(self, idx_name, comment):
+        """
+        索引注释
+        :param idx_name: 索引名
+        :param comment: 注释
+        :return: 返回SQL
+        """
+        return pg_idx_comment_sql(idx_name, comment)
+
+    def create_table_sql(self, table: str, columns: list):
+        """
+        创建包
+        :param table: 表名
+        :param columns: 字段，如：[('id', 'bigint PRIMARY KEY', '主键'), ('name', 'varchar(100)', '姓名')]
+        :return: 返回sql [创建表的SQL，注释的SQL]
+        """
+        return [
+            f"CREATE TABLE IF NOT EXISTS {table}(\n\t{',\n\t'.join([' '.join([c[0], c[1]]) for c in columns])}\n);",
+            f"{';\n'.join([self.column_comment_sql(table, c[0], c[2]) for c in columns if len(c) >= 3])};"
+        ]
+
+
 dbutils = DbUtils()
 """
 db 工具
+"""
+
+pg_utils = PostgresUtils()
+"""
+postgresql 工具
 """

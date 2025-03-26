@@ -453,6 +453,7 @@ class Utils(object):
                    section: str,
                    option: str,
                    default_value: any = None,
+                   global_option: any = None,
                    conf: configparser.ConfigParser = None,
                    allow_empty: bool = True) -> any:
         """
@@ -460,12 +461,18 @@ class Utils(object):
         :param section: 配置片段名
         :param option:  可选项名
         :param default_value: 默认值
+        :param global_option: 全局参数
         :param conf: 配置对象
         :param allow_empty:是否允许为
         :return: 返回读取的值或默认值
         """
         if conf.has_option(section, option):
             value = conf.get(section, option)
+            if global_option and not value:
+                value = conf.get('global', global_option)
+            return default_value if not allow_empty and value == "" else value
+        if global_option:
+            value = conf.get('global', global_option)
             return default_value if not allow_empty and value == "" else value
         return default_value
 
