@@ -357,7 +357,7 @@ class PostgresUtils(object):
 
     def create_table_sql(self, table: str, columns: list):
         """
-        创建包
+        创建表
         :param table: 表名
         :param columns: 字段，如：[('id', 'bigint PRIMARY KEY', '主键'), ('name', 'varchar(100)', '姓名')]
         :return: 返回sql [创建表的SQL，注释的SQL]

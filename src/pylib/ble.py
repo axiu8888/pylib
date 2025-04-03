@@ -1,4 +1,5 @@
 import asyncio
+import platform
 import time
 from abc import ABC
 from typing import Union, Optional, Type
@@ -10,7 +11,50 @@ from .logger import get_logger
 log = get_logger()
 
 
-def start_scan():
+def is_bt_enabled() -> bool:
+    """
+    蓝牙是否已开启
+    :return:
+    """
+    sys_name = platform.system().lower()
+    if sys_name == 'windows':
+        try:
+            import subprocess
+            result = subprocess.run(args=["powershell", "-Command", "(Get-Service -Name bthserv).Status"],
+                                    capture_output=True,
+                                    text=True)
+            if "Running" in result.stdout:
+                return True
+            else:
+                return False
+        except Exception as e:
+            return False
+    elif sys_name == 'linux':
+        import subprocess
+        try:
+            result = subprocess.run(["hciconfig", "hci0"], capture_output=True, text=True)
+            return "UP" in result.stdout
+        except Exception as e:
+            return False
+    elif sys_name == 'darwin':
+        import subprocess
+        try:
+            result = subprocess.run(["blueutil", "--power"], capture_output=True, text=True)
+            return "1" in result.stdout
+        except Exception as e:
+            return False
+    else:
+        raise Exception("不支持的系统")
+
+
+
+
+def start_scan(handle=None):
+    """
+    开启扫描
+    :param handle(device: BLEDevice, adv: AdvertisementData): 处理数据
+    :return:
+    """
     async def run():
         """
         扫描蓝牙设备
@@ -20,9 +64,10 @@ def start_scan():
             value = devices[mac]
             device: BLEDevice = value[0]
             adv: AdvertisementData = value[1]
-            if not device.name:
-                continue
-            log.debug(f"found device: [{device.address}, {device.name}], {adv}")
+            if handle:
+                handle(device, adv)
+            else:
+                log.debug(f"found device: [{device.address}, {device.name}], {adv}")
 
     while True:
         asyncio.get_event_loop().run_until_complete(run())

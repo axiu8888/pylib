@@ -3,10 +3,9 @@ from configparser import ConfigParser
 
 import psycopg2
 
-import src.pylib
-from src.pylib import dbutils, utils, pg_utils, JsonEncoder
+from src.pylib import get_logger, dbutils, utils, pg_utils, JsonEncoder
 
-log = src.pylib.get_logger()
+log = get_logger()
 
 #  实例化configParser对象
 cfg: ConfigParser = utils.load_config(f'{os.getcwd()}/conf.ini', encoding='utf-8')
