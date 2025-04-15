@@ -9,4 +9,5 @@ from .influx import *
 from .logger import *
 from .mqtt import *
 from .scheduler import *
+from .excel import *
 

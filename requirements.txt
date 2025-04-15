@@ -17,3 +17,6 @@ paho-mqtt~=2.1.0
 
 # 蓝牙
 bleak~=0.22.3
+
+#django-scheduler~=0.10.1
+openpyxl~=3.1.5
