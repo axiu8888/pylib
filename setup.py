@@ -2,7 +2,7 @@ from setuptools import setup, find_packages
 
 setup(
     name="pylib",  # 包名
-    version="0.1.2",    # 版本号
+    version="0.1.3",    # 版本号
     # dynamic = ["version"]
     author="dingxiuan",
     author_email="dingxiuan@163.com",
@@ -11,17 +11,17 @@ setup(
     package_dir={"": "src"},  # 指定包的根目录为 src
     packages=find_packages(where="src"),  # 查找 src 目录下的包
     install_requires=[         # 依赖项
-        "setuptools>=70.0.0",
-        "requests>=2.30.0", # http请求
+        # "setuptools>=70.0.0",
         "schedule>=1.2.2", # 调度
-        "PyMySQL>=1.1.1", # mysql
+        "requests>=2.30.0", # http请求
         "pytz>=2025.1",
+        "PyMySQL>=1.1.1", # mysql
         "psycopg2>=2.9.10", # postgresql
         "influxdb>=5.3.2",
         "msgpack>=1.1.0",
         "paho-mqtt>=2.1.0", # mqtt
         "bleak>=0.22.3", # 蓝牙
-        # "openpyxl>=3.1.5", # excel
+        "openpyxl>=3.1.5", # excel
     ],
     classifiers=[
         "Programming Language :: Python :: 3",

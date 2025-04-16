@@ -2,7 +2,8 @@
 #chkconfig:2345 10 90 
 #description
 
-#sleep 10000
+# 依赖包的位置
+#/usr/local/lib/python3.12/site-packages
 
 dir=/opt/app/
 cd $dir
@@ -15,6 +16,9 @@ apt-get install -y \
   ffmpeg libsm6 libxext6
 
 pip install --upgrade pip
+
+# 安装pylib依赖
+#pip install pylib --index-url=http://admin:admin123@192.168.1.200:9001/repository/pypi-group/simple --trusted-host=192.168.1.200
 
 # 安装依赖
 #pip install camelot-py[cv]

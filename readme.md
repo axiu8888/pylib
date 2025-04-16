@@ -45,8 +45,8 @@ twine upload --repository-url http://127.0.0.1:9001/repository/pypi-hosted/ -u a
 测试下载依赖
 ```
 
-pip3 install pylib --index-url=http://192.168.1.200:9001/repository/pypi-group/simple --trusted-host=192.168.1.200
+pip3 install pylib --index-url=http://admin:admin123@192.168.1.200:9001/repository/pypi-group/simple --trusted-host=192.168.1.200
 
-pip3 install pylib --index-url=http://127.0.0.1:9001/repository/pypi-group/simple --trusted-host=127.0.0.1
+pip3 install pylib --index-url=http://admin:admin123@127.0.0.1:9001/repository/pypi-group/simple --trusted-host=127.0.0.1
 
 ```
