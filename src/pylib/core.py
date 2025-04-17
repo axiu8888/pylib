@@ -14,6 +14,7 @@ import shutil
 import tempfile
 import threading
 import uuid
+from email.quoprimime import decode
 from socket import socket, AF_INET, SOCK_DGRAM
 from uuid import UUID
 
@@ -269,11 +270,25 @@ class Utils(object):
                 f.write(data)
                 f.flush()
 
+    def decode(self, data: bytes, encoding: str = 'utf-8', strip=False):
+        """
+        对数据解码
+        :param encoding: 编码格式
+        :return: 返回解码后的数据
+        """
+        for encoding in [encoding, 'utf-8', 'gbk', 'ISO-8859-1', 'latin1', 'cp1252']:
+            try:
+                content = data.decode(encoding)
+                return content.strip() if strip else content
+            except UnicodeDecodeError:
+                continue
+        raise ValueError(f"无法识别的编码格式[{encoding}]: {data}")
+
     """
     文件读写
     """
 
-    def readfile(self, filename: str, mode='rb'):
+    def readfile(self, filename: str, mode='rb+'):
         """
         读取文件
         :param filename: 文件名
@@ -305,7 +320,7 @@ class Utils(object):
         :return: 返回读取的结果
         """
         data = self.readfile(filename=filename)
-        return data.decode(encoding)
+        return self.decode(data, encoding=encoding)
 
     def read_as_utf8(self, filename: str) -> str:
         """读取文件"""
@@ -315,16 +330,17 @@ class Utils(object):
         """读取文件为json"""
         return json.loads(self.read_encode(filename=filename, encoding=encoding))
 
-    def read_lines(self, filename: str, encoding='utf-8') -> list[str]:
-        """读取文件行"""
-        with open(filename, mode='r', encoding=encoding) as f:
-            lines = []
-            while True:
-                line = f.readline()
-                if not line:
-                    break
-                lines.append(line)
-            return lines
+    def read_lines(self, filename: str, encoding='utf-8', strip=False) -> list[str]:
+        """
+        读取文件行
+        :param filename: 文件名
+        :param encoding: 编码格式
+        :param strip: 是否移除换行符
+        :return: 返回读取的行
+        """
+        with open(filename, mode='rb+') as f:
+            lines = f.readlines()
+            return [self.decode(line, encoding=encoding, strip=strip) for line in lines]
 
     def read_lines_handle(self, filename: str, encoding='utf-8', handle=None):
         """读取文件行"""

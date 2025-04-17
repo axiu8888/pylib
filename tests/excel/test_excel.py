@@ -6,7 +6,7 @@ log = get_logger()
 
 
 # 被测函数
-def test_read():
+def test():
     log.info("start ...")
     # 读取整个 Excel 文件
     items = excel_utils.read(path=f'{os.getcwd()}/院内海思监护信息.xlsx', sheetName='Sheet1')
@@ -18,11 +18,3 @@ def test_read():
     assert 1 == 1  # 直接使用 assert
     ...
 
-
-
-if __name__ == '__main__':
-    print("\n")
-
-    test()
-
-    ...

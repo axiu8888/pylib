@@ -11,7 +11,6 @@ docker run -d -it --privileged=true --restart=always \
   -v /etc/localtime:/etc/localtime \
   -v $DIR/start.sh:/usr/local/bin/start.sh \
   -v $DIR/:/opt/app/ \
-  -v /home/:/home/ \
   --name $name \
   python3.12:v1 /bin/bash -c "start.sh"
 
