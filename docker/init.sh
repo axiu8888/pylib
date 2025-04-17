@@ -4,6 +4,7 @@ echo -e "\n-----------------------------------"
 name=py-flask
 echo "启动 $name"
 DIR=/home/znsx/program/$name
+#docker run -d -it --privileged=true --restart=always \
 #docker run -d -it --privileged=true \
 docker run -d -it --privileged=true --restart=always \
   --network znsxnet --network-alias hsrg-$name \
