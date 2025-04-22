@@ -493,29 +493,29 @@ class Utils(object):
         return lines
 
     def get_option(self,
+                   cfg: configparser.ConfigParser,
                    section: str,
                    option: str,
                    default_value: any = None,
                    global_option: any = None,
-                   conf: configparser.ConfigParser = None,
                    allow_empty: bool = True) -> any:
         """
         获取配置
+        :param cfg: 配置对象
         :param section: 配置片段名
         :param option:  可选项名
         :param default_value: 默认值
         :param global_option: 全局参数
-        :param conf: 配置对象
         :param allow_empty:是否允许为
         :return: 返回读取的值或默认值
         """
-        if conf.has_option(section, option):
-            value = conf.get(section, option)
+        if cfg.has_option(section, option):
+            value = cfg.get(section, option)
             if global_option and not value:
-                value = conf.get('global', global_option)
+                value = cfg.get('global', global_option)
             return default_value if not allow_empty and value == "" else value
         if global_option:
-            value = conf.get('global', global_option)
+            value = cfg.get('global', global_option)
             return default_value if not allow_empty and value == "" else value
         return default_value
 

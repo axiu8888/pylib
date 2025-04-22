@@ -11,11 +11,11 @@ log = get_logger()
 cfg: ConfigParser = utils.load_config(f'{os.getcwd()}/conf.ini', encoding='utf-8')
 
 psql_conn = psycopg2.connect(
-    host=utils.get_option(conf=cfg, section='postgresql', option='host', global_option='host'),
-    port=utils.get_option(conf=cfg, section='postgresql', option='port'),
-    user=utils.get_option(conf=cfg, section='postgresql', option='username'),
-    password=utils.get_option(conf=cfg, section='postgresql', option='password'),
-    dbname=utils.get_option(conf=cfg, section='postgresql', option='db'),
+    host=utils.get_option(cfg=cfg, section='postgresql', option='host', global_option='host'),
+    port=utils.get_option(cfg=cfg, section='postgresql', option='port'),
+    user=utils.get_option(cfg=cfg, section='postgresql', option='username'),
+    password=utils.get_option(cfg=cfg, section='postgresql', option='password'),
+    dbname=utils.get_option(cfg=cfg, section='postgresql', option='db'),
 )
 
 
