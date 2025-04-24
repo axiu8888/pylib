@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Waveform Viewer</title>
+    <style>
+        #waveform-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+        }
+
+        #waveform {
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+        }
+
+        #thumbnail-container {
+            position: relative;
+            width: 100%;
+            height: 80px;
+            background-color: #cecece;
+            overflow: hidden;
+        }
+
+        #thumbnail {
+            width: 100%;
+            height: 100%;
+        }
+
+        #viewfinder {
+            position: absolute;
+            height: 100%;
+            background-color: rgba(34, 139, 148, 0.2);
+            cursor: pointer;
+            top: 0;
+        }
+    </style>
+</head>
+<body>
+<button id="sendMessage">Send Message to Python</button>
+<div id="waveform-container">
+    <canvas id="waveform"></canvas>
+</div>
+<div id="thumbnail-container">
+    <canvas id="thumbnail"></canvas>
+    <div id="viewfinder"></div>
+</div>
+
+<script>
+    const waveformCanvas = document.getElementById('waveform')
+    const thumbnailCanvas = document.getElementById('thumbnail')
+    const viewfinder = document.getElementById('viewfinder')
+    const waveformCtx = waveformCanvas.getContext('2d', {alpha: true})
+    const thumbnailCtx = thumbnailCanvas.getContext('2d', {alpha: true})
+
+    // 设置 canvas 尺寸
+    waveformCanvas.width = waveformCanvas.clientWidth
+    waveformCanvas.height = waveformCanvas.clientHeight
+    thumbnailCanvas.width = thumbnailCanvas.clientWidth
+    thumbnailCanvas.height = thumbnailCanvas.clientHeight
+
+    const data = generateWaveformData() // 生成波形数据
+
+    let viewfinderWidth = 80 // viewfinder 的初始宽度
+    let viewfinderX = 0
+
+    // 绘制波形图
+    function drawWaveform(data, ctx, scaleX, scaleY) {
+        const width = ctx.canvas.width
+        const height = ctx.canvas.height
+        ctx.clearRect(0, 0, width, height)
+        ctx.beginPath()
+        ctx.moveTo(-3, height / 2)
+        ctx.strokeStyle = '#00DD00'
+
+        let baseLine = height / 2
+        for (let i = 0; i < data.length; i++) {
+            let y = (70 - data[i]) * scaleY + baseLine
+            ctx.lineTo(i * scaleX, y)
+        }
+        ctx.stroke()
+    }
+
+    // 绘制 viewfinder
+    function drawViewfinder() {
+        viewfinder.style.width = viewfinderWidth + 'px'
+        viewfinder.style.left = viewfinderX + 'px'
+    }
+
+    function update() {
+        const rect = thumbnailCanvas.getBoundingClientRect();
+        if (viewfinderX < 0) viewfinderX = 0
+        if (viewfinderX + viewfinderWidth > thumbnailCanvas.width)
+            viewfinderX = thumbnailCanvas.width - viewfinderWidth
+        drawViewfinder()
+        drawZoomedWaveform()
+    }
+
+    // 事件处理: 拖动 viewfinder
+    let viewfinderDragging = false;//滑块
+    let thumbnailCanvasDragging = false;//缩略图
+    let waveformCanvasDragging = false;//裁剪的波形图
+    let drawTimerId = [];
+
+    const thumbnailCanvasMoveStep = 1;//缩略图的步长
+    const waveformCanvasMoveStep = 0.04;//波形拖拽的步长
+
+    viewfinder.addEventListener('mousedown', e => {
+        viewfinderDragging = true;
+    })//滑块被拖动
+    thumbnailCanvas.addEventListener('mousedown', e => {
+        console.log('thumbnailCanvas, mousedown, (' + (e.clientX + ', ' + e.clientY) + ')');
+        thumbnailCanvasDragging = true;
+        if (!drawTimerId[0]) {
+            drawTimerId[0] = setInterval(() => {
+                viewfinderX += e.clientX > viewfinderX ? thumbnailCanvasMoveStep : -thumbnailCanvasMoveStep;
+                update();
+            }, 50);
+        }
+    })//缩略图被拖动
+    waveformCanvas.addEventListener('mousedown', e => {
+        waveformCanvasDragging = true;
+        waveformCanvasMoveX = e.clientX;
+    })//裁剪的波形图被拖动
+
+    let waveformCanvasMoveX = 0;
+
+    document.addEventListener('mousemove', e => {
+        if (viewfinderDragging) {
+            const rect = thumbnailCanvas.getBoundingClientRect();
+            viewfinderX = e.clientX - rect.left - viewfinderWidth / 2
+            update();
+        } else if (waveformCanvasDragging) {
+            console.log('waveformCanvas, mousedown, (' + (e.clientX + ', ' + e.clientY) + ')');
+            viewfinderX += (e.clientX - waveformCanvasMoveX) > 0 ? -waveformCanvasMoveStep : waveformCanvasMoveStep;
+            update();
+            waveformCanvasMoveX = e.clientX;
+        }
+    })
+
+    document.addEventListener('mouseup', () => {//鼠标抬起
+        viewfinderDragging = false
+        thumbnailCanvasDragging = false
+        waveformCanvasDragging = false
+        clearInterval(drawTimerId[0]);
+        drawTimerId[0] = undefined;
+    })
+
+    // 根据 viewfinder 绘制缩放后的波形图
+    function drawZoomedWaveform() {
+        const zoomedData = data.slice(
+            Math.floor((viewfinderX / thumbnailCanvas.width) * data.length),
+            Math.floor(((viewfinderX + viewfinderWidth) / thumbnailCanvas.width) * data.length)
+        )
+        drawWaveform(zoomedData, waveformCtx, 0.25, 1) //绘制缩略图
+    }
+
+    // 初始化绘制
+    const scale = thumbnailCanvas.width / data.length
+    console.log('scale: ' + scale)
+    console.log('data: ', data)
+    drawWaveform(data, thumbnailCtx, scale, 0.25) //绘制缩略图
+    drawViewfinder()
+    drawZoomedWaveform()
+
+    function generateWaveformData() {
+        const array = []
+        for (let i = 0; i < 18_00_000; i++) {
+            array.push((Math.sin(i / 100) * 0.5 + 0.5) * 140) // 简单的正弦波数据
+        }
+        return array
+    }
+</script>
+
+<script type="text/javascript" src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<script type="text/javascript">
+    document.addEventListener("DOMContentLoaded", function () {
+        new QWebChannel(qt.webChannelTransport, function (channel) {
+            window.qtBridge = channel.objects.qtBridge;
+        });
+
+        function sendMessage() {
+            // 调用 Python 侧的方法
+            qtBridge.receiveMessage("Hello from JavaScript!");
+        }
+
+        function receiveMessageFromPython(message) {
+            alert("Received message from Python: " + message);
+        }
+
+        document.getElementById("sendMessage").onclick = sendMessage;
+    });
+</script>
+</body>
+</html>
