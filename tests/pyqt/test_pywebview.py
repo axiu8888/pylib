@@ -1,6 +1,6 @@
 import os
 
-from PyWebViewApp import testTransparent, testApi
+from PyWebViewApp import testTransparent, testApi, testMenu
 
 
 def show_webview():
@@ -20,6 +20,7 @@ if __name__ == '__main__':
     # show_webview()
 
     # testTransparent()
-    testApi()
+    # testApi()
+    testMenu()
 
     ...
