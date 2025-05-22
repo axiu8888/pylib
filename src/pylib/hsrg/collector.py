@@ -953,7 +953,7 @@ class CollectorParser:
             zp.hr = binary.bytes_to_number(data=data[564:564 + 2])
             zp.rr = data[566] & 0xff
             zp.pulseRate = binary.bytes_to_number(data=data[567:567 + 2])
-            zp.temperature = binary.bytes_to_number(data=data[568:568 + 2])
+            zp.temperature = binary.bytes_to_number(data=data[569:569 + 2]) / 10.0
             zp.spo2 = data[571] & 0xff
             zp.outBattery = data[572] & 0xff
             zp.connAbnormal = data[573] & 0xff
@@ -1071,8 +1071,13 @@ class AlarmStatus:
 
     @staticmethod
     def getPlusRateAlarm(zp: Packet) -> int:
-        """呼吸率报警：0：无 1：低 2：高"""
-        return (zp.signalAbnormal & 0b00110000) >> 2
+        """脉率率报警：0：无 1：低 2：高"""
+        return (zp.signalAbnormal & 0b00110000) >> 4
+
+    @staticmethod
+    def getTemperatureAlarm(zp: Packet) -> int:
+        """体温报警：0：无 1：低 2：高"""
+        return (zp.signalAbnormal & 0b11000000) >> 6
 
     @staticmethod
     def isSpo2Alarm(zp: ZCenterPacket) -> bool:
@@ -1116,7 +1121,7 @@ class ZCenterClient(Udp):
         """
         @param local_addr: 本地地址
         @param port: 监听的端口
-        @param on_message: 接收消息，参数(zp, address)
+        @param on_message: 接收消息，参数(zp, address, data)
         """
         super().__init__(local_addr=local_addr, port=port)
         self.remote = None
@@ -1128,7 +1133,7 @@ class ZCenterClient(Udp):
             if on_message is not None:
                 zp = parser.parse_zcenter(data)
                 if allowNone or zp:
-                    on_message(zp, address)
+                    on_message(zp, address, data)
 
         self.on_message = handle
 

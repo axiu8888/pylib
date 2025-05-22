@@ -120,15 +120,12 @@ class BinaryHelper(object):
             size = len(data) - start
         strbuilder = []
         for i in range(size):
-            # 高四位
-            strbuilder.append(_BINARY_STR[(data[i] & 0xF0) >> 4])
-            # 低四位
-            strbuilder.append(_BINARY_STR[data[i] & 0x0F])
+            strbuilder.append(_BINARY_STR[(data[i] & 0xF0) >> 4])# 高四位
+            strbuilder.append(_BINARY_STR[data[i] & 0x0F])# 低四位
             if split is not None \
                     and i % split_len == 0 \
                     and 0 < i < len(data) - 1:
                 strbuilder.append(split)
-
         return strbuilder
 
     def bytes_to_number_array(self, data: [], bit: int, big_endian=True, signed=False, skip_before=0, skip_after=0):

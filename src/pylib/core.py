@@ -156,6 +156,18 @@ class Utils(object):
         # 获取生成的 MD5 值
         return md5_hash.hexdigest()
 
+    def delete_if_value_none(self, target: any):
+        """
+        删除值为None的键
+        :param target: 需要删除的对象
+        :return: 返回删除后的对象
+        """
+        del_keys = [k for k, v in target.items() if v is None]
+        if len(del_keys) > 0:
+            for k in del_keys:
+                del target[k]
+        return target
+
     def get_filepath(self, file_path: str):
         """
         格式化文件路径

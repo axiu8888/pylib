@@ -132,9 +132,9 @@ def auto_connect(mac: str, timeout=3.0):
     asyncio.run(run(mac))  # 连接
 
 
-if __name__ == '__main__':
-    print("\n")
-
-    auto_connect('C0:66:B5:54:8D:CC')
-
-    ...
+# if __name__ == '__main__':
+#     print("\n")
+# 
+#     auto_connect('C0:66:B5:54:8D:CC')
+# 
+#     ...

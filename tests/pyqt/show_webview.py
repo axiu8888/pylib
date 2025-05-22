@@ -2,26 +2,28 @@ import os
 import sys
 
 from PyQt6.QtCore import QUrl, QObject, pyqtSlot, pyqtSignal
+
+SIGNAL = pyqtSignal(str)
 from PyQt6.QtWebChannel import QWebChannel
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWidgets import QApplication, QMainWindow
 
 import qtlib
 
-# from src.pylib import get_logger
-#
-# log = get_logger()
+from src.pylib import get_logger
+
+log = get_logger()
 
 
 # 定义与 JavaScript 交互的对象
 class Bridge(QObject):
     # 定义一个信号，可以在 Python 中触发，在 JavaScript 中接收
-    messageReceived = pyqtSignal(str)
+    messageReceived = SIGNAL
 
     @pyqtSlot(str)
     def receiveMessage(self, message):
-        # log.info(f"Received message from JavaScript: {message}")
-        print(f"Received message from JavaScript: {message}")
+        log.info(f"Received message from JavaScript: {message}")
+        # print(f"Received message from JavaScript: {message}")
         # 在 Python 中处理消息
         self.messageReceived.emit("Hello from Python!")  # 发送消息回 JavaScript
 
