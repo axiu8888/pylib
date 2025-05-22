@@ -26,3 +26,6 @@ pyserial~=3.5
 PyQt6-WebEngine~=6.9.0
 PyQt6~=6.7.1
 pywebview~=5.4
+
+# test
+matplotlib~=3.9.4
