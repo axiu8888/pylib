@@ -1,4 +1,5 @@
 rm -r .\dist\ && rm -r .\build\
+pip install twine
 python setup.py sdist bdist_wheel
 twine upload --repository-url http://192.168.1.200:9001/repository/pypi-hosted/ -u admin -p admin123 dist/*
 @REM pip install pylib --index-url=http://admin:admin123@127.0.0.1:9001/repository/pypi-group/simple --trusted-host=192.168.1.200
