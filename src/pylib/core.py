@@ -15,6 +15,8 @@ import tempfile
 import threading
 import traceback
 import uuid
+import warnings
+from functools import wraps
 from socket import socket, AF_INET, SOCK_DGRAM
 from uuid import UUID
 
@@ -605,6 +607,19 @@ utils = Utils()
 """
 
 
+def deprecated(func):
+    """这是一个标记函数为过时的装饰器"""
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        warnings.warn(
+            f"函数 {func.__name__} 已过时，将在未来版本中移除",
+            category=DeprecationWarning,
+            stacklevel=2
+        )
+        return func(*args, **kwargs)
+    return wrapper
+
+
 @singleton
 class ShutdownHook(object):
     """结束的钩子"""
@@ -625,9 +640,12 @@ class ShutdownHook(object):
         """注册"""
         self.hooks.append(hook)
 
-
+@deprecated
 class Udp(object):
-    """UDP服务端"""
+    """
+    UDP服务端
+    已过时，建议使用 network.Udp
+    """
 
     def __init__(self,
                  local_addr="",

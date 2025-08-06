@@ -4,7 +4,7 @@ import os.path
 import sys
 from logging import handlers
 
-global_fmt: str = '%(asctime)s [%(levelname)s] %(threadName)s [%(name)s] - %(filename)s:%(lineno)d ==>: %(message)s'
+global_fmt: str = '%(asctime)s [%(levelname)s] %(threadName)s [%(name)s] - %(filename)s:%(lineno)d -->: %(message)s'
 global_datefmt: str = '%Y-%m-%d %H:%M:%S.%f'
 global_level: int = logging.INFO
 __loggers__ = {}

@@ -17,7 +17,13 @@ psql_conn = psycopg2.connect(
     password=utils.get_option(cfg=cfg, section='postgresql', option='password'),
     dbname=utils.get_option(cfg=cfg, section='postgresql', option='db'),
 )
-
+# mysql_conn = dbutils.connect_mysql(dict({
+#     'host': '192.168.1.194',
+#     'port': 33306,
+#     'username': 'root',
+#     'password': 'DarmaLife',
+#     'db': 'mattress_data',
+# }))
 
 # 被测函数
 def test_create_table():
