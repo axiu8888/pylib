@@ -35,16 +35,21 @@ class Mqtt(client.Client):
         self.port = port
         self.forever = forever
 
-    def connect_start(self):
+    def connect_start(self, new_thread=False):
         """连接"""
-        try:
-            self.connect(host=self.host, port=self.port)  # 链接
-            if self.forever:
-                self.loop_forever()
-            else:
-                self.loop_start()
-        except KeyboardInterrupt as e:
-            log.exception("连接被中断", e)
+        def connect_now():
+            try:
+                self.connect(host=self.host, port=self.port)  # 链接
+                if self.forever:
+                    self.loop_forever()
+                else:
+                    self.loop_start()
+            except KeyboardInterrupt as e:
+                log.exception("连接被中断", e)
+        if new_thread:
+            utils.start_thread(handle=connect_now) # 开启新线程连接
+        else:
+            connect_now()
         pass
 
     def disconnect_stop(self):

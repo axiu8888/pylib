@@ -1,10 +1,9 @@
-import asyncio
 import threading
 import time
 
 from bleak import BleakScanner, BLEDevice, AdvertisementData
 
-from src.pylib import get_logger, JsonEncoder
+from src.pylib import get_logger, utils
 
 log = get_logger()
 
@@ -13,9 +12,9 @@ def start_scan():
     log.info("Scanning for BLE devices...")
 
     types = [
-        # 'HSRG_11',
+        'HSRG_11',
         # 'PC-68B',
-        'UMindSleep-',
+        # 'UMindSleep-',
         # 'BT-',
         # 'NB-',
     ]
@@ -42,10 +41,11 @@ def start_scan():
                 continue
             scan_buf[device.address] = device.name
             log.info(f"found device: [{device.address}, {device.name}, {device.address.replace(':', '').lower()}], {adv}")
-            log.info(f"scan ==> [{len(scan_buf.keys())}] -->: {JsonEncoder.dumps2(scan_buf)}")
+            # log.info(f"scan ==> [{len(scan_buf.keys())}] -->: {JsonEncoder.dumps2(scan_buf)}")
+
 
     while True:
-        asyncio.get_event_loop().run_until_complete(run())
+        utils.run_until_complete(run())
         time.sleep(0.5)
 
 

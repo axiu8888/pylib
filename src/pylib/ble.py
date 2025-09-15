@@ -206,24 +206,24 @@ class BleClient(BleakClient):
                 return bgc
         return None
 
-    async def write(self, data: bytearray, characteristic: str = None):
-        characteristic = self.uuid.write if not characteristic else characteristic
+    async def write(self, data: list[int] | bytearray | bytes, characteristic: str = None):
+        characteristic = characteristic if characteristic else self.uuid.write
         log.debug(f"[{self.address}] write, {characteristic}, data[{len(data)}]")
         return await self.write_gatt_char(char_specifier=characteristic, data=data, response=True)
 
-    async def write_no_response(self, data: bytearray, characteristic: str = None):
-        characteristic = self.uuid.write if not characteristic else characteristic
+    async def write_no_response(self, data: list[int] | bytearray | bytes, characteristic: str = None):
+        characteristic = characteristic if characteristic else self.uuid.write
         log.debug(f"[{self.address}] write_no_response, {characteristic}, data[{len(data)}]")
         await self.write_gatt_char(char_specifier=characteristic, data=data, response=False)
         return True
 
     async def read(self, characteristic: str = None):
-        characteristic = self.uuid.read if not characteristic else characteristic
+        characteristic = characteristic if characteristic else self.uuid.read
         log.debug(f"[{self.address}] read, {characteristic}")
         return await self.read_gatt_char(char_specifier=characteristic)
 
     async def enable_notify(self, characteristic: str = None, notification: bool = True):
-        characteristic = self.uuid.notify if not characteristic else characteristic
+        characteristic = characteristic if characteristic else self.uuid.notify
         log.debug(f"[{self.address}] enable_notify, {characteristic}")
         if notification:
             return await self.start_notify(char_specifier=characteristic, callback=self.__notification_handler)  # 开启通知

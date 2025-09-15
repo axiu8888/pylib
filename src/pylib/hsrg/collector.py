@@ -96,25 +96,25 @@ class Packet:
     time: int
     """设备时间戳 秒"""
 
-    ecgList: []
+    ecgList: list[int]
     """心电信号"""
 
-    xList: []
+    xList: list[int]
     """三轴：X轴"""
 
-    yList: []
+    yList: list[int]
     """三轴：Y轴"""
 
-    zList: []
+    zList: list[int]
     """三轴：Z轴"""
 
-    rawRespList: []
+    rawRespList: list[int]
     """呼吸list"""
 
-    rawAbdominalRespList: []
+    rawAbdominalRespList: list[int]
     """腹呼吸list"""
 
-    spo2List: []
+    spo2List: list[int]
     """血氧list"""
 
     temperatureTime: str
@@ -241,13 +241,13 @@ class Packet:
     flowmeter: bool
     """是否启用肺康复的设备"""
 
-    breath: []
+    breath: list[int]
     """是否是呼气"""
 
-    realtimeFlowVelocity: []
+    realtimeFlowVelocity: list[int]
     """实时流速"""
 
-    realtimeVolume: []
+    realtimeVolume: list[int]
     """实时容积"""
 
     batteryLevelGridCount: int
@@ -285,16 +285,16 @@ class ZCenterPacket(object):
     packageSn: int
     """包序号"""
 
-    respList: []
+    respList: list[int]
     """胸呼吸波形"""
 
-    abdominalList: []
+    abdominalList: list[int]
     """腹呼吸波形"""
 
-    ecgList: []
+    ecgList: list[int]
     """心电波形"""
 
-    spo2List: []
+    spo2List: list[int]
     """血氧波形"""
 
     hr: int
@@ -339,7 +339,7 @@ class ZCenterPacket(object):
     caRatio: int
     """实时胸腹呼吸共享比"""
 
-    tidalVolumeList: []
+    tidalVolumeList: list[int]
     """潮气量"""
 
     hrAlarm: int
@@ -395,15 +395,15 @@ class ZCenterPacket(object):
     spo2Battery: int
     """血氧电池电量"""
 
-    chbr: []
+    chbr: list[int]
     """过滤后的胸呼吸"""
-    abbr: []
+    abbr:list[int]
     """过滤后的腹呼吸"""
-    x: []
+    x: list[int]
     """x轴波形"""
-    y: []
+    y: list[int]
     """y轴波形"""
-    z: []
+    z: list[int]
     """z轴波形"""
 
     def __init__(self):
@@ -455,26 +455,26 @@ class BatteryLevel(Enum):
 
 @singleton
 class CollectorParser:
-    def is_head(self, data: [], start: int = 0):
+    def is_head(self, data: list[int] | bytearray, start: int = 0):
         """是否为数据头"""
         return data[start] == _HEAD[0] and data[start + 1] == _HEAD[1]
 
-    def length(self, data: [], start=2):
+    def length(self, data: list[int] | bytearray, start=2):
         """长度，除包头外的剩余字节"""
         return binary.bytes_to_number(data, start, 2)
 
-    def is_collector_length(self, data: [], start=2):
+    def is_collector_length(self, data: list[int] | bytearray, start=2):
         """是否为采集器的数据长度"""
         return (2 + self.length(data, start)) == len(data)
 
-    def check_sum(self, data: [], start=0):
+    def check_sum(self, data: list[int] | bytearray, start=0):
         """计算校验和"""
         v = 0
         for i in range(start, min(start + 545 - 1, len(data) - 1)):
             v += data[i]
         return v & 0xFF
 
-    def verify(self, data: [], start=0, checksum=False):
+    def verify(self, data: list[int] | bytearray, start=0, checksum=False):
         """验证UDP数据"""
         sum_result = True
         if checksum:
@@ -483,18 +483,18 @@ class CollectorParser:
             and self.is_collector_length(data, start + 2) \
             and sum_result
 
-    def get_device_id(self, data: [], start=4, size=4):
+    def get_device_id(self, data: list[int] | bytearray, start=4, size=4):
         """解析设备ID"""
         return binary.bytes_to_hex(data[4:8])
 
-    def get_packet_type(self, data: [], start=8):
+    def get_packet_type(self, data: list[int] | bytearray, start=8):
         """解析数据包类型"""
         try:
             return PacketType(data[start] & 0xFF)
         except:
             return PacketType.unknown
 
-    def parse_header(self, data: []):
+    def parse_header(self, data: list[int] | bytearray):
         """
         解析文件头
         :param data: 文件头的字节数据
@@ -518,12 +518,12 @@ class CollectorParser:
                         )
         return None
 
-    def get_sn(self, data: [], start: int = None):
+    def get_sn(self, data: list[int] | bytearray, start: int = None):
         """解析包序号"""
         start = 9 if not start and self.is_head(data) else 0 if not start else start
         return binary.bytes_to_number(data, start, 4)
 
-    def get_time(self, data: [], start: int = None, size=4):
+    def get_time(self, data: list[int] | bytearray, start: int = None, size=4):
         """解析时间"""
         start = 13 if not start and self.is_head(data) else 0 if not start else start
         timestamp = binary.bytes_to_number(data, start, 4) * 1.0
@@ -557,7 +557,7 @@ class CollectorParser:
             value = (b & 0b10000000)
         return value >> move
 
-    def parse_packet(self, data: [], start=0, device_id: str = None) -> Packet:
+    def parse_packet(self, data: list[int] | bytearray, start=0, device_id: str = None) -> Packet:
         if not isinstance(start, int):
             raise ValueError("start must be int")
         if not isinstance(device_id, str):
@@ -769,20 +769,19 @@ class CollectorParser:
 
         return pkt
 
-    def parse_spo2_array(self, data: [], start: int, end: int):
+    def parse_spo2_array(self, data: list[int] | bytearray, start: int, end: int):
         """
         解析血氧
         """
         return [data[i] & 0b01111111 for i in range(start, end)]
 
-    def parse_array(self, data: list, start: int, end: int, byte_size: int) -> list:
+    def parse_array(self, data: list[int] | bytearray, start: int, end: int, byte_size: int) -> list:
         """解析数组"""
         arr_len = int((end - start) / byte_size)
         if byte_size == 1:
             return [data[start + i] & 0xFF for i in range(arr_len)]
         else:
-            return [binary.bytes_to_number(data[start + i * byte_size: start + (i + 1) * byte_size]) for i in
-                    range(arr_len)]
+            return [binary.bytes_to_number(data[start + i * byte_size: start + (i + 1) * byte_size]) for i in range(arr_len)]
 
     def parse_wave(self, group: int, wave_len: int, high_len: int, data: list, start: int) -> list:
         """解析波形数组"""
@@ -843,7 +842,7 @@ class CollectorParser:
         except Exception as e:
             print(e)
 
-    def convert_to_udp(self, device_id: str, src: [], start=0, packet_sn=0, timestamp=0):
+    def convert_to_udp(self, device_id: str, src: list[int], start=0, packet_sn=0, timestamp=0) -> bytearray:
         """
         转换成UDP数据包
         :param device_id: 设备ID，字节数组或字符串
@@ -886,7 +885,7 @@ class CollectorParser:
 
         return dest
 
-    def joint(self, pkg0: [] = None, pkg1: [] = None, pkg2: [] = None, pkg3: [] = None):
+    def joint(self, pkg0: list[int] = None, pkg1: list[int] = None, pkg2: list[int] = None, pkg3: list[int] = None) -> list[int]:
         """
         拼包
         :param pkg0: 小包1
@@ -930,7 +929,7 @@ class CollectorParser:
 
         return data
 
-    def parse_zcenter(self, data: []) -> ZCenterPacket:
+    def parse_zcenter(self, data: list) -> ZCenterPacket:
         """
         解析中央数据包
         :param data: 数据
@@ -990,6 +989,77 @@ class CollectorParser:
         except Exception as e:
             logging.exception(e)
 
+
+    def get_packet_size(self, file_path: str, raise_exception=False):
+        """
+        读取数据包长度
+
+        Args:
+            file_path: 文件路径
+            raise_exception: 是否抛出异常
+
+        Returns:
+            返回读取的长度，如果无法获取则返回-1
+        """
+        try:
+            file_size = os.path.getsize(file_path)
+
+            # 检查576字节位置的数据包
+            if file_size >= 576 * 3 and self._is_sorted_sn(file_path, 576, file_size):
+                return 576
+
+            # 检查676字节位置的数据包
+            if file_size >= 676 * 3 and self._is_sorted_sn(file_path, 676, file_size):
+                return 676
+
+            return -1  # 无法获取长度
+
+        except Exception as e:
+            if raise_exception:
+                raise Exception(str(e)) from e
+            return -1
+
+    def _is_sorted_sn(self, file_path: str, packet_size, file_size):
+        """
+        判断序列号是否按顺序排列
+
+        Args:
+            file_path: 文件路径
+            packet_size: 数据包大小
+            file_size: 文件总大小
+
+        Returns:
+            返回是否匹配
+        """
+        try:
+            with open(file_path, 'rb') as f:
+                # 读取第一个数据包的前4个字节
+                f.seek(packet_size)
+                buf1 = f.read(4)
+                if len(buf1) != 4:
+                    return False
+                sn1 = binary.bytes_to_number(buf1[0:4])
+
+                # 读取第二个数据包的前4个字节
+                f.seek(packet_size * 2)
+                buf2 = f.read(4)
+                if len(buf2) != 4:
+                    return False
+                sn2 = binary.bytes_to_number(buf2[0:4])
+
+                # 读取第三个数据包的前4个字节
+                f.seek(packet_size * 3)
+                buf3 = f.read(4)
+                if len(buf3) != 4:
+                    return False
+                sn3 = binary.bytes_to_number(buf3[0:4])
+
+                return sn1 + 1 == sn2 and sn2 + 1 == sn3
+
+        except Exception:
+            return False
+
+
     def parse_che(self, che_file: str, start_sn: int = 0, end_sn: int = -1, handle=None):
         """
         解析CHE
@@ -998,14 +1068,14 @@ class CollectorParser:
         :param end_sn: 结束的包序号
         :param handle: 处理函数  def handle(hp: Packet, index: int, total: int): print(f"{hp}, {index} {total}")
         """
+        pkgLen = self.get_packet_size(file_path=che_file, raise_exception=True)
         with open(che_file, 'rb+') as f:
-            che_header = parser.parse_header(f.read(576))
+            che_header = parser.parse_header(f.read(pkgLen))
             che_header = {"deviceId": "01000001"} if che_header is None else che_header
-            total = int(os.path.getsize(f.name) / 576) - 1
+            total = int(os.path.getsize(f.name) / pkgLen) - 1
             end_sn = end_sn if end_sn > start_sn else total
             for i in range(total):
-                # f.seek(i * 576)
-                data = f.read(576)
+                data = f.read(pkgLen)
                 if start_sn <= i <= end_sn:
                     hp: Packet = parser.parse_packet(data=data, device_id=che_header['deviceId'])
                     handle(hp, i, total)
@@ -1018,14 +1088,15 @@ class CollectorParser:
         :param che_file: CHE文件
         :return: 返回第一个包和最后一个包
         """
+        pkgLen = self.get_packet_size(file_path=che_file, raise_exception=True)
         with open(che_file, 'rb+') as f:
-            che_header = parser.parse_header(f.read(576))
+            che_header = parser.parse_header(f.read(pkgLen))
             che_header = {"deviceId": "01000001"} if che_header is None else che_header
             arr = []
-            first: Packet = parser.parse_packet(data=f.read(576), device_id=che_header['deviceId'])
+            first: Packet = parser.parse_packet(data=f.read(pkgLen), device_id=che_header['deviceId'])
             arr.append(first)
-            f.seek((int(os.path.getsize(f.name) / 576) - 1) * 576)
-            last: Packet = parser.parse_packet(data=f.read(576), device_id=che_header['deviceId'])
+            f.seek((int(os.path.getsize(f.name) / pkgLen) - 1) * pkgLen)
+            last: Packet = parser.parse_packet(data=f.read(pkgLen), device_id=che_header['deviceId'])
             arr.append(last)
             return arr
 
@@ -1111,6 +1182,7 @@ class CollectorDevice:
 
 
 parser = CollectorParser()
+# collector_parser = CollectorParser()
 """采集器解析器"""
 
 
