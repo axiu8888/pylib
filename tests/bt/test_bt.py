@@ -5,9 +5,9 @@ from time import sleep
 from bleak import BleakScanner, BleakGATTCharacteristic
 from paho.mqtt import client as paho_mqtt_client
 
-from src.pylib import get_logger, utils, dateutils, binary, Mqtt
-from src.pylib import ble, BleClient, UUID_COLLECTOR
-from src.pylib.hsrg import parser, CollectorMqtt, PacketType
+from src.pylib import ble
+from src.pylib import get_logger, binary
+from src.pylib.hsrg import parser, CollectorMqtt, PacketType, CollectorClient
 
 log = get_logger()
 
@@ -21,45 +21,32 @@ def test_scan():
     time.sleep(1)
     ...
 
+
 def test_collector():
 
     async def run():
-        # mac = 'C6:B2:73:22:18:15'
-        mac = 'F0:C2:9B:9E:71:03'
+        mac = 'C6:B2:73:22:18:15'
+        # mac = 'F0:C2:9B:9E:71:03'
         # mac = 'HSRG_11002556'
         device = await BleakScanner.find_device_by_address(mac, cb=dict(use_bdaddr=None), timeout=30.0)
         log.info(f"device --> {device}")
 
-        client = BleClient(uuid=UUID_COLLECTOR, address_or_ble_device=device, timeout=3.0)
+        def on_data_callback(client: CollectorClient, ch: BleakGATTCharacteristic, data: list[int] | bytearray, device_id: str, type: PacketType):
+            mqtt_client.send(device_id=device_id, data=data)
+            ...
 
-        def on_connected():
-            log.info(f"{client.address}, on_connected...")
-
-        client.on_connected = on_connected
+        client = CollectorClient(device=device,
+                                 timeout=3.0,
+                                 on_data_callback=on_data_callback)
 
         def feedback(msg: paho_mqtt_client.MQTTMessage):
             type = parser.get_packet_type(msg.payload)
             if type != PacketType.feedback_realtime:
-                # client.write_no_response(data=bytearray(msg.payload))
+                client.write_no_response(data=bytearray(msg.payload))
                 log.info(f"feedback [{type}] ->: {binary.bytes_to_hex(msg.payload)}")
             ...
 
         mqtt_client.on_feedback_handle = feedback # MQTT反馈
-
-        def on_characteristic_changed(characteristic: BleakGATTCharacteristic, value: bytearray):
-            try:
-                # log.info(f"{client.address}, on_characteristic_changed, {characteristic.uuid}, value[{len(value)}]: {binary.bytes_to_hex(value)}")
-                # print(f"{dateutils.fmtnow()}, value[{len(value)}] --> {binary.bytes_to_hex(value)}")
-                mqtt_client.send(parser.get_device_id(value), value)
-            except Exception as e:
-                log.exception(e)
-
-        client.on_characteristic_changed = on_characteristic_changed
-
-        def on_disconnected(auto: bool):
-            log.info(f"{client.address}, on_disconnected, auto: {auto} ...")
-
-        client.on_disconnected = on_disconnected
 
         async def connect():
             while True:
@@ -95,10 +82,72 @@ def test_main():
     assert 1 == 1  # 直接使用 assert
 
 
+def test_get_connected_bluetooth_devices_windows():
+    import subprocess
+
+    def get_connected_bluetooth_devices_windows():
+        try:
+            # 使用 PowerShell 获取已连接的蓝牙设备
+            result = subprocess.run([
+                "powershell",
+                "-Command",
+                "Get-PnpDevice -Class Bluetooth | Where-Object {$_.Status -eq 'OK'} | Select-Object FriendlyName"
+            ], capture_output=True, text=True, check=True)
+
+            devices = []
+            for line in result.stdout.split('\n'):
+                if line.strip() and not line.startswith('FriendlyName'):
+                    devices.append(line.strip())
+            return devices
+        except subprocess.CalledProcessError:
+            return []
+
+    # 使用示例
+    devices = get_connected_bluetooth_devices_windows()
+    print("已连接的蓝牙设备:", devices)
+
+def test_get_connected_bluetooth_devices_win32():
+    import win32com.client
+    import pythoncom
+
+    def get_connected_bluetooth_devices_win32():
+        """使用Windows API获取已连接的蓝牙设备"""
+        try:
+            # 初始化COM
+            pythoncom.CoInitialize()
+
+            # 创建WMI对象
+            wmi = win32com.client.GetObject("winmgmts:")
+
+            # 查询已连接的蓝牙设备
+            devices = wmi.ExecQuery(
+                "SELECT * FROM Win32_PnPEntity WHERE " +
+                "PNPClass = 'Bluetooth' AND Status = 'OK'"
+            )
+
+            connected_devices = []
+            for device in devices:
+                connected_devices.append(device.Name)
+
+            return connected_devices
+        except Exception as e:
+            print(f"Error: {e}")
+            return []
+        finally:
+            # 清理COM
+            pythoncom.CoUninitialize()
+
+    # 使用示例
+    devices = get_connected_bluetooth_devices_win32()
+    print("已连接的蓝牙设备:", devices)
+
+
 if __name__ == "__main__":
     print("\n")
 
     test_main()
+    # test_get_connected_bluetooth_devices_windows()
+    # test_get_connected_bluetooth_devices_win32()
 
     ...
 

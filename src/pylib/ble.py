@@ -93,13 +93,15 @@ class BleClient(BleakClient):
     """
     蓝牙客户端
     """
-
     def __init__(self,
                  uuid: OpUuid,
                  address_or_ble_device: Union[BLEDevice, str],
                  *,
                  timeout: float = 10.0,
                  winrt={},
+                 on_connected_callback=None,
+                 on_characteristic_changed_callback=None,
+                 on_disconnected_callback=None,
                  backend: Optional[Type[BaseBleakClient]] = None,
                  **kwargs,
                  ):
@@ -110,6 +112,9 @@ class BleClient(BleakClient):
         :param device_id: 设备ID
         :param device_name: 设备名称
         :param device_type: 设备类型
+        :param on_connected_callback: (client: BleClient)
+        :param on_characteristic_changed_callback: (client: BleClient, characteristic: BleakGATTCharacteristic, value: bytearray)
+        :param on_disconnected_callback: (client: BleClient, auto: bool = False)
         """
 
         super().__init__(address_or_ble_device=address_or_ble_device,
@@ -121,19 +126,31 @@ class BleClient(BleakClient):
                          **kwargs,
                          )
         self.uuid = uuid
+        self.on_connected_callback = on_connected_callback
+        self.on_characteristic_changed_callback = on_characteristic_changed_callback
+        self.on_disconnected_callback = on_disconnected_callback
 
     def __notification_handler(self, characteristic: BleakGATTCharacteristic, value: bytearray):
         self.on_characteristic_changed(characteristic=characteristic, value=value)
+        if self.on_characteristic_changed_callback:
+            self.on_characteristic_changed(client=self, characteristic=characteristic, value=value)
 
     def __disconnected_callback(self, client: BleakClient):
-        self.on_disconnected(auto=True)
+        try:
+            self.on_disconnected(auto=True)
+            if self.on_disconnected_callback:
+                self.on_disconnected_callback(cleint=self, auto=True)
+        except Exception as e:
+            log.exception(e)
         ...
 
     def on_connected(self):
         log.debug(f"{self.address}, on_connected")
+        ...
 
     def on_characteristic_changed(self, characteristic: BleakGATTCharacteristic, value: bytearray):
         log.debug(f"{self.address}, on_characteristic_changed, ch_uuid: {characteristic.uuid}, value[{len(value)}]")
+        ...
 
     def on_disconnected(self, auto=False):
         """
@@ -141,6 +158,7 @@ class BleClient(BleakClient):
         :param auto: 是否为自动断开
         """
         log.debug(f"{self.address}, on_disconnected, auto: {auto}")
+        ...
 
     async def connect(self, **kwargs) -> bool:
         """ 连接 """

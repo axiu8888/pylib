@@ -23,7 +23,7 @@ class BinaryHelper(object):
 
     def arraycopy(self, src, src_pos, dest, dest_pos, size):
         """拷贝字节数组"""
-        for i in range(size):
+        for i in range(0, size):
             dest[dest_pos + i] = src[src_pos + i]
         return dest
 
@@ -77,11 +77,11 @@ class BinaryHelper(object):
                     v |= data[start + i] & 0xFF
         return int(v)
 
-    def number_to_bytes(self, num, byte_size, big_endian=True):
+    def number_to_bytes(self, num, byte_size: int, big_endian=True) -> bytes | list[int]:
         """
         数值转换成字节数组
         :param num: 数值
-        :param byte_size: 字节数量
+        :param byte_count: 字节数量
         :param big_endian: 是否为大端字节序，默认为True
         :return: 返回转换后的字节数组
         """
@@ -148,6 +148,20 @@ class BinaryHelper(object):
 
     def str_to_hex(self, data: str):
         return ''.join([hex(ord(c))[2:].zfill(2) for c in data])
+
+    def as_bytes(self, data):
+        if data is None:
+            return None
+        elif isinstance(data, bytes):
+            return data
+        elif isinstance(data, str):
+            return bytes(data, encoding='utf-8')
+        elif isinstance(data, list):
+            return bytes(data)
+        elif isinstance(data, bytearray):
+            return data
+        else:
+            raise Exception(f"不支持的类型: {type(data)}")
 
 
 binary = BinaryHelper()

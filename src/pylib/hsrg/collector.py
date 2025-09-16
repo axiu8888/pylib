@@ -455,26 +455,33 @@ class BatteryLevel(Enum):
 
 @singleton
 class CollectorParser:
-    def is_head(self, data: list[int] | bytearray, start: int = 0):
+    def is_head(self, data: list[int] | bytearray | bytes, start: int = 0):
         """是否为数据头"""
         return data[start] == _HEAD[0] and data[start + 1] == _HEAD[1]
 
-    def length(self, data: list[int] | bytearray, start=2):
+    def length(self, data: list[int] | bytearray | bytes, start=2):
         """长度，除包头外的剩余字节"""
         return binary.bytes_to_number(data, start, 2)
 
-    def is_collector_length(self, data: list[int] | bytearray, start=2):
+    def is_collector_length(self, data: list[int] | bytearray | bytes, start=0):
         """是否为采集器的数据长度"""
         return (2 + self.length(data, start)) == len(data)
 
-    def check_sum(self, data: list[int] | bytearray, start=0):
+    def check_sum(self, data: list[int] | bytearray | bytes, start=0, length=None):
         """计算校验和"""
         v = 0
-        for i in range(start, min(start + 545 - 1, len(data) - 1)):
-            v += data[i]
-        return v & 0xFF
+        length = len(data) - 1 if length is None else length
+        for i in range(start, start + length):
+            v = (v + data[i]) & 0xFF
+        return v
 
-    def verify(self, data: list[int] | bytearray, start=0, checksum=False):
+    def set_check_sum(self, data: list[int] | bytearray | bytes, start=0):
+        """计算校验和"""
+        data[len(data) - 1] = self.check_sum(data=data, start=start, length=len(data) - 1)
+        return data
+
+
+    def verify(self, data: list[int] | bytearray | bytes, start=0, checksum=False):
         """验证UDP数据"""
         sum_result = True
         if checksum:
@@ -483,18 +490,18 @@ class CollectorParser:
             and self.is_collector_length(data, start + 2) \
             and sum_result
 
-    def get_device_id(self, data: list[int] | bytearray, start=4, size=4):
+    def get_device_id(self, data: list[int] | bytearray | bytes, start=4, size=4):
         """解析设备ID"""
         return binary.bytes_to_hex(data[4:8])
 
-    def get_packet_type(self, data: list[int] | bytearray, start=8):
+    def get_packet_type(self, data: list[int] | bytearray | bytes, start=8):
         """解析数据包类型"""
         try:
             return PacketType(data[start] & 0xFF)
         except:
             return PacketType.unknown
 
-    def parse_header(self, data: list[int] | bytearray):
+    def parse_header(self, data: list[int] | bytearray | bytes):
         """
         解析文件头
         :param data: 文件头的字节数据
