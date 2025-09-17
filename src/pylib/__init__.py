@@ -1,4 +1,6 @@
-__version__ = "0.1.0"
+__version__ = "0.2.1"
+
+
 
 
 from .binary import *
@@ -10,4 +12,5 @@ from .logger import *
 from .mqtt import *
 from .scheduler import *
 from .excel import *
+from .evebtus import *
 

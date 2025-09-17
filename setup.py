@@ -2,7 +2,7 @@ from setuptools import setup, find_packages
 
 setup(
     name="pylib",  # 包名
-    version="0.2.0",    # 版本号
+    version="0.2.1",    # 版本号
     # dynamic = ["version"]
     author="dingxiuan",
     author_email="dingxiuan@163.com",
@@ -22,6 +22,7 @@ setup(
         "paho-mqtt>=2.1.0", # mqtt
         "bleak>=0.22.3", # 蓝牙
         "openpyxl>=3.1.5", # excel
+        "pymitter>=1.1.3", # eventbus
     ],
     classifiers=[
         "Programming Language :: Python :: 3",
