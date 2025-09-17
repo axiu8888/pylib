@@ -1,11 +1,13 @@
 import asyncio
 import platform
+import threading
 import time
 from abc import ABC
-from typing import Union, Optional, Type
+from typing import Any, Callable, TypeVar, Union, Optional, Type
 
 from bleak import BleakScanner, BleakClient, BleakGATTCharacteristic, BLEDevice, AdvertisementData, BaseBleakClient
 
+from .core import utils, dateutils, JsonEncoder
 from .logger import get_logger
 
 log = get_logger()
@@ -247,6 +249,118 @@ class BleClient(BleakClient):
             return await self.start_notify(char_specifier=characteristic, callback=self.__notification_handler)  # 开启通知
         else:
             return await self.stop_notify(char_specifier=characteristic)  # 停止通知
+
+
+
+class BleScanner(object):
+    """
+    蓝牙扫描
+    :param on_scan: 扫描打设备 callback(devices: list[(BLEDevice, AdvertisementData)])
+    :param on_error: 出现错误 callback(err: Exception)
+    :param on_cancel: 取消扫描 callback(auto: bool), auto为是否自动停止
+    :param name_filers: 名称过滤
+    :param mac_filters: MAC地址过滤
+    :param timeout: 每次扫描超时时长
+    :param scan_duration: 扫描持续时间，-1为不自动结束
+    """
+
+    __nextId__ = 0
+
+    def __init__(self,
+                 on_scan: Callable[[(BLEDevice, AdvertisementData)], None],
+                 on_error: Callable[[Exception], None],
+                 on_cancel: Callable[[bool], None],
+                 name_filers: list[str] = None,
+                 mac_filters: list[str] = None,
+                 timeout = 2.0,
+                 scan_duration = -1,
+                 ):
+        self.name_filers = name_filers
+        self.mac_filters = mac_filters
+        self.on_scan = on_scan
+        self.on_error = on_error
+        self.on_cancel = on_cancel
+        self.timeout = timeout
+        self.scan_duration = scan_duration
+
+        self.__running__ = False
+        ...
+
+    @staticmethod
+    def __next_id__():
+        BleScanner.__nextId__ = BleScanner.__nextId__ + 1
+        return BleScanner.__nextId__
+
+    async def __run__(self):
+        try:
+            devices: list[(BLEDevice, AdvertisementData)] = await bt_scan(timeout=self.timeout)
+            new_devices = []
+            for value in devices:
+                device: BLEDevice = value[0]
+                # adv: AdvertisementData = value[1]
+                filter1 = True
+                filter2 = True
+                if self.name_filers is not None and len(self.name_filers) > 0:
+                    filter1 = False
+                    for nf in self.name_filers:
+                        if device.name and nf in device.name:
+                            filter1 = True
+                            break
+                if self.mac_filters is not None and len(self.mac_filters) > 0:
+                    filter2 = False
+                    for mf in self.mac_filters:
+                        if device.address.lower() == mf.lower():
+                            filter2 = True
+                            break
+                if filter1 and filter2:
+                    new_devices.append(value)
+            if len(new_devices) > 0:
+                self.on_scan(new_devices)
+        except Exception as e:
+            if self.on_error:
+                self.on_error(e)
+            else:
+                log.exception(e)
+            await asyncio.sleep(10)
+            ...
+
+    def start(self):
+        if self.__running__:
+            return
+
+        def local_run():
+            self.__running__ = True
+            start_at = dateutils.now()
+            auto = False
+            while self.__running__:
+                utils.run_until_complete(self.__run__())
+                if 0 < self.scan_duration <= dateutils.now() - start_at:
+                    auto = True
+                    break
+                time.sleep(0.5)
+            utils.exec_fun(self.on_cancel, None, auto)
+        threading.Thread(target=local_run, name=f'ble-scanner-{BleScanner.__next_id__()}').start()  # 开始蓝牙扫描
+        ...
+
+    def stop(self):
+        if self.__running__:
+            self.__running__ = False
+        ...
+
+
+
+async def bt_scan(timeout=2.0) -> list[(BLEDevice, AdvertisementData)]:
+    """
+    开始扫描蓝牙
+    :param timeout: 超时时长(秒)
+    :return: 返回扫描到的设备
+    :raise: Exception("蓝牙不可用")
+    """
+    try:
+        devices: dict[str:(BLEDevice, AdvertisementData)] = await BleakScanner().discover(timeout=timeout, return_adv=True)
+        return [(devices[mac][0], devices[mac][1]) for mac in devices]
+    except OSError as e:
+        raise Exception(f"bt scan error: {e.strerror}")
 
 
 UUID_COLLECTOR = OpUuid(
