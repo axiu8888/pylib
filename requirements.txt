@@ -1,5 +1,5 @@
-setuptools~=70.0.0
-#setuptools~=80.9.0
+#setuptools~=70.0.0
+setuptools~=80.9.0
 # 调度
 schedule~=1.2.2
 

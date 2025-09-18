@@ -1009,19 +1009,76 @@ class JsonEncoder(json.JSONEncoder):
                                  separators=separators, default=default, sort_keys=sort_keys, **kw)
 
     @staticmethod
-    def load(file: str, mode='r', encoding='UTF-8'):
+    def load(file: str, mode='r', encoding='UTF-8', remove_comments: bool = False):
         content = open(file=file, mode=mode, encoding=encoding).read()
-        return JsonEncoder.remove_comments(content)
+        return JsonEncoder.loads(content, remove_comments)
 
     @staticmethod
-    def loads(content: str):
-        return JsonEncoder.remove_comments(content)
+    def loads(content: str, remove_comments: bool = False):
+        json_str = JsonEncoder.remove_comments(content) if remove_comments else content
+        return json.loads(json_str)
 
     @staticmethod
-    def remove_comments(json_str: str):
+    def remove_comments2(json_str: str):
         """
         移除 json 的注释
         """
         import re
-        json_str2 = re.sub(r'//.*', '', json_str)
+        # 移除 // 注释
+        json_str1 = re.sub(r'//.*', '', json_str)
+        # 移除 /* */ 注释
+        json_str2 = re.sub(r'/\*.*?\*/', '', json_str1, flags=re.DOTALL)
         return json.loads(json_str2)
+
+    @staticmethod
+    def remove_comments(json_str):
+        """
+        安全地移除 JSON 中的注释，不影响字符串内容
+        """
+        in_string = False
+        escape = False
+        result = []
+        i = 0
+        n = len(json_str)
+
+        while i < n:
+            char = json_str[i]
+
+            # 处理转义字符
+            if escape:
+                result.append(char)
+                escape = False
+                i += 1
+                continue
+
+            # 处理字符串开始/结束
+            if char == '"' and not in_string:
+                in_string = True
+                result.append(char)
+            elif char == '"' and in_string:
+                in_string = False
+                result.append(char)
+            # 处理转义字符标记
+            elif char == '\\' and in_string:
+                escape = True
+                result.append(char)
+            # 处理注释（不在字符串中时）
+            elif not in_string and i + 1 < n and json_str[i:i + 2] == '//':
+                # 找到行尾
+                while i < n and json_str[i] != '\n':
+                    i += 1
+                # 保留换行符
+                if i < n and json_str[i] == '\n':
+                    result.append('\n')
+            elif not in_string and i + 1 < n and json_str[i:i + 2] == '/*':
+                # 找到注释结束
+                while i + 1 < n and json_str[i:i + 2] != '*/':
+                    i += 1
+                i += 2  # 跳过 '*/'
+                continue
+            else:
+                result.append(char)
+
+            i += 1
+
+        return ''.join(result)
