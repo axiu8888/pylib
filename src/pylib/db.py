@@ -362,9 +362,10 @@ class PostgresUtils(object):
         :param columns: 字段，如：[('id', 'bigint PRIMARY KEY', '主键'), ('name', 'varchar(100)', '姓名')]
         :return: 返回sql [创建表的SQL，注释的SQL]
         """
+        columns_sql = ",\n\t".join([' '.join([c[0], c[1]]) for c in columns])
         return [
-            f"CREATE TABLE IF NOT EXISTS {table}(\n\t{',\n\t'.join([' '.join([c[0], c[1]]) for c in columns])}\n);",
-            f"{';\n'.join([self.column_comment_sql(table, c[0], c[2]) for c in columns if len(c) >= 3])};"
+            f"CREATE TABLE IF NOT EXISTS {table}(\n\t{columns_sql}\n);",
+            ';\n'.join([self.column_comment_sql(table, c[0], c[2]) for c in columns if len(c) >= 3]) + ";"
         ]
 
 

@@ -82,7 +82,7 @@ class ExcelUtils(object):
                                 v2 = data[field] if field in data else ''
                         except Exception as e:
                             v2 = None
-                        result = v.replace(placeholder, f'{v2 if v2 is not None else ''}')
+                        result = v.replace(placeholder, f"{v2 if v2 is not None else ''}")
                         placeholders.append([cell.row, cell.column, result, placeholder, v2, field, v])
                         ...
                     ...

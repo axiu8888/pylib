@@ -130,7 +130,7 @@ class InfluxDBClient(Client):
             'Accept': 'application/x-msgpack;charset=UTF-8',
         })
         username_password = f"{username}:{password}"
-        self._token = f"Basic {username_password.encode("ISO-8859-1")}"
+        self._token = f"Basic {str(username_password.encode('ISO-8859-1'))}"
 
     def query(self,
               query,
@@ -781,7 +781,7 @@ class LineProtocol:
     @staticmethod
     def _to_value(k, v):
         if isinstance(v, bool):
-            return f"{"true" if v == False else "false"}"
+            return f"{'true' if v == False else 'false'}"
         elif isinstance(v, int):
             return f"{v}i"
         elif isinstance(v, float):
@@ -1011,7 +1011,9 @@ def export(client: InfluxDBClient,
     st = starttime.astimezone(pytz.utc).strftime('%Y-%m-%dT%H:%M:%SZ') if starttime else None
     et = endtime.astimezone(pytz.utc).strftime('%Y-%m-%dT%H:%M:%SZ') if endtime else None
     condition = "" if condition is None else condition
-    sql = f"SELECT * FROM {measurement} WHERE {f"time >= '{st}'" if st else ''} {f"AND time <= '{et}'" if et else ''} {condition}"
+    clause_st = f"time >= '{st}'" if st else ''
+    clause_et = f"AND time <= '{et}'" if et else ''
+    sql = f"SELECT * FROM {measurement} WHERE {clause_st} {clause_et} {condition}"
     keys = client.show_tag_keys(measurement=measurement)
     log.debug(f"sql =>: {sql}, keys =>: {keys}")
     result = client.query(query=sql,
