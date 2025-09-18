@@ -5,7 +5,7 @@ from time import sleep
 from bleak import BleakScanner, BleakGATTCharacteristic
 from paho.mqtt import client as paho_mqtt_client
 
-from src.pylib import ble
+from src.pylib import ble, utils
 from src.pylib import get_logger, binary
 from src.pylib.hsrg import parser, CollectorMqtt, PacketType, CollectorClient
 
@@ -29,14 +29,26 @@ def test_collector():
         # mac = 'F0:C2:9B:9E:71:03'
         # mac = 'HSRG_11002556'
         device = await BleakScanner.find_device_by_address(mac, cb=dict(use_bdaddr=None), timeout=30.0)
-        log.info(f"device --> {device}")
+        log.info(f"扫描到设备，device --> {device}")
+
+        def on_connect(client):
+            log.info(f"蓝牙设备【{client.address}】已连接...")
+            ...
+
+        def on_disconnect(client, auto):
+            log.info(f"蓝牙设备【{client.address}】断开连接..., auto: {auto}")
+            ...
 
         def on_data_callback(client: CollectorClient, ch: BleakGATTCharacteristic, data: list[int] | bytearray, device_id: str, type: PacketType):
+            log.info(f"on_data_callback, ch: {ch}, deviceId: {device_id}, data: {binary.bytes_to_hex(data)}")
             mqtt_client.send(device_id=device_id, data=data)
             ...
 
         client = CollectorClient(device=device,
                                  timeout=3.0,
+                                 auto_connect=True,
+                                 on_connected_callback=on_connect,
+                                 on_disconnected_callback=on_disconnect,
                                  on_data_callback=on_data_callback)
 
         def feedback(msg: paho_mqtt_client.MQTTMessage):
@@ -48,24 +60,10 @@ def test_collector():
 
         mqtt_client.on_feedback_handle = feedback # MQTT反馈
 
-        async def connect():
-            while True:
-                try:
-                    if await client.connect():
-                        break
-                except Exception as e:
-                    log.exception(e)
+        await client.connect() #自动连接
 
-        await connect()
-        for ch in client.get_characteristics():
-            log.info(f"{ch}")
-
-        while True:
-            if not client.is_connected:
-                await connect()
-            await asyncio.sleep(0.050)  # 休眠50毫秒
-
-
+    asyncio.set_event_loop(asyncio.new_event_loop())
+    # utils.asyncio_run(run())
     asyncio.run(run())
     ...
 

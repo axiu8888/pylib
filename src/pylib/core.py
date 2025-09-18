@@ -1,4 +1,3 @@
-import asyncio
 import atexit
 import base64
 import binascii
@@ -91,20 +90,6 @@ class Utils(object):
             return "macos"
         else:
             return system
-
-    def get_running_loop(self) -> asyncio.AbstractEventLoop:
-        """
-        获取
-        :return: event_loop
-        """
-        try:
-            return asyncio.get_running_loop()
-        except Exception as e:
-            asyncio.set_event_loop(asyncio.new_event_loop())
-        return asyncio.get_event_loop()
-
-    def run_until_complete(self, future):
-        self.get_running_loop().run_until_complete(future)
 
     def start_thread(self,
                      name=None,

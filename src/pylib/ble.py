@@ -3,11 +3,11 @@ import platform
 import threading
 import time
 from abc import ABC
-from typing import Any, Callable, TypeVar, Union, Optional, Type
+from typing import Callable, Union, Optional, Type
 
 from bleak import BleakScanner, BleakClient, BleakGATTCharacteristic, BLEDevice, AdvertisementData, BaseBleakClient
 
-from .core import utils, dateutils, JsonEncoder
+from .core import utils, dateutils
 from .logger import get_logger
 
 log = get_logger()
@@ -99,7 +99,9 @@ class BleClient(BleakClient):
                  uuid: OpUuid,
                  address_or_ble_device: Union[BLEDevice, str],
                  *,
+                 auto_connect: bool = False,
                  timeout: float = 10.0,
+                 pair: bool = False,
                  winrt={},
                  on_connected_callback=None,
                  on_characteristic_changed_callback=None,
@@ -114,6 +116,9 @@ class BleClient(BleakClient):
         :param device_id: 设备ID
         :param device_name: 设备名称
         :param device_type: 设备类型
+        :param timeout: 连接超时
+        :param pair: 是否配对
+        :param auto_connect: 是否断开后自动连接
         :param on_connected_callback: (client: BleClient)
         :param on_characteristic_changed_callback: (client: BleClient, characteristic: BleakGATTCharacteristic, value: bytearray)
         :param on_disconnected_callback: (client: BleClient, auto: bool = False)
@@ -122,15 +127,49 @@ class BleClient(BleakClient):
         super().__init__(address_or_ble_device=address_or_ble_device,
                          services=[uuid.service],
                          timeout=timeout,
+                         pair=pair,
                          disconnected_callback=self.__disconnected_callback,
                          winrt=winrt,
                          backend=backend,
                          **kwargs,
                          )
         self.uuid = uuid
+        self.auto_connect = auto_connect
         self.on_connected_callback = on_connected_callback
         self.on_characteristic_changed_callback = on_characteristic_changed_callback
         self.on_disconnected_callback = on_disconnected_callback
+
+        self.__services__ = [uuid.service]
+
+
+        def initializer():
+            from bleak import get_platform_client_backend_type
+            from bleak import normalize_uuid_str
+            import functools
+
+            PlatformBleakClient = (
+                get_platform_client_backend_type() if backend is None else backend
+            )
+
+            self._backend = PlatformBleakClient(
+                address_or_ble_device,
+                disconnected_callback=(
+                    None
+                    if self.__disconnected_callback is None
+                    else functools.partial(self.__disconnected_callback, self)
+                ),
+                services=(
+                    None if self.__services__ is None else set(map(normalize_uuid_str, self.__services__))
+                ),
+                timeout=timeout,
+                winrt=winrt,
+                **kwargs,
+            )
+
+        self.__initializer__ = initializer
+        self.__connecting_thread__: threading.Thread = None #当前正在连接中的线程
+        self.__auto_disconnected__ = False
+        ...
 
     def __notification_handler(self, characteristic: BleakGATTCharacteristic, value: bytearray):
         self.on_characteristic_changed(characteristic=characteristic, value=value)
@@ -139,9 +178,10 @@ class BleClient(BleakClient):
 
     def __disconnected_callback(self, client: BleakClient):
         try:
+            self.__auto_disconnected__ = True
             self.on_disconnected(auto=True)
             if self.on_disconnected_callback:
-                self.on_disconnected_callback(cleint=self, auto=True)
+                self.on_disconnected_callback(client=self, auto=True)
         except Exception as e:
             log.exception(e)
         ...
@@ -162,12 +202,12 @@ class BleClient(BleakClient):
         log.debug(f"{self.address}, on_disconnected, auto: {auto}")
         ...
 
-    async def connect(self, **kwargs) -> bool:
-        """ 连接 """
+    async def __connect__(self, device: BLEDevice = None, **kwargs):
         if self.is_connected:
             return True
-        v = await super().connect()
-        if v:
+        await super().connect(**kwargs)
+        result = self.is_connected
+        if result:
             try:
                 self.on_connected()
                 if self._backend.__class__.__name__ == "BleakClientBlueZDBus":
@@ -178,17 +218,58 @@ class BleClient(BleakClient):
                 await self.enable_notify(notification=True)  # 通知
             except Exception as e:
                 log.exception(e)
-        return v
+        return result
+
+    async def connect(self, device: BLEDevice = None, auto_connect: bool = None, **kwargs) -> bool:
+        """ 连接 """
+        if self.is_connected:
+            if not device and device.address.lower() == self.address.lower():
+                raise Exception(f"当前客户端已连接设备【{self.address}】，请先断开后再连接【{device.address}】")
+            return True
+        if device is not None:
+            self._backend.address = device.address
+            self._backend.name = device.name
+
+        if auto_connect is not None:
+            self.auto_connect = auto_connect
+
+        def local_run():
+            async def async_run():
+                while self.__connecting_thread__ is None:
+                    await asyncio.sleep(0.001) #等待1毫秒
+                while self.__connecting_thread__ is not None:
+                    try:
+                        if self.is_connected:
+                            await asyncio.sleep(5)
+                            continue
+
+                        try:
+                            if self.__auto_disconnected__:
+                                self.__initializer__()
+                                ...
+                        except Exception as e:
+                            ...
+
+                        await self.__connect__()
+                    except Exception as e:
+                        ...
+            asyncio.run(async_run())
+            ...
+        self.__connecting_thread__ = utils.start_thread(handle=local_run, daemon=True)
+        return True
 
     async def disconnect(self, **kwargs) -> bool:
         """ 断开 """
-        v = await super().disconnect()
+        self.__connecting_thread__ = None
+        self.__auto_disconnected__ = False
+        if not self.is_connected:
+            return True
+        await super().disconnect()
         try:
-            if v:
-                self.on_disconnected(auto=False)
+            self.on_disconnected(auto=False)
         except Exception as e:
             log.exception(e)
-        return v
+        return True
 
     def get_service(self, service: str = None):
         """
@@ -249,7 +330,6 @@ class BleClient(BleakClient):
             return await self.start_notify(char_specifier=characteristic, callback=self.__notification_handler)  # 开启通知
         else:
             return await self.stop_notify(char_specifier=characteristic)  # 停止通知
-
 
 
 class BleScanner(object):
