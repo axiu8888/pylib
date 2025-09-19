@@ -2,9 +2,9 @@ from paho.mqtt import client
 from paho.mqtt.client import MQTTv311
 from paho.mqtt.enums import CallbackAPIVersion
 
+from . import looper
 from .core import utils
 from .logger import get_logger
-
 
 log = get_logger()
 
@@ -47,7 +47,7 @@ class Mqtt(client.Client):
             except KeyboardInterrupt as e:
                 log.exception("连接被中断", e)
         if new_thread:
-            utils.start_thread(handle=connect_now) # 开启新线程连接
+            looper.start_thread(target=connect_now) # 开启新线程连接
         else:
             connect_now()
         pass

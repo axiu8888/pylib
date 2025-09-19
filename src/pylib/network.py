@@ -1,9 +1,8 @@
-import socket
 import logging
+import socket
 
+from . import looper
 from .logger import get_logger
-from .core import utils
-
 
 log = get_logger()
 
@@ -44,9 +43,9 @@ class Udp(object):
         self.__socket__ = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.__socket__.bind(self.local_addr)
         self.address = self.__socket__.getsockname()
-        self.__thread__ = utils.start_thread(name='udp-' + str(self.port()),
-                                             daemon=True,
-                                             handle=self._receiver)
+        self.__thread__ = looper.start_thread(name='udp-' + str(self.port()),
+                                              daemon=True,
+                                              target=self._receiver)
 
     def port(self) -> int:
         """本地监听中的端口"""
@@ -145,7 +144,7 @@ class TcpServer(object):
         self.address = self.server_socket.getsockname()
         # 开始监听，设置最大连接数
         self.server_socket.listen(100_000)
-        self.__thread__ = utils.start_thread(name='tcp-server-' + str(self.address[1]),
-                                             daemon=True,
-                                             handle=self._receiver)
+        self.__thread__ = looper.start_thread(name='tcp-server-' + str(self.address[1]),
+                                              daemon=True,
+                                              target=self._receiver)
         log.info("启动tcp-server thread...")

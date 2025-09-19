@@ -2,10 +2,9 @@ import datetime
 from typing import Union
 
 from bleak import BleakGATTCharacteristic, BLEDevice
-from paho.mqtt import client as paho_mqtt_client
 
 from .collector import parser, PacketType
-from .. import Mqtt, binary
+from .. import Mqtt, binary, looper
 from ..ble import OpUuid, BleClient
 from ..logger import get_logger
 
@@ -100,7 +99,7 @@ class CollectorClient(BleClient):
         ...
 
     def on_data(self, ch: BleakGATTCharacteristic, data: list[int] | bytearray, device_id: str, type: PacketType):
-        log.debug(f"{self.address}, on_data, ch: {ch.uuid}, deviceId: {device_id}, data[{len(data)}], type: {type}")
+        log.debug(f"{self.address}, on_data, ch: {ch.uuid}, deviceId: {device_id}, data[{len(data) if data else 0}], type: {type}")
         if self.on_data_callback:
             self.on_data_callback(client=self, ch=ch, data=data, device_id=device_id, type=type)
         ...
@@ -138,7 +137,7 @@ class CombinePacket(object):
         size += 1 if cp.pkg3 else 0
         if not cp.type.is_realtime():
           return cp.pkg0 and size >= 3 # 不是实时包
-        if cp.pkg2:
+        if cp.pkg0 and cp.pkg2:
           # 包数量，默认是3个(197/191//188)，流速仪是4个(197/191//188/140)，新版的三轴是4个(197/191/165/138)
           if len(cp.pkg2) == 165 and cp.pkg3 and len(cp.pkg3) == 138:
               return size >= 4
@@ -172,6 +171,9 @@ class CombinePacket(object):
         pkg1 = cp.pkg1
         pkg2 = cp.pkg2
         pkg3 = cp.pkg3
+
+        if pkg0 is None:
+            return None
 
         realtime: bool = cp.type.is_realtime()
         packet = bytearray([0] * (670 if realtime and pkg3 else 545))
@@ -365,49 +367,17 @@ collector_topic_publish: str = '/iot/collector/publish/'
 collector_topic_subscribe: str = '/iot/collector/subscribe/'
 
 
-class CollectorMqtt(Mqtt):
-    def __init__(self,
-                 host: str,
-                 port: int = 2883,
-                 reconnect_on_failure=True,
-                 forever=True,
-                 publish_topic: str = collector_topic_publish,
-                 subscribe_topic: str = f'{collector_topic_subscribe}/+',
-                 on_feedback_handle = None):
-        """
-        采集器的MQTT客户端
-        :param host: MQTT主机地址
-        :param port: MQTT主机端口
-        :param reconnect_on_failure: 是否失败重试
-        :param forever: 是否一致连接
-        :param publish_topic: 发布的主题
-        :param subscribe_topic: 订阅的主题
-        :param on_feedback_handle: 反馈响应 def handle(msg: client.MQTTMessage): ...
-        """
-        super().__init__(host=host, port=port, reconnect_on_failure=reconnect_on_failure, forever=forever)
-
-        self.publish_topic = publish_topic
-        self.subscribe_topic = subscribe_topic
-        if on_feedback_handle is not None:
-            self.on_feedback_handle = on_feedback_handle
-
-        self.on_connect = lambda c, userdata, flags, code: self.on_connected_subscribe(self.subscribe_topic) # 订阅主题
-        self.on_message = lambda c, userdata, msg: self.on_feedback_handle(msg)  # 解析数据，打印
-        self.connect_start(new_thread=True)
-        ...
-
-    def on_connected_subscribe(self, topic: str):
-        if topic is not None and len(topic.strip()) > 0:
-            self.subscribe(topic)
-        ...
-
-    def on_feedback_handle(self, msg: paho_mqtt_client.MQTTMessage):
-        log.warn(f'mqtt msg.payload[{len(msg.payload)}] --> {binary.bytes_to_hex(msg.payload)}')
-        ...
-
-    def send(self, device_id: str, data: bytearray | bytes):
-        self.publish(f'{self.publish_topic}{device_id}', data)
-        ...
+def mqtt_publish(mqtt: Mqtt, device_id: str, data: bytearray | bytes, is_async: bool = False):
+    topic = f'{collector_topic_publish}{device_id}'
+    if is_async:
+        async def main():
+            mqtt.publish(topic, data)
+            # log.info(f'{topic},  {device_id}, data[{len(data)}]: {binary.bytes_to_hex(data)}')
+        looper.asyncio_run(main())
+    else:
+        mqtt.publish(topic, data)
+        # log.info(f'{topic},  {device_id}, data[{len(data)}]: {binary.bytes_to_hex(data)}')
+    ...
 
 
 # if __name__ == '__main__':

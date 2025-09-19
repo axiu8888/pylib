@@ -91,28 +91,6 @@ class Utils(object):
         else:
             return system
 
-    def start_thread(self,
-                     name=None,
-                     daemon=True,
-                     handle=None,
-                     args=()):
-        """
-        启动一个线程
-        :param name: 线程名
-        :param daemon: 是否为守护线程
-        :param handle: 处理程序
-        :param args: 参数
-        """
-        if handle is None:
-            raise Exception("handle不能为None")
-        t = threading.Thread(target=handle, args=args)
-        if name is not None:
-            t.name = name
-        if daemon is not None:
-            t.daemon = daemon
-        t.start()
-        return t
-
     def md5(self, input: str):
         """
         生成MD5值
@@ -284,13 +262,15 @@ class Utils(object):
                 sub_files.extend(self.list_files(dir=file, multi_level=multi_level))
         return [sf.replace("\\", "/").replace("//", "/") for sf in sub_files]
 
-    def open_utf8(self, file: str):
+    def open_utf8(self, file: str, auto_create: bool = False, mode='a+', encoding='utf-8'):
         """
         打开文件
         :param file: 文件
         :return: 返回文件流
         """
-        return open(file=file, mode='w+', encoding="utf-8", newline='\n')
+        if auto_create:
+            self.createIfNotExist(file)
+        return open(file=file, mode=mode, encoding=encoding, newline='\n')
 
     def writefile(self, filename: str, data, mode=None, encoding='utf-8'):
         """
@@ -671,7 +651,7 @@ class Udp(object):
         self.address = self.__socket__.getsockname()
         self.__thread__ = utils.start_thread(name='udp-' + str(self.port()),
                                              daemon=True,
-                                             handle=self._receiver)
+                                             target=self._receiver)
 
     def port(self) -> int:
         """本地监听中的端口"""

@@ -7,6 +7,7 @@ from typing import Callable, Union, Optional, Type
 
 from bleak import BleakScanner, BleakClient, BleakGATTCharacteristic, BLEDevice, AdvertisementData, BaseBleakClient
 
+from . import looper
 from .core import utils, dateutils
 from .logger import get_logger
 
@@ -202,7 +203,7 @@ class BleClient(BleakClient):
         log.debug(f"{self.address}, on_disconnected, auto: {auto}")
         ...
 
-    async def __connect__(self, device: BLEDevice = None, **kwargs):
+    async def __connect__(self, **kwargs):
         if self.is_connected:
             return True
         await super().connect(**kwargs)
@@ -249,13 +250,14 @@ class BleClient(BleakClient):
                                 ...
                         except Exception as e:
                             ...
-
                         await self.__connect__()
                     except Exception as e:
-                        ...
-            asyncio.run(async_run())
+                        log.exception(e)
+                        await asyncio.sleep(5)
+                self.__connecting_thread__ = None
+            looper.asyncio_run(async_run)
             ...
-        self.__connecting_thread__ = utils.start_thread(handle=local_run, daemon=True)
+        self.__connecting_thread__ = looper.start_thread(target=local_run, daemon=True)
         return True
 
     async def disconnect(self, **kwargs) -> bool:
@@ -364,6 +366,7 @@ class BleScanner(object):
         self.scan_duration = scan_duration
 
         self.__running__ = False
+        self.__job__ = None
         ...
 
     @staticmethod
@@ -401,32 +404,35 @@ class BleScanner(object):
                 self.on_error(e)
             else:
                 log.exception(e)
-            await asyncio.sleep(10)
             ...
+
+    def __cancel__(self, auto = False):
+        if self.__job__:
+            looper.cancel_job(self.__job__)
+        if self.__running__:
+            self.__running__ = False
+            utils.exec_fun(self.on_cancel, None, auto)
 
     def start(self):
         if self.__running__:
             return
 
-        def local_run():
-            self.__running__ = True
-            start_at = dateutils.now()
-            auto = False
-            while self.__running__:
-                utils.run_until_complete(self.__run__())
+        start_at = dateutils.now()
+        self.__running__ = True
+        def __scan__():
+            if self.__running__:
                 if 0 < self.scan_duration <= dateutils.now() - start_at:
-                    auto = True
-                    break
-                time.sleep(0.5)
-            utils.exec_fun(self.on_cancel, None, auto)
-        threading.Thread(target=local_run, name=f'ble-scanner-{BleScanner.__next_id__()}').start()  # 开始蓝牙扫描
+                    self.__cancel__(auto = True)
+                else:
+                    asyncio.run(self.__run__())#扫描
+            else:
+                self.__cancel__(auto = False)
+        self.__job__ = looper.every(interval=1, unit=looper.Unit.second, job=__scan__)
         ...
 
     def stop(self):
-        if self.__running__:
-            self.__running__ = False
+        self.__cancel__(auto=False)
         ...
-
 
 
 async def bt_scan(timeout=2.0) -> list[(BLEDevice, AdvertisementData)]:
