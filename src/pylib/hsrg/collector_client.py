@@ -2,6 +2,7 @@ import datetime
 from typing import Union
 
 from bleak import BleakGATTCharacteristic, BLEDevice
+from paho.mqtt import client as paho_mqtt_client
 
 from .collector import parser, PacketType
 from .. import Mqtt, binary, looper
@@ -64,8 +65,8 @@ class CollectorClient(BleClient):
                          **kwargs,
                          )
         self.jointer = PacketJointer()  # 包拼接
-        self.on_data_callback = on_data_callback
-        self.on_discard_callback = on_discard_callback
+        if on_data_callback: self.on_data_callback = on_data_callback
+        if on_discard_callback: self.on_discard_callback = on_discard_callback
         ...
 
     def on_characteristic_changed(self, characteristic: BleakGATTCharacteristic, value: bytearray):

@@ -136,14 +136,14 @@ class BleClient(BleakClient):
                          )
         self.uuid = uuid
         self.auto_connect = auto_connect
-        self.on_connected_callback = on_connected_callback
-        self.on_characteristic_changed_callback = on_characteristic_changed_callback
-        self.on_disconnected_callback = on_disconnected_callback
+        if on_connected_callback: self.on_connected_callback = on_connected_callback
+        if on_characteristic_changed_callback: self.on_characteristic_changed_callback = on_characteristic_changed_callback
+        if on_disconnected_callback: self.on_disconnected_callback = on_disconnected_callback
 
         self.__services__ = [uuid.service]
 
 
-        def initializer():
+        def initializer(device: BLEDevice):
             from bleak import get_platform_client_backend_type
             from bleak import normalize_uuid_str
             import functools
@@ -153,7 +153,7 @@ class BleClient(BleakClient):
             )
 
             self._backend = PlatformBleakClient(
-                address_or_ble_device,
+                device,
                 disconnected_callback=(
                     None
                     if self.__disconnected_callback is None
@@ -173,9 +173,12 @@ class BleClient(BleakClient):
         ...
 
     def __notification_handler(self, characteristic: BleakGATTCharacteristic, value: bytearray):
-        self.on_characteristic_changed(characteristic=characteristic, value=value)
-        if self.on_characteristic_changed_callback:
-            self.on_characteristic_changed(client=self, characteristic=characteristic, value=value)
+        try:
+            self.on_characteristic_changed(characteristic=characteristic, value=value)
+            if self.on_characteristic_changed_callback:
+                self.on_characteristic_changed_callback(client=self, characteristic=characteristic, value=value)
+        except Exception as e:
+            log.exception(e)
 
     def __disconnected_callback(self, client: BleakClient):
         try:
@@ -215,10 +218,14 @@ class BleClient(BleakClient):
                     await self._backend._acquire_mtu()
             except Exception as e:
                 log.exception(e)
-            try:
-                await self.enable_notify(notification=True)  # 通知
-            except Exception as e:
-                log.exception(e)
+            for i in range(10):
+                try:
+                    await self.enable_notify(notification=True)  # 通知
+                    break
+                except Exception as e:
+                    log.exception(e)
+                except OSError as e:
+                    self.__initializer__(device=self._backend.device)
         return result
 
     async def connect(self, device: BLEDevice = None, auto_connect: bool = None, **kwargs) -> bool:
@@ -229,7 +236,7 @@ class BleClient(BleakClient):
             return True
         if device is not None:
             self._backend.address = device.address
-            self._backend.name = device.name
+            # self._backend.name = device.name
 
         if auto_connect is not None:
             self.auto_connect = auto_connect

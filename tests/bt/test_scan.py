@@ -11,7 +11,9 @@ if __name__ == '__main__':
     print("\n")
 
     def on_scan(devices: list[(BLEDevice, AdvertisementData)]):
-        log.info(f"on_scan, {[d[0] for d in devices]}")
+        # log.info(f"on_scan, {[d[0] for d in devices]}")
+        for device in devices:
+            log.info(f"{device}")
         ...
 
     def on_error(e: Exception):
@@ -26,8 +28,9 @@ if __name__ == '__main__':
     scanner = BleScanner(on_scan=on_scan,
                          on_error=on_error,
                          on_cancel=on_cancel,
-                         name_filers=['HSRG_'],
-                         scan_duration=20
+                         # name_filers=['HSRG_'],
+                         name_filers=['YM2502A0546'],
+                         scan_duration=60
                          )
     scanner.start()
 
