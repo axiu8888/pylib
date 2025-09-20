@@ -1,5 +1,6 @@
 import abc
 import asyncio
+import logging
 import platform
 import threading
 import time
@@ -172,35 +173,26 @@ class BleClient(abc.ABC):
                            **kwargs,
                            )
 
+    def __log_exception__(self, e: Exception):
+        log.exception(e)
+
     def __on_connected__(self):
-        try:
-            self.on_connected()
-            if self.on_connected_callback: self.on_connected_callback(client=self)
-        except Exception as e:
-            log.exception(e)
+        utils.try_catch(self.on_connected, self.__log_exception__)
+        if self.on_connected_callback: utils.try_catch(self.on_connected_callback, self.__log_exception__, client=self)
 
     def __on_notify_enable__(self):
-        try:
-            self.on_notify_enable()
-            if self.on_notify_enable_callback: self.on_notify_enable_callback(client=self)
-        except Exception as e:
-            log.exception(e)
+        utils.try_catch(self.on_notify_enable, self.__log_exception__)
+        if self.on_notify_enable_callback: utils.try_catch(self.on_notify_enable_callback, self.__log_exception__, client=self)
 
     def __notification_handler__(self, characteristic: BleakGATTCharacteristic, value: bytearray):
-        try:
-            self.on_characteristic_changed(characteristic=characteristic, value=value)
-            if self.on_characteristic_changed_callback: self.on_characteristic_changed_callback(client=self, characteristic=characteristic, value=value)
-        except Exception as e:
-            log.exception(e)
+        utils.try_catch(self.on_characteristic_changed, self.__log_exception__, characteristic=characteristic, value=value)
+        if self.on_characteristic_changed_callback:
+            utils.try_catch(self.on_characteristic_changed_callback, self.__log_exception__, client=self, characteristic=characteristic, value=value)
 
     def __disconnected_callback__(self, client: BleakClient):
-        try:
-            self.__auto_disconnected__ = True
-            self.on_disconnected(auto=True)
-            if self.on_disconnected_callback: self.on_disconnected_callback(client=self, auto=True)
-        except Exception as e:
-            log.exception(e)
-        ...
+        self.__auto_disconnected__ = True
+        utils.try_catch(self.on_disconnected, self.__log_exception__, auto=True)
+        if self.on_disconnected_callback: utils.try_catch(self.on_disconnected_callback, self.__log_exception__, client=self, auto=True)
 
     @property
     def is_connected(self):
@@ -235,13 +227,15 @@ class BleClient(abc.ABC):
                 self.client = self.__new_client__()  # 重新初始化
             except Exception as e:
                 log.exception(e)
+                log.exception(e)
         ...
 
     def connect(self, device: BLEDevice = None, auto_connect: bool = None, **kwargs) -> bool:
         """ 连接 """
         if self.is_connected:
-            if not device and device.address.lower() == self.device_address.lower():
-                raise Exception(f"当前客户端已连接设备【{self.device_address}】，请先断开后再连接【{device.address}】")
+            if device:
+                if device.address.lower() == self.device_address.lower(): return True
+                else: raise Exception(f"当前客户端已连接设备【{self.device_address}】，请先断开后再连接【{device.address}】")
             return True
         if device is not None:
             self.address_or_ble_device = device
@@ -320,23 +314,23 @@ class BleClient(abc.ABC):
 
     async def write(self, data: list[int] | bytearray | bytes, characteristic: str = None):
         characteristic = characteristic if characteristic else self.uuid.write
-        log.debug(f"[{self.device_address}] write, {characteristic}, data[{len(data)}]")
+        if log.isEnabledFor(logging.DEBUG): log.debug(f"[{self.device_address}] write, {characteristic}, data[{len(data)}]")
         return await self.client.write_gatt_char(char_specifier=characteristic, data=data, response=True)
 
     async def write_no_response(self, data: list[int] | bytearray | bytes, characteristic: str = None):
         characteristic = characteristic if characteristic else self.uuid.write
-        log.debug(f"[{self.device_address}] write_no_response, {characteristic}, data[{len(data)}]")
+        if log.isEnabledFor(logging.DEBUG): log.debug(f"[{self.device_address}] write_no_response, {characteristic}, data[{len(data)}]")
         await self.client.write_gatt_char(char_specifier=characteristic, data=data, response=False)
         return True
 
     async def read(self, characteristic: str = None):
         characteristic = characteristic if characteristic else self.uuid.read
-        log.debug(f"[{self.device_address}] read, {characteristic}")
+        if log.isEnabledFor(logging.DEBUG): log.debug(f"[{self.device_address}] read, {characteristic}")
         return await self.client.read_gatt_char(char_specifier=characteristic)
 
     async def enable_notify(self, characteristic: str = None, notification: bool = True):
         characteristic = characteristic if characteristic else self.uuid.notify
-        log.debug(f"[{self.device_address}] enable_notify, {characteristic}")
+        if log.isEnabledFor(logging.DEBUG): log.debug(f"[{self.device_address}] enable_notify, {characteristic}")
         if notification:
             return await self.client.start_notify(char_specifier=characteristic,
                                                   callback=self.__notification_handler__)  # 开启通知
@@ -345,12 +339,12 @@ class BleClient(abc.ABC):
 
     def on_connected(self):
         """ 已连接 """
-        log.debug(f"{self.device_address}, on_connected")
+        if log.isEnabledFor(logging.DEBUG): log.debug(f"{self.device_address}, on_connected")
         ...
 
     def on_notify_enable(self):
         """ 开启通知 """
-        log.debug(f"{self.device_address}, on_connected")
+        if log.isEnabledFor(logging.DEBUG): log.debug(f"{self.device_address}, on_connected")
         ...
 
     def on_characteristic_changed(self, characteristic: BleakGATTCharacteristic, value: bytearray):
@@ -359,7 +353,7 @@ class BleClient(abc.ABC):
         :param characteristic: 特征对象
         :param value: 接收的字节数组
         """
-        log.debug(f"{self.device_address}, on_characteristic_changed, ch_uuid: {characteristic.uuid}, value[{len(value)}]")
+        if log.isEnabledFor(logging.DEBUG): log.debug(f"{self.device_address}, on_characteristic_changed, ch_uuid: {characteristic.uuid}, value[{len(value)}]")
         ...
 
     def on_disconnected(self, auto=False):
@@ -367,7 +361,7 @@ class BleClient(abc.ABC):
         断开连接
         :param auto: 是否为自动断开
         """
-        log.debug(f"{self.device_address}, on_disconnected, auto: {auto}")
+        if log.isEnabledFor(logging.DEBUG): log.debug(f"{self.device_address}, on_disconnected, auto: {auto}")
         ...
 
 
@@ -379,20 +373,19 @@ class BleScanner(object):
     :param on_cancel: 取消扫描 callback(auto: bool), auto为是否自动停止
     :param name_filers: 名称过滤
     :param mac_filters: MAC地址过滤
+    :param interval: 扫描间隔
     :param timeout: 每次扫描超时时长
     :param scan_duration: 扫描持续时间，<=0为不自动结束
     """
-
-    __nextId__ = 0
-
     def __init__(self,
                  on_scan: Callable[[(BLEDevice, AdvertisementData)], None],
                  on_error: Callable[[Exception], None],
                  on_cancel: Callable[[bool], None],
                  name_filers: list[str] = None,
                  mac_filters: list[str] = None,
-                 timeout=2.0,
-                 scan_duration=-1,
+                 timeout = 2.0,
+                 interval: int = 2,
+                 scan_duration = -1,
                  ):
         self.name_filers = name_filers
         self.mac_filters = mac_filters
@@ -400,11 +393,14 @@ class BleScanner(object):
         self.on_error = on_error
         self.on_cancel = on_cancel
         self.timeout = timeout
+        self.interval = interval
         self.scan_duration = scan_duration
 
         self.__running__ = False
         self.__job__ = None
         ...
+
+    __nextId__ = 0
 
     @staticmethod
     def __next_id__():
@@ -466,7 +462,7 @@ class BleScanner(object):
             else:
                 self.__cancel__(auto=False)
 
-        self.__job__ = looper.every(interval=1, unit=looper.Unit.second, job=__scan__)
+        self.__job__ = looper.every(interval=self.interval, unit=looper.Unit.second, job=__scan__)
         ...
 
     def stop(self):

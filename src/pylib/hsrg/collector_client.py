@@ -1,10 +1,11 @@
 import datetime
+import logging
 from typing import Union
 
 from bleak import BleakGATTCharacteristic, BLEDevice
 
 from .collector import parser, PacketType
-from .. import Mqtt, binary, looper
+from .. import Mqtt, binary, utils
 from ..ble import OpUuid, BleClient
 from ..logger import get_logger
 
@@ -57,13 +58,13 @@ class CollectorClient(BleClient):
                          **kwargs,
                          )
         self.jointer = PacketJointer()  # 包拼接
-        if on_data_callback: self.on_data_callback = on_data_callback
-        if on_discard_callback: self.on_discard_callback = on_discard_callback
+        self.on_data_callback = on_data_callback
+        self.on_discard_callback = on_discard_callback
         ...
 
     def on_characteristic_changed(self, characteristic: BleakGATTCharacteristic, value: bytearray):
         """ 设备数据改变 """
-        log.debug(f"{self.device_address}, on_characteristic_changed, {characteristic.uuid}, data[{len(value)}]")
+        if log.isEnabledFor(logging.DEBUG): log.debug(f"{self.device_address}, on_characteristic_changed, {characteristic.uuid}, data[{len(value)}]")
         try:
             device_id = parser.get_device_id(value)
             type = parser.get_packet_type(value)
@@ -81,26 +82,16 @@ class CollectorClient(BleClient):
             ...
         except Exception as e:
             log.exception(e)
-        if self.on_characteristic_changed_callback:
-            self.on_characteristic_changed_callback(characteristic, value)
-        ...
-
-    def on_disconnected(self, auto=False):
-        """ 设备已断开 """
-        log.debug(f"{self.device_address}, on_disconnected, auto: {auto} ...")
-        self.jointer.clear()
         ...
 
     def on_data(self, ch: BleakGATTCharacteristic, data: list[int] | bytearray, device_id: str, type: PacketType):
-        log.debug(f"{self.device_address}, on_data, ch: {ch.uuid}, deviceId: {device_id}, data[{len(data) if data else 0}], type: {type}")
-        if self.on_data_callback:
-            self.on_data_callback(client=self, ch=ch, data=data, device_id=device_id, type=type)
+        if log.isEnabledFor(logging.DEBUG): log.debug(f"{self.device_address}, on_data, ch: {ch.uuid}, deviceId: {device_id}, data[{len(data) if data else 0}], type: {type}")
+        utils.try_catch(self.on_data_callback, self.__log_exception__, client=self, ch=ch, data=data, device_id=device_id, type=type)
         ...
 
     def on_discard(self, device_id: str, discard: object):
-        log.debug(f"{self.device_address}, on_discard, deviceId: {device_id}, discard: {discard}")
-        if self.on_discard_callback:
-            self.on_discard_callback(client=self, device_id=device_id, discard=discard)
+        if log.isEnabledFor(logging.DEBUG): log.debug(f"{self.device_address}, on_discard, deviceId: {device_id}, discard: {discard}")
+        utils.try_catch(self.on_discard_callback, self.__log_exception__, client=self, device_id=device_id, discard=discard)
         ...
 
 
@@ -361,15 +352,7 @@ collector_topic_subscribe: str = '/iot/collector/subscribe/'
 
 
 def mqtt_publish(mqtt: Mqtt, device_id: str, data: bytearray | bytes, is_async: bool = False):
-    topic = f'{collector_topic_publish}{device_id}'
-    if is_async:
-        async def main():
-            mqtt.publish(topic, data)
-            # log.info(f'{topic},  {device_id}, data[{len(data)}]: {binary.bytes_to_hex(data)}')
-        looper.asyncio_run(main())
-    else:
-        mqtt.publish(topic, data)
-        # log.info(f'{topic},  {device_id}, data[{len(data)}]: {binary.bytes_to_hex(data)}')
+    mqtt.send(f'{collector_topic_publish}{device_id}', data, is_async=is_async)
     ...
 
 

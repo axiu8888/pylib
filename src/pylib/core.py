@@ -63,6 +63,7 @@ class Utils(object):
         :return: 返回执行的结果
         """
         try:
+            if fun is None: return None
             return fun(*args, **kwargs)
         except Exception as e:
             if error_callback: return error_callback(e)

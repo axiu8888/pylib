@@ -1,6 +1,7 @@
 from paho.mqtt import client
 from paho.mqtt.client import MQTTv311
 from paho.mqtt.enums import CallbackAPIVersion
+from pycparser.c_ast import Union
 
 from . import looper
 from .core import utils
@@ -75,4 +76,12 @@ class Mqtt(client.Client):
         :param userdata: 用户数据
         :param msg: 消息
         """
+        pass
+
+    def send(self, topic: str, data: str | bytearray | bytes, is_async: bool = False):
+        if is_async:
+            async def main(): self.publish(topic, data)
+            looper.asyncio_run(main())
+        else:
+            self.publish(topic, data)
         pass
