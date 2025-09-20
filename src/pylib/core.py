@@ -53,11 +53,11 @@ class Utils(object):
         self.django_debug = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
         pass
 
-    def exec_fun(self, fun, exception_handle=None, *args, **kwargs):
+    def try_catch(self, fun, error_callback=None, *args, **kwargs):
         """
         执行函数
         :param fun: 函数 
-        :param exception_handle: 异常处理 
+        :param error_callback: 处理异常, 并返回另一个结果
         :param args: 参数
         :param kwargs: 关键字
         :return: 返回执行的结果
@@ -65,12 +65,10 @@ class Utils(object):
         try:
             return fun(*args, **kwargs)
         except Exception as e:
-            if exception_handle:
-                return exception_handle(e)
-            else:
-                raise e
+            if error_callback: return error_callback(e)
+            else: raise e
 
-    def exec_fun_print_traceback(self, fun, *args, **kwargs):
+    def try_catch_print_traceback(self, fun, *args, **kwargs):
         """
         执行函数，如果出错，就打印异常信息栈
         :param fun: 函数
@@ -78,7 +76,17 @@ class Utils(object):
         :param kwargs: 关键字
         :return: 返回执行的结果
         """
-        return self.exec_fun(fun, exception_handle=lambda e: traceback.print_exc(), *args, **kwargs)
+        return self.try_catch(fun, error_callback=lambda e: traceback.print_exc(), *args, **kwargs)
+
+    def try_catch_log(self, fun, *args, **kwargs):
+        """
+        执行函数，如果出错，就打印异常信息栈
+        :param fun: 函数
+        :param args: 参数
+        :param kwargs: 关键字
+        :return: 返回执行的结果
+        """
+        return self.try_catch(fun, error_callback=lambda e: logging.exception(e), *args, **kwargs)
 
     def get_os_name(self):
         system = platform.system()

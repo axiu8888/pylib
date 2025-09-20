@@ -12,9 +12,9 @@ def test_exec_fun():
 
     divide = lambda a, b: a / b
 
-    v = utils.exec_fun_print_traceback(lambda: divide(2, 1))
+    v = utils.try_catch_print_traceback(lambda: divide(2, 1))
     log.info(f"2 / 1 = {v}")
-    v = utils.exec_fun_print_traceback(lambda: divide(2, 0))
+    v = utils.try_catch_print_traceback(lambda: divide(2, 0))
     log.info(f"2 / 0 = {v}")
 
     assert 1 == 1  # 直接使用 assert

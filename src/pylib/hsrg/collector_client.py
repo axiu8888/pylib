@@ -2,7 +2,6 @@ import datetime
 from typing import Union
 
 from bleak import BleakGATTCharacteristic, BLEDevice
-from paho.mqtt import client as paho_mqtt_client
 
 from .collector import parser, PacketType
 from .. import Mqtt, binary, looper
@@ -27,6 +26,7 @@ class CollectorClient(BleClient):
     :param device: 设备
     :param timeout: 超时
     :param on_connected_callback: 连接 (client: BleClient)
+    :param on_notify_enable_callback: 开启通知 (client: BleClient)
     :param on_characteristic_changed_callback: 接收到蓝牙数据 (client: BleClient, characteristic: BleakGATTCharacteristic, value: bytearray)
     :param on_disconnected_callback: 断开 (client: BleClient, auto: bool = False)
     :param on_data_callback: 接收到完整数据 (client: BleClient, ch: BleakGATTCharacteristic, data: list[int] | bytearray, device_id: str, type: PacketType)
@@ -38,28 +38,20 @@ class CollectorClient(BleClient):
                  timeout=3.0,
                  pair: bool = False,
                  on_connected_callback=None,
+                 on_notify_enable_callback=None,
                  on_characteristic_changed_callback=None,
                  on_disconnected_callback=None,
                  on_data_callback=None,
                  on_discard_callback=None,
                  **kwargs,
                  ):
-        """
-        :param device: 设备
-        :param timeout: 超时
-        :param pair: 是否配对
-        :param on_connected_callback: 连接 (client: BleClient)
-        :param on_characteristic_changed_callback: 接收到蓝牙数据 (client: BleClient, characteristic: BleakGATTCharacteristic, value: bytearray)
-        :param on_disconnected_callback: 断开 (client: BleClient, auto: bool = False)
-        :param on_data_callback: 接收到完整数据 (client: BleClient, ch: BleakGATTCharacteristic, data: list[int] | bytearray, device_id: str, type: PacketType)
-        :param on_discard_callback: 丢包 (client: BleClient, device_id: str, discard: CombinePacket)
-        """
         super().__init__(uuid=UUID_COLLECTOR,
                          address_or_ble_device=device,
                          auto_connect=auto_connect,
                          timeout=timeout,
                          pair=pair,
                          on_connected_callback=on_connected_callback,
+                         on_notify_enable_callback=on_notify_enable_callback,
                          on_characteristic_changed_callback=on_characteristic_changed_callback,
                          on_disconnected_callback=on_disconnected_callback,
                          **kwargs,
@@ -71,7 +63,7 @@ class CollectorClient(BleClient):
 
     def on_characteristic_changed(self, characteristic: BleakGATTCharacteristic, value: bytearray):
         """ 设备数据改变 """
-        log.debug(f"{self.address}, on_characteristic_changed, {characteristic.uuid}, data[{len(value)}]")
+        log.debug(f"{self.device_address}, on_characteristic_changed, {characteristic.uuid}, data[{len(value)}]")
         try:
             device_id = parser.get_device_id(value)
             type = parser.get_packet_type(value)
@@ -95,18 +87,18 @@ class CollectorClient(BleClient):
 
     def on_disconnected(self, auto=False):
         """ 设备已断开 """
-        log.debug(f"{self.address}, on_disconnected, auto: {auto} ...")
+        log.debug(f"{self.device_address}, on_disconnected, auto: {auto} ...")
         self.jointer.clear()
         ...
 
     def on_data(self, ch: BleakGATTCharacteristic, data: list[int] | bytearray, device_id: str, type: PacketType):
-        log.debug(f"{self.address}, on_data, ch: {ch.uuid}, deviceId: {device_id}, data[{len(data) if data else 0}], type: {type}")
+        log.debug(f"{self.device_address}, on_data, ch: {ch.uuid}, deviceId: {device_id}, data[{len(data) if data else 0}], type: {type}")
         if self.on_data_callback:
             self.on_data_callback(client=self, ch=ch, data=data, device_id=device_id, type=type)
         ...
 
     def on_discard(self, device_id: str, discard: object):
-        log.debug(f"{self.address}, on_discard, deviceId: {device_id}, discard: {discard}")
+        log.debug(f"{self.device_address}, on_discard, deviceId: {device_id}, discard: {discard}")
         if self.on_discard_callback:
             self.on_discard_callback(client=self, device_id=device_id, discard=discard)
         ...

@@ -1,9 +1,10 @@
+import abc
 import asyncio
 import platform
 import threading
 import time
 from abc import ABC
-from typing import Callable, Union, Optional, Type
+from typing import Callable, Union, Optional, Type, Iterable
 
 from bleak import BleakScanner, BleakClient, BleakGATTCharacteristic, BLEDevice, AdvertisementData, BaseBleakClient
 
@@ -50,14 +51,13 @@ def is_bt_enabled() -> bool:
         raise Exception("不支持的系统")
 
 
-
-
 def start_scan(handle=None):
     """
     开启扫描
     :param handle(device: BLEDevice, adv: AdvertisementData): 处理数据
     :return:
     """
+
     async def run():
         """
         扫描蓝牙设备
@@ -92,10 +92,20 @@ class OpUuid(ABC):
         self.notify = notify
 
 
-class BleClient(BleakClient):
+class BleClient(abc.ABC):
     """
     蓝牙客户端
+    :param uuid: 操作的UUID
+    :param address_or_ble_device: MAC地址或设备
+    :param auto_connect: 是否断开后自动连接
+    :param timeout: 连接超时
+    :param pair: 是否配对
+    :param on_connected_callback: (client: BleClient)
+    :param on_notify_enable_callback: (client: BleClient)
+    :param on_characteristic_changed_callback: (client: BleClient, characteristic: BleakGATTCharacteristic, value: bytearray)
+    :param on_disconnected_callback: (client: BleClient, auto: bool = False)
     """
+
     def __init__(self,
                  uuid: OpUuid,
                  address_or_ble_device: Union[BLEDevice, str],
@@ -104,159 +114,151 @@ class BleClient(BleakClient):
                  timeout: float = 10.0,
                  pair: bool = False,
                  winrt={},
-                 on_connected_callback=None,
-                 on_characteristic_changed_callback=None,
-                 on_disconnected_callback=None,
                  backend: Optional[Type[BaseBleakClient]] = None,
+                 on_connected_callback=None,
+                 on_notify_enable_callback=None,
+                 on_characteristic_changed_callback=None,
+                 on_disconnected_callback = None,
                  **kwargs,
                  ):
-        """
-        蓝牙客户端
-        :param uuid: 操作的UUID
-        :param address: MAC地址
-        :param device_id: 设备ID
-        :param device_name: 设备名称
-        :param device_type: 设备类型
-        :param timeout: 连接超时
-        :param pair: 是否配对
-        :param auto_connect: 是否断开后自动连接
-        :param on_connected_callback: (client: BleClient)
-        :param on_characteristic_changed_callback: (client: BleClient, characteristic: BleakGATTCharacteristic, value: bytearray)
-        :param on_disconnected_callback: (client: BleClient, auto: bool = False)
-        """
-
-        super().__init__(address_or_ble_device=address_or_ble_device,
-                         services=[uuid.service],
-                         timeout=timeout,
-                         pair=pair,
-                         disconnected_callback=self.__disconnected_callback,
-                         winrt=winrt,
-                         backend=backend,
-                         **kwargs,
-                         )
+        self.address_or_ble_device = address_or_ble_device
         self.uuid = uuid
         self.auto_connect = auto_connect
-        if on_connected_callback: self.on_connected_callback = on_connected_callback
-        if on_characteristic_changed_callback: self.on_characteristic_changed_callback = on_characteristic_changed_callback
-        if on_disconnected_callback: self.on_disconnected_callback = on_disconnected_callback
+        self.on_connected_callback = on_connected_callback
+        self.on_notify_enable_callback = on_notify_enable_callback
+        self.on_characteristic_changed_callback = on_characteristic_changed_callback
+        self.on_disconnected_callback = on_disconnected_callback
 
         self.__services__ = [uuid.service]
-
-
-        def initializer(device: BLEDevice):
-            from bleak import get_platform_client_backend_type
-            from bleak import normalize_uuid_str
-            import functools
-
-            PlatformBleakClient = (
-                get_platform_client_backend_type() if backend is None else backend
-            )
-
-            self._backend = PlatformBleakClient(
-                device,
-                disconnected_callback=(
-                    None
-                    if self.__disconnected_callback is None
-                    else functools.partial(self.__disconnected_callback, self)
-                ),
-                services=(
-                    None if self.__services__ is None else set(map(normalize_uuid_str, self.__services__))
-                ),
-                timeout=timeout,
-                winrt=winrt,
-                **kwargs,
-            )
-
-        self.__initializer__ = initializer
-        self.__connecting_thread__: threading.Thread = None #当前正在连接中的线程
+        self.__connecting_thread__: threading.Thread = None  # 当前正在连接中的线程
         self.__auto_disconnected__ = False
+        self.client: BleakClient = None
+
+        def __new_client__():
+            log.info(f"address_or_ble_device: {address_or_ble_device}"
+                     f", uuid: {uuid}"
+                     f", timeout: {timeout}"
+                     f", pair: {pair}"
+                     f", winrt: {winrt}"
+                     f", backend: {backend}")
+            return self.new_client(address_or_ble_device=self.address_or_ble_device,
+                                   services=[uuid.service],
+                                   timeout=timeout,
+                                   pair=pair,
+                                   winrt=winrt,
+                                   backend=backend,
+                                   **kwargs,
+                                   )
+        self.__new_client__ = __new_client__
+        # self.client: BleakClient = __new_client__()
         ...
 
-    def __notification_handler(self, characteristic: BleakGATTCharacteristic, value: bytearray):
+    def new_client(self,
+                   address_or_ble_device: Union[BLEDevice, str],
+                   services: Optional[Iterable[str]] = None,
+                   *,
+                   timeout: float = 10.0,
+                   pair: bool = False,
+                   winrt={},
+                   backend: Optional[Type[BaseBleakClient]] = None,
+                   **kwargs):
+        return BleakClient(address_or_ble_device=address_or_ble_device,
+                           services=services,
+                           timeout=timeout,
+                           pair=pair,
+                           disconnected_callback=self.__disconnected_callback__,
+                           winrt=winrt,
+                           backend=backend,
+                           **kwargs,
+                           )
+
+    def __on_connected__(self):
         try:
-            self.on_characteristic_changed(characteristic=characteristic, value=value)
-            if self.on_characteristic_changed_callback:
-                self.on_characteristic_changed_callback(client=self, characteristic=characteristic, value=value)
+            self.on_connected()
+            if self.on_connected_callback: self.on_connected_callback(client=self)
         except Exception as e:
             log.exception(e)
 
-    def __disconnected_callback(self, client: BleakClient):
+    def __on_notify_enable__(self):
+        try:
+            self.on_notify_enable()
+            if self.on_notify_enable_callback: self.on_notify_enable_callback(client=self)
+        except Exception as e:
+            log.exception(e)
+
+    def __notification_handler__(self, characteristic: BleakGATTCharacteristic, value: bytearray):
+        try:
+            self.on_characteristic_changed(characteristic=characteristic, value=value)
+            if self.on_characteristic_changed_callback: self.on_characteristic_changed_callback(client=self, characteristic=characteristic, value=value)
+        except Exception as e:
+            log.exception(e)
+
+    def __disconnected_callback__(self, client: BleakClient):
         try:
             self.__auto_disconnected__ = True
             self.on_disconnected(auto=True)
-            if self.on_disconnected_callback:
-                self.on_disconnected_callback(client=self, auto=True)
+            if self.on_disconnected_callback: self.on_disconnected_callback(client=self, auto=True)
         except Exception as e:
             log.exception(e)
         ...
 
-    def on_connected(self):
-        log.debug(f"{self.address}, on_connected")
-        ...
+    @property
+    def is_connected(self):
+        return self.client and self.client.is_connected
 
-    def on_characteristic_changed(self, characteristic: BleakGATTCharacteristic, value: bytearray):
-        log.debug(f"{self.address}, on_characteristic_changed, ch_uuid: {characteristic.uuid}, value[{len(value)}]")
-        ...
+    @property
+    def device_address(self) -> str:
+        """ 设备MAC地址 """
+        return self.client.address if self.client else None
 
-    def on_disconnected(self, auto=False):
-        """
-        断开连接
-        :param auto: 是否为自动断开
-        """
-        log.debug(f"{self.address}, on_disconnected, auto: {auto}")
-        ...
+    @property
+    def device_name(self) -> str:
+        """ 设备名 """
+        return self.client.name if self.client else None
+
+    @property
+    def mtu_size(self) -> int:
+        return self.client.mtu_size if self.client else None
 
     async def __connect__(self, **kwargs):
-        if self.is_connected:
-            return True
-        await super().connect(**kwargs)
+        if self.is_connected: return
+        await self.client.connect(**kwargs)
         result = self.is_connected
         if result:
             try:
-                self.on_connected()
-                if self._backend.__class__.__name__ == "BleakClientBlueZDBus":
-                    await self._backend._acquire_mtu()
+                self.__on_connected__()
+                await self.enable_notify(notification=True)  # 通知
+                self.__on_notify_enable__()
+            except OSError as e:
+                if self.client.is_connected:
+                    await self.client.disconnect()
+                self.client = self.__new_client__()  # 重新初始化
             except Exception as e:
                 log.exception(e)
-            for i in range(10):
-                try:
-                    await self.enable_notify(notification=True)  # 通知
-                    break
-                except Exception as e:
-                    log.exception(e)
-                except OSError as e:
-                    self.__initializer__(device=self._backend.device)
-        return result
+        ...
 
-    async def connect(self, device: BLEDevice = None, auto_connect: bool = None, **kwargs) -> bool:
+    def connect(self, device: BLEDevice = None, auto_connect: bool = None, **kwargs) -> bool:
         """ 连接 """
         if self.is_connected:
-            if not device and device.address.lower() == self.address.lower():
-                raise Exception(f"当前客户端已连接设备【{self.address}】，请先断开后再连接【{device.address}】")
+            if not device and device.address.lower() == self.device_address.lower():
+                raise Exception(f"当前客户端已连接设备【{self.device_address}】，请先断开后再连接【{device.address}】")
             return True
         if device is not None:
-            self._backend.address = device.address
-            # self._backend.name = device.name
+            self.address_or_ble_device = device
 
         if auto_connect is not None:
             self.auto_connect = auto_connect
 
         def local_run():
             async def async_run():
-                while self.__connecting_thread__ is None:
-                    await asyncio.sleep(0.001) #等待1毫秒
+                while self.__connecting_thread__ is None: await asyncio.sleep(0.001)  # 等待1毫秒
                 while self.__connecting_thread__ is not None:
                     try:
                         if self.is_connected:
                             await asyncio.sleep(5)
                             continue
-
-                        try:
-                            if self.__auto_disconnected__:
-                                self.__initializer__()
-                                ...
-                        except Exception as e:
-                            ...
+                        if self.__auto_disconnected__ or not self.client:
+                            self.client = self.__new_client__()
                         await self.__connect__()
                     except Exception as e:
                         log.exception(e)
@@ -267,13 +269,13 @@ class BleClient(BleakClient):
         self.__connecting_thread__ = looper.start_thread(target=local_run, daemon=True)
         return True
 
-    async def disconnect(self, **kwargs) -> bool:
+    def disconnect(self, **kwargs) -> bool:
         """ 断开 """
         self.__connecting_thread__ = None
         self.__auto_disconnected__ = False
         if not self.is_connected:
             return True
-        await super().disconnect()
+        looper.asyncio_run(self.client.disconnect)
         try:
             self.on_disconnected(auto=False)
         except Exception as e:
@@ -288,7 +290,7 @@ class BleClient(BleakClient):
         """
         if not service:
             raise Exception("service 不能为空!")
-        for bgs in self.services:
+        for bgs in self.client.services:
             if bgs.uuid == service:
                 return bgs
         return None
@@ -318,27 +320,55 @@ class BleClient(BleakClient):
 
     async def write(self, data: list[int] | bytearray | bytes, characteristic: str = None):
         characteristic = characteristic if characteristic else self.uuid.write
-        log.debug(f"[{self.address}] write, {characteristic}, data[{len(data)}]")
-        return await self.write_gatt_char(char_specifier=characteristic, data=data, response=True)
+        log.debug(f"[{self.device_address}] write, {characteristic}, data[{len(data)}]")
+        return await self.client.write_gatt_char(char_specifier=characteristic, data=data, response=True)
 
     async def write_no_response(self, data: list[int] | bytearray | bytes, characteristic: str = None):
         characteristic = characteristic if characteristic else self.uuid.write
-        log.debug(f"[{self.address}] write_no_response, {characteristic}, data[{len(data)}]")
-        await self.write_gatt_char(char_specifier=characteristic, data=data, response=False)
+        log.debug(f"[{self.device_address}] write_no_response, {characteristic}, data[{len(data)}]")
+        await self.client.write_gatt_char(char_specifier=characteristic, data=data, response=False)
         return True
 
     async def read(self, characteristic: str = None):
         characteristic = characteristic if characteristic else self.uuid.read
-        log.debug(f"[{self.address}] read, {characteristic}")
-        return await self.read_gatt_char(char_specifier=characteristic)
+        log.debug(f"[{self.device_address}] read, {characteristic}")
+        return await self.client.read_gatt_char(char_specifier=characteristic)
 
     async def enable_notify(self, characteristic: str = None, notification: bool = True):
         characteristic = characteristic if characteristic else self.uuid.notify
-        log.debug(f"[{self.address}] enable_notify, {characteristic}")
+        log.debug(f"[{self.device_address}] enable_notify, {characteristic}")
         if notification:
-            return await self.start_notify(char_specifier=characteristic, callback=self.__notification_handler)  # 开启通知
+            return await self.client.start_notify(char_specifier=characteristic,
+                                                  callback=self.__notification_handler__)  # 开启通知
         else:
-            return await self.stop_notify(char_specifier=characteristic)  # 停止通知
+            return await self.client.stop_notify(char_specifier=characteristic)  # 停止通知
+
+    def on_connected(self):
+        """ 已连接 """
+        log.debug(f"{self.device_address}, on_connected")
+        ...
+
+    def on_notify_enable(self):
+        """ 开启通知 """
+        log.debug(f"{self.device_address}, on_connected")
+        ...
+
+    def on_characteristic_changed(self, characteristic: BleakGATTCharacteristic, value: bytearray):
+        """
+        接收到蓝牙数据
+        :param characteristic: 特征对象
+        :param value: 接收的字节数组
+        """
+        log.debug(f"{self.device_address}, on_characteristic_changed, ch_uuid: {characteristic.uuid}, value[{len(value)}]")
+        ...
+
+    def on_disconnected(self, auto=False):
+        """
+        断开连接
+        :param auto: 是否为自动断开
+        """
+        log.debug(f"{self.device_address}, on_disconnected, auto: {auto}")
+        ...
 
 
 class BleScanner(object):
@@ -350,7 +380,7 @@ class BleScanner(object):
     :param name_filers: 名称过滤
     :param mac_filters: MAC地址过滤
     :param timeout: 每次扫描超时时长
-    :param scan_duration: 扫描持续时间，-1为不自动结束
+    :param scan_duration: 扫描持续时间，<=0为不自动结束
     """
 
     __nextId__ = 0
@@ -361,8 +391,8 @@ class BleScanner(object):
                  on_cancel: Callable[[bool], None],
                  name_filers: list[str] = None,
                  mac_filters: list[str] = None,
-                 timeout = 2.0,
-                 scan_duration = -1,
+                 timeout=2.0,
+                 scan_duration=-1,
                  ):
         self.name_filers = name_filers
         self.mac_filters = mac_filters
@@ -413,12 +443,12 @@ class BleScanner(object):
                 log.exception(e)
             ...
 
-    def __cancel__(self, auto = False):
+    def __cancel__(self, auto=False):
         if self.__job__:
             looper.cancel_job(self.__job__)
         if self.__running__:
             self.__running__ = False
-            utils.exec_fun(self.on_cancel, None, auto)
+            utils.try_catch(self.on_cancel, auto=auto)
 
     def start(self):
         if self.__running__:
@@ -426,14 +456,16 @@ class BleScanner(object):
 
         start_at = dateutils.now()
         self.__running__ = True
+
         def __scan__():
             if self.__running__:
                 if 0 < self.scan_duration <= dateutils.now() - start_at:
-                    self.__cancel__(auto = True)
+                    self.__cancel__(auto=True)
                 else:
-                    asyncio.run(self.__run__())#扫描
+                    asyncio.run(self.__run__())  # 扫描
             else:
-                self.__cancel__(auto = False)
+                self.__cancel__(auto=False)
+
         self.__job__ = looper.every(interval=1, unit=looper.Unit.second, job=__scan__)
         ...
 
@@ -450,7 +482,8 @@ async def bt_scan(timeout=2.0) -> list[(BLEDevice, AdvertisementData)]:
     :raise: Exception("蓝牙不可用")
     """
     try:
-        devices: dict[str:(BLEDevice, AdvertisementData)] = await BleakScanner().discover(timeout=timeout, return_adv=True)
+        devices: dict[str:(BLEDevice, AdvertisementData)] = await BleakScanner().discover(timeout=timeout,
+                                                                                          return_adv=True)
         return [(devices[mac][0], devices[mac][1]) for mac in devices]
     except OSError as e:
         raise Exception(f"bt scan error: {e.strerror}")
