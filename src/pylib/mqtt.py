@@ -1,7 +1,6 @@
 from paho.mqtt import client
 from paho.mqtt.client import MQTTv311
 from paho.mqtt.enums import CallbackAPIVersion
-from pycparser.c_ast import Union
 
 from . import looper
 from .core import utils

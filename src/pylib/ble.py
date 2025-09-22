@@ -191,6 +191,7 @@ class BleClient(abc.ABC):
 
     def __disconnected_callback__(self, client: BleakClient):
         self.__auto_disconnected__ = True
+        if not self.auto_connect: self.__connecting_thread__ = None #中止连接的循环
         utils.try_catch(self.on_disconnected, self.__log_exception__, auto=True)
         if self.on_disconnected_callback: utils.try_catch(self.on_disconnected_callback, self.__log_exception__, client=self, auto=True)
 
@@ -217,17 +218,18 @@ class BleClient(abc.ABC):
         await self.client.connect(**kwargs)
         result = self.is_connected
         if result:
-            try:
-                self.__on_connected__()
-                await self.enable_notify(notification=True)  # 通知
-                self.__on_notify_enable__()
-            except OSError as e:
-                if self.client.is_connected:
-                    await self.client.disconnect()
-                self.client = self.__new_client__()  # 重新初始化
-            except Exception as e:
-                log.exception(e)
-                log.exception(e)
+            self.__on_connected__()
+            for i in range(10):
+                try:
+                    await self.enable_notify(notification=True)  # 通知
+                    self.__on_notify_enable__()
+                    break
+                # except OSError as e:
+                #     if self.client.is_connected:
+                #         await self.client.disconnect()
+                #     self.client = self.__new_client__()  # 重新初始化
+                except Exception as e:
+                    log.exception(e)
         ...
 
     def connect(self, device: BLEDevice = None, auto_connect: bool = None, **kwargs) -> bool:
@@ -237,11 +239,8 @@ class BleClient(abc.ABC):
                 if device.address.lower() == self.device_address.lower(): return True
                 else: raise Exception(f"当前客户端已连接设备【{self.device_address}】，请先断开后再连接【{device.address}】")
             return True
-        if device is not None:
-            self.address_or_ble_device = device
-
-        if auto_connect is not None:
-            self.auto_connect = auto_connect
+        if device is not None: self.address_or_ble_device = device
+        if auto_connect is not None: self.auto_connect = auto_connect
 
         def local_run():
             async def async_run():
@@ -266,11 +265,10 @@ class BleClient(abc.ABC):
     def disconnect(self, **kwargs) -> bool:
         """ 断开 """
         self.__connecting_thread__ = None
-        self.__auto_disconnected__ = False
-        if not self.is_connected:
-            return True
+        if not self.is_connected: return True
         looper.asyncio_run(self.client.disconnect)
         try:
+            self.__auto_disconnected__ = False
             self.on_disconnected(auto=False)
         except Exception as e:
             log.exception(e)

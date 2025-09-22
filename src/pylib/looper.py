@@ -65,44 +65,37 @@ def run_async(job, delay: float = 0.0, *args, **kwargs):
 
 
 
-def every(interval: int = 1, unit: Unit = None, at: str = None, job=None, sleep_seconds = -1) -> schedule.Job:
+def every(job=None, interval: int = 1, unit: Unit = None, at: str = None, delay = -1) -> schedule.Job:
     """
     开启调度
     1、如果是每10秒调度一次: every(interval=10, unit=Unit.second, at=None, job=do_something)
     2、如果是每小时的第5分钟执行一次: every(unit=Unit.hour, at=':05', job=do_something)
 
-    :param unit: 间隔，默认1
+    :param job: 调度
+    :param interval: 间隔，默认1
     :param unit: 执行单位
     :param at: 实行时机，如:
         每分钟的第五秒调度一次 schedule.every().minute.at(":05").do(job)
         每天早晨9点调度一次 schedule.every().day.at(":09").do(job)
         每分钟调度一次 schedule.every().minute.at(":00").do(job)
-    :param job:
-    :param sleep_seconds: 开启sleep调度
-    :return:
+    :param delay: 开启sleep调度
+    :return: 返回开启的调度 Job 对象，以便取消调度
     """
     if not job:
         raise ValueError("job不能为None")
 
     se = schedule.every(interval=interval)
-    if unit == Unit.second:
-        every_unit = se.seconds
-    elif unit == Unit.minute:
-        every_unit = se.minutes
-    elif unit == Unit.day:
-        every_unit = se.days
-    elif unit == Unit.week:
-        every_unit = se.weeks
-    else:
-        every_unit = se.seconds
+    if unit == Unit.second: every_unit = se.seconds
+    elif unit == Unit.minute: every_unit = se.minutes
+    elif unit == Unit.day: every_unit = se.days
+    elif unit == Unit.week: every_unit = se.weeks
+    else: every_unit = se.seconds
     try:
-        if at:
-            return every_unit.at(at).do(lambda: __try_catch__(job))
-        else:
-            return every_unit.do(lambda: __try_catch__(job))
+        if at: return every_unit.at(at).do(lambda: __try_catch__(job))
+        else: return every_unit.do(lambda: __try_catch__(job))
     finally:
-        if sleep_seconds and sleep_seconds > 0:
-            __sleep__(sleep_seconds)
+        if delay and delay > 0:
+            __sleep__(delay)
 
 
 def cancel_job(job: schedule.Job):
