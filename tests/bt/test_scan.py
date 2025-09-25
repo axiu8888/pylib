@@ -36,6 +36,7 @@ if __name__ == '__main__':
                          name_filers=['YM'],
                          scan_duration=20
                          )
+
     scanner.start()
 
     while running: time.sleep(0.5)

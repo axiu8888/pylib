@@ -1,8 +1,9 @@
 import json
+import os
 
 from matplotlib import pyplot as plt
 
-from src.pylib import get_logger, utils
+from src.pylib import get_logger, utils, JsonEncoder
 from src.pylib.hsrg import parser
 
 
@@ -48,9 +49,33 @@ def show_naodian():
     ...
 
 
+
+def show_echPatch_cache():
+    data_file = f'E:/.tmp/开发中/采集箱-心电贴/心电贴/10/YM1ECG4D__ecg.txt'
+    with open(data_file, 'r+') as f:
+        points = [[], []]
+        while f.readable():
+            line = f.readline()
+            if line and len(line.strip()) > 0:
+                p = JsonEncoder.loads(line)
+                points[0].extend(p['ecg'])
+                points[1].extend(p['rawEcg'])
+            else:
+                break
+
+        plt.plot(points[0])
+        plt.plot(points[1])
+        # plt.plot(x, y, 'o--')
+        plt.show()
+    ...
+
+
+
+
 if __name__ == '__main__':
     print("\n")
 
-    show_naodian()
+    # show_naodian()
+    show_echPatch_cache()
 
     ...

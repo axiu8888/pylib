@@ -2,14 +2,14 @@ import abc
 import asyncio
 import logging
 import platform
-import threading
 import time
 from abc import ABC
 from typing import Callable, Union, Optional, Type, Iterable
 
 from bleak import BleakScanner, BleakClient, BleakGATTCharacteristic, BLEDevice, AdvertisementData, BaseBleakClient
 
-from . import looper
+from . import thread_pool
+from .thread_pool import executor, TimeUnit, Looper
 from .core import utils, dateutils
 from .logger import get_logger
 
@@ -93,6 +93,9 @@ class OpUuid(ABC):
         self.notify = notify
 
 
+
+__btClientLooper__: Looper = executor.new_looper(f'BtClient-Looper')
+
 class BleClient(abc.ABC):
     """
     蓝牙客户端
@@ -120,6 +123,7 @@ class BleClient(abc.ABC):
                  on_notify_enable_callback=None,
                  on_characteristic_changed_callback=None,
                  on_disconnected_callback = None,
+                 looper: Optional[Looper] = None,
                  **kwargs,
                  ):
         self.address_or_ble_device = address_or_ble_device
@@ -130,10 +134,11 @@ class BleClient(abc.ABC):
         self.on_characteristic_changed_callback = on_characteristic_changed_callback
         self.on_disconnected_callback = on_disconnected_callback
 
-        self.__services__ = [uuid.service]
-        self.__connecting_thread__: threading.Thread = None  # 当前正在连接中的线程
         self.__auto_disconnected__ = False
         self.client: BleakClient = None
+        self.__future__: executor.ScheduledFuture = None
+        self.looper: Looper = __btClientLooper__ if looper is None else looper
+        pass
 
         def __new_client__():
             log.info(f"address_or_ble_device: {address_or_ble_device}"
@@ -213,9 +218,9 @@ class BleClient(abc.ABC):
     def mtu_size(self) -> int:
         return self.client.mtu_size if self.client else None
 
-    async def __connect__(self, **kwargs):
+    async def __connect__(self):
         if self.is_connected: return
-        await self.client.connect(**kwargs)
+        await self.client.connect()
         result = self.is_connected
         if result:
             self.__on_connected__()
@@ -224,10 +229,6 @@ class BleClient(abc.ABC):
                     await self.enable_notify(notification=True)  # 通知
                     self.__on_notify_enable__()
                     break
-                # except OSError as e:
-                #     if self.client.is_connected:
-                #         await self.client.disconnect()
-                #     self.client = self.__new_client__()  # 重新初始化
                 except Exception as e:
                     log.exception(e)
         ...
@@ -242,32 +243,38 @@ class BleClient(abc.ABC):
         if device is not None: self.address_or_ble_device = device
         if auto_connect is not None: self.auto_connect = auto_connect
 
-        def local_run():
-            async def async_run():
-                while self.__connecting_thread__ is None: await asyncio.sleep(0.001)  # 等待1毫秒
-                while self.__connecting_thread__ is not None:
-                    try:
-                        if self.is_connected:
-                            await asyncio.sleep(5)
-                            continue
-                        if self.__auto_disconnected__ or not self.client:
-                            self.client = self.__new_client__()
-                        await self.__connect__()
-                    except Exception as e:
-                        log.exception(e)
-                        await asyncio.sleep(5)
-                self.__connecting_thread__ = None
-            looper.asyncio_run(async_run)
+        async def local_run():
+            try:
+                log.info(f"ble, local_run, {self.address_or_ble_device}, {dateutils.fmtnow()}...")
+                if self.is_connected:
+                    return
+                if self.__auto_disconnected__ or not self.client:
+                    self.client = self.__new_client__()
+                await self.__connect__()
+            except Exception as e:
+                # log.warn(f"connect error: [{self.address_or_ble_device}], {e}")
+                log.warn("----------------------------------------------------------")
+                log.exception(e)
+                log.warn("----------------------------------------------------------")
+                if self.client: self.looper.run(self.client.disconnect())
+                self.client = self.__new_client__()
+                # log.exception(e)
+            if not self.auto_connect and self.__future__:
+                self.__future__.cancel()
+                self.__future__ = None
             ...
-        self.__connecting_thread__ = looper.start_thread(target=local_run, daemon=True)
+        if self.__future__ is None:
+            self.__future__ = executor.schedule_at_fixed_rate(lambda: self.looper.run(local_run()), initial_delay=0, period=0, unit=TimeUnit.second)
         return True
 
-    def disconnect(self, **kwargs) -> bool:
+    def disconnect(self) -> bool:
         """ 断开 """
-        self.__connecting_thread__ = None
+        if self.__future__:
+            self.__future__.cancel(True)
+            self.__future__ = None
         if not self.is_connected: return True
-        looper.asyncio_run(self.client.disconnect)
         try:
+            if self.client: self.looper.run(self.client.disconnect())
             self.__auto_disconnected__ = False
             self.on_disconnected(auto=False)
         except Exception as e:
@@ -363,7 +370,9 @@ class BleClient(abc.ABC):
         ...
 
 
-class BleScanner(object):
+__btScannLooper__: Looper = executor.new_looper(f'BtScanner-Looper')
+
+class BleScanner:
     """
     蓝牙扫描
     :param on_scan: 扫描打设备 callback(devices: list[(BLEDevice, AdvertisementData)])
@@ -384,6 +393,7 @@ class BleScanner(object):
                  timeout = 2.0,
                  interval: int = 2,
                  scan_duration = -1,
+                 looper: Looper = None
                  ):
         self.name_filers = name_filers
         self.mac_filters = mac_filters
@@ -394,8 +404,9 @@ class BleScanner(object):
         self.interval = interval
         self.scan_duration = scan_duration
 
+        self.looper: Looper = __btScannLooper__ if looper is None else looper
+        self.__job__: thread_pool.ScheduledFuture[object] = None
         self.__running__ = False
-        self.__job__ = None
         ...
 
     __nextId__ = 0
@@ -439,7 +450,8 @@ class BleScanner(object):
 
     def __cancel__(self, auto=False):
         if self.__job__:
-            looper.cancel_job(self.__job__)
+            self.__job__.cancel(True)
+            self.__job__ = None
         if self.__running__:
             self.__running__ = False
             utils.try_catch(self.on_cancel, auto=auto)
@@ -456,11 +468,11 @@ class BleScanner(object):
                 if 0 < self.scan_duration <= dateutils.now() - start_at:
                     self.__cancel__(auto=True)
                 else:
-                    asyncio.run(self.__run__())  # 扫描
+                    self.looper.run(self.__run__())  # 扫描
             else:
                 self.__cancel__(auto=False)
 
-        self.__job__ = looper.every(interval=self.interval, unit=looper.Unit.second, job=__scan__)
+        self.__job__ = executor.schedule_at_fixed_rate(__scan__, initial_delay=0, period=self.interval, unit=TimeUnit.second)
         ...
 
     def stop(self):

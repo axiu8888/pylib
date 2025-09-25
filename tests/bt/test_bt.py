@@ -5,14 +5,15 @@ from time import sleep
 from bleak import BleakScanner, BleakGATTCharacteristic
 from paho.mqtt import client as paho_mqtt_client
 
-from pylib import looper
-from src.pylib import ble, utils
+from src.pylib import ble, utils, Mqtt, executor
 from src.pylib import get_logger, binary
-from src.pylib.hsrg import parser, CollectorMqtt, PacketType, CollectorClient
+from src.pylib.hsrg import parser, PacketType, CollectorClient
 
 log = get_logger()
 
-mqtt_client = CollectorMqtt(host='192.168.5.12', port=2883)
+mqtt_client = Mqtt(host='192.168.5.12', port=2883)
+
+looper = executor.new_looper('MainLooper')
 
 
 def test_collector():
@@ -54,9 +55,9 @@ def test_collector():
 
         mqtt_client.on_feedback_handle = feedback # MQTT反馈
 
-        await client.connect() #自动连接
+        looper.run(client.connect()) #自动连接
 
-    looper.asyncio_run(main())
+    looper.run(main())
     ...
 
 

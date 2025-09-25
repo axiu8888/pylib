@@ -1,12 +1,17 @@
+import asyncio
+
 from paho.mqtt import client
 from paho.mqtt.client import MQTTv311
 from paho.mqtt.enums import CallbackAPIVersion
 
-from . import looper
+from .thread_pool import executor
 from .core import utils
 from .logger import get_logger
 
 log = get_logger()
+
+
+__looper__ = executor.new_looper("MQTT-Publisher")
 
 
 class Mqtt(client.Client):
@@ -47,7 +52,7 @@ class Mqtt(client.Client):
             except KeyboardInterrupt as e:
                 log.exception("连接被中断", e)
         if new_thread:
-            looper.start_thread(target=connect_now) # 开启新线程连接
+            executor.start_thread(target=connect_now) # 开启新线程连接
         else:
             connect_now()
         pass
@@ -75,12 +80,4 @@ class Mqtt(client.Client):
         :param userdata: 用户数据
         :param msg: 消息
         """
-        pass
-
-    def send(self, topic: str, data: str | bytearray | bytes, is_async: bool = False):
-        if is_async:
-            async def main(): self.publish(topic, data)
-            looper.asyncio_run(main())
-        else:
-            self.publish(topic, data)
         pass

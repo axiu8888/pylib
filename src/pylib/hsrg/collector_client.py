@@ -4,7 +4,7 @@ from typing import Union
 
 from bleak import BleakGATTCharacteristic, BLEDevice
 
-from .collector import parser, PacketType
+from .collector import parser, PacketType, CollectorDecoder
 from .. import Mqtt, binary, utils
 from ..ble import OpUuid, BleClient
 from ..logger import get_logger
@@ -57,7 +57,8 @@ class CollectorClient(BleClient):
                          on_disconnected_callback=on_disconnected_callback,
                          **kwargs,
                          )
-        self.jointer = PacketJointer()  # 包拼接
+        self.jointer: PacketJointer = PacketJointer()  # 包拼接
+        self.decoder: CollectorDecoder = CollectorDecoder()
         self.on_data_callback = on_data_callback
         self.on_discard_callback = on_discard_callback
         ...
@@ -66,20 +67,23 @@ class CollectorClient(BleClient):
         """ 设备数据改变 """
         if log.isEnabledFor(logging.DEBUG): log.debug(f"{self.device_address}, on_characteristic_changed, {characteristic.uuid}, data[{len(value)}]")
         try:
-            device_id = parser.get_device_id(value)
-            type = parser.get_packet_type(value)
-            if not type.is_data():
-                self.on_data(ch=characteristic, data=value, device_id=device_id, type=type)
-                return
-            cp = self.jointer.add(data=value)
-            if cp is not None:
-                data = cp.joint(useXyz16G=True)
-                self.on_data(ch=characteristic, data=data, device_id=device_id, type=type)
-            discards = self.jointer.pop_discard()
-            if discards is not None and len(discards) > 0:
-                for discard in discards:
-                    self.on_discard(device_id=device_id, discard=discard)
-            ...
+            result = self.decoder.resolve(value)
+            if result and len(result) > 0:
+                for packet in result:
+                    device_id = parser.get_device_id(packet)
+                    type = parser.get_packet_type(packet)
+                    if not type.is_data():
+                        self.on_data(ch=characteristic, data=packet, device_id=device_id, type=type)
+                        return
+                    cp = self.jointer.add(data=packet)
+                    if cp is not None:
+                        data = cp.joint(useXyz16G=True)
+                        self.on_data(ch=characteristic, data=data, device_id=device_id, type=type)
+                    discards = self.jointer.pop_discard()
+                    if discards is not None and len(discards) > 0:
+                        for discard in discards:
+                            self.on_discard(device_id=device_id, discard=discard)
+                    ...
         except Exception as e:
             log.exception(e)
         ...
@@ -346,17 +350,5 @@ class PacketJointer(object):
 
 
 
-
 collector_topic_publish: str = '/iot/collector/publish/'
 collector_topic_subscribe: str = '/iot/collector/subscribe/'
-
-
-def mqtt_publish(mqtt: Mqtt, device_id: str, data: bytearray | bytes, is_async: bool = False):
-    mqtt.send(f'{collector_topic_publish}{device_id}', data, is_async=is_async)
-    ...
-
-
-# if __name__ == '__main__':
-#     print("\n")
-#     auto_connect('C0:66:B5:54:8D:CC')
-#     ...

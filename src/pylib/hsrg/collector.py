@@ -8,6 +8,7 @@ import logging
 import math
 import os
 import time
+from collections.abc import Callable
 from enum import Enum
 
 import schedule
@@ -1191,6 +1192,42 @@ class CollectorDevice:
 parser = CollectorParser()
 # collector_parser = CollectorParser()
 """采集器解析器"""
+
+
+class CollectorDecoder:
+
+    def __init__(self):
+        self.buf: list[int] = []
+        pass
+
+    def resolve(self, value: bytes | bytearray | list[int]) -> list[list[int]] | None:
+        if value is None or len(value) == 0:
+            return None
+        buf = self.buf
+        if len(buf) == 0 and parser.verify(value, checksum=True):
+            return [value] #没有缓存，直接返回
+        buf.extend(value)
+
+        result: list[list[int]] = []
+        max_retry = 100
+        while len(buf) > 14 and max_retry > 0:
+            max_retry -= 1
+            if parser.is_head(buf):
+                length = parser.length(buf) + 2
+                if len(buf) < length:
+                    return result#数据不足
+                data = buf[:length]
+                if parser.verify(value, checksum=True):
+                    result.append(data)
+                    del buf[:length]
+                else:
+                    del buf[:2]#删除包头
+            else:
+                del buf[0]
+        return result
+
+
+
 
 
 class ZCenterClient(Udp):
