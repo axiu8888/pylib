@@ -53,7 +53,7 @@ class Utils(object):
         self.django_debug = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
         pass
 
-    def try_catch(self, fun, error_callback=None, *args, **kwargs):
+    def try_catch(self, fun, error_callback=None, throw: bool = True, *args, **kwargs):
         """
         执行函数
         :param fun: 函数 
@@ -67,7 +67,8 @@ class Utils(object):
             return fun(*args, **kwargs)
         except Exception as e:
             if error_callback: return error_callback(e)
-            else: raise e
+            elif throw: raise e
+            else: ...
 
     def try_catch_print_traceback(self, fun, *args, **kwargs):
         """

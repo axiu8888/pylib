@@ -41,7 +41,7 @@ def test_collector():
 
         client = CollectorClient(device=device,
                                  timeout=3.0,
-                                 auto_connect=True,
+                                 auto_reconnect=True,
                                  on_connected_callback=on_connect,
                                  on_disconnected_callback=on_disconnect,
                                  on_data_callback=on_data_callback)

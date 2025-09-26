@@ -27,11 +27,11 @@ class BinaryHelper(object):
             dest[dest_pos + i] = src[src_pos + i]
         return dest
 
-    def hex_to_bytes(self, data: str) -> bytes:
+    def hex_to_bytes(self, data: str) -> list[int]:
         """字节转16进制"""
-        return binascii.unhexlify(data)
+        return [v for v in binascii.unhexlify(data)]
 
-    def bytes_to_hex(self, data: []) -> str:
+    def bytes_to_hex(self, data: list[int] | bytes | bytearray) -> str:
         """字节转16进制"""
         if isinstance(data, list):
             data = bytes(data)
@@ -41,7 +41,7 @@ class BinaryHelper(object):
         """16进制字符串转换为int"""
         return self.bytes_to_number(binascii.unhexlify(data))
 
-    def bytes_to_number(self, data: [], start=0, size=0, big_endian=True, signed=False):
+    def bytes_to_number(self, data: list[int] | bytes | bytearray, start=0, size=0, big_endian=True, signed=False):
         """
         字节转为数值
         :param data: 数据

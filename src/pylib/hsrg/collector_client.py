@@ -1,11 +1,13 @@
+from __future__ import annotations
+
 import datetime
 import logging
-from typing import Union
+from typing import Union, Optional, override
 
-from bleak import BleakGATTCharacteristic, BLEDevice
+from bleak import BleakGATTCharacteristic, BLEDevice, WinRTClientArgs, BaseBleakClient
 
 from .collector import parser, PacketType, CollectorDecoder
-from .. import Mqtt, binary, utils
+from .. import binary, utils, BleClientListener, Looper
 from ..ble import OpUuid, BleClient
 from ..logger import get_logger
 
@@ -21,48 +23,75 @@ UUID_COLLECTOR = OpUuid(
 """ 采集器的UUID """
 
 
+class CollectorClientListener(BleClientListener):
+
+    def __init__(self,
+                 on_connected=None,
+                 on_notify_enable=None,
+                 on_characteristic_changed=None,
+                 on_disconnected=None,
+                 on_data=None,
+                 on_discard=None,
+                 ):
+        super().__init__(on_connected=on_connected,
+                         on_notify_enable=on_notify_enable,
+                         on_characteristic_changed=on_characteristic_changed,
+                         on_disconnected=on_disconnected)
+        if on_data: self.on_data = on_data
+        if on_discard: self.on_discard = on_discard
+        pass
+
+    def on_data(self, client: CollectorClient, data: list[int] | bytearray, device_id: str, type: PacketType):
+        pass
+
+    def on_discard(self, client: CollectorClient, device_id: str, discard: CombinePacket):
+        pass
+
+
 class CollectorClient(BleClient):
     """
-    采集器蓝牙客户端
-    :param device: 设备
-    :param timeout: 超时
-    :param on_connected_callback: 连接 (client: BleClient)
-    :param on_notify_enable_callback: 开启通知 (client: BleClient)
-    :param on_characteristic_changed_callback: 接收到蓝牙数据 (client: BleClient, characteristic: BleakGATTCharacteristic, value: bytearray)
-    :param on_disconnected_callback: 断开 (client: BleClient, auto: bool = False)
-    :param on_data_callback: 接收到完整数据 (client: BleClient, ch: BleakGATTCharacteristic, data: list[int] | bytearray, device_id: str, type: PacketType)
-    :param on_discard_callback: 丢包 (client: BleClient, device_id: str, discard: CombinePacket)
+    创建蓝牙客户端
+    :param address_or_ble_device: BLEDevice or str
+    :param uuid: OpUuid
+    :param timeout: 连接超时时长，不宜太短，否则很容易失败
+    :param auto_reconnect: 是否自动重连
+    :param reconnect_interval: 自动重连间隔
+    :param pair: 是否配置
+    :param winrt:
+    :param backend: 后台真正的客户端
+    :param listener: 监听
+    :param looper: 线程循环
+    :param kwargs:
     """
     def __init__(self,
-                 device: Union[BLEDevice, str],
-                 auto_connect: bool = False,
-                 timeout=3.0,
+                 address_or_ble_device: Optional[Union[BLEDevice, str]],
+                 timeout: float = 5.0,
+                 auto_reconnect: bool = False,
+                 reconnect_interval: float = 30.0,
                  pair: bool = False,
-                 on_connected_callback=None,
-                 on_notify_enable_callback=None,
-                 on_characteristic_changed_callback=None,
-                 on_disconnected_callback=None,
-                 on_data_callback=None,
-                 on_discard_callback=None,
+                 winrt: WinRTClientArgs = {},
+                 backend: Optional[type[BaseBleakClient]] = None,
+                 listener: Optional[CollectorClientListener]  = None,
+                 looper: Optional[Looper] = None,
                  **kwargs,
                  ):
         super().__init__(uuid=UUID_COLLECTOR,
-                         address_or_ble_device=device,
-                         auto_connect=auto_connect,
+                         address_or_ble_device=address_or_ble_device,
                          timeout=timeout,
+                         auto_reconnect=auto_reconnect,
+                         reconnect_interval=reconnect_interval,
                          pair=pair,
-                         on_connected_callback=on_connected_callback,
-                         on_notify_enable_callback=on_notify_enable_callback,
-                         on_characteristic_changed_callback=on_characteristic_changed_callback,
-                         on_disconnected_callback=on_disconnected_callback,
+                         winrt=winrt,
+                         backend=backend,
+                         listener=listener,
+                         looper=looper,
                          **kwargs,
                          )
         self.jointer: PacketJointer = PacketJointer()  # 包拼接
         self.decoder: CollectorDecoder = CollectorDecoder()
-        self.on_data_callback = on_data_callback
-        self.on_discard_callback = on_discard_callback
         ...
 
+    @override
     def on_characteristic_changed(self, characteristic: BleakGATTCharacteristic, value: bytearray):
         """ 设备数据改变 """
         if log.isEnabledFor(logging.DEBUG): log.debug(f"{self.device_address}, on_characteristic_changed, {characteristic.uuid}, data[{len(value)}]")
@@ -73,12 +102,12 @@ class CollectorClient(BleClient):
                     device_id = parser.get_device_id(packet)
                     type = parser.get_packet_type(packet)
                     if not type.is_data():
-                        self.on_data(ch=characteristic, data=packet, device_id=device_id, type=type)
+                        self.on_data(data=packet, device_id=device_id, type=type)
                         return
                     cp = self.jointer.add(data=packet)
                     if cp is not None:
                         data = cp.joint(useXyz16G=True)
-                        self.on_data(ch=characteristic, data=data, device_id=device_id, type=type)
+                        self.on_data(data=data, device_id=device_id, type=type)
                     discards = self.jointer.pop_discard()
                     if discards is not None and len(discards) > 0:
                         for discard in discards:
@@ -88,14 +117,14 @@ class CollectorClient(BleClient):
             log.exception(e)
         ...
 
-    def on_data(self, ch: BleakGATTCharacteristic, data: list[int] | bytearray, device_id: str, type: PacketType):
-        if log.isEnabledFor(logging.DEBUG): log.debug(f"{self.device_address}, on_data, ch: {ch.uuid}, deviceId: {device_id}, data[{len(data) if data else 0}], type: {type}")
-        utils.try_catch(self.on_data_callback, self.__log_exception__, client=self, ch=ch, data=data, device_id=device_id, type=type)
+    def on_data(self, data: list[int] | bytearray, device_id: str, type: PacketType):
+        if log.isEnabledFor(logging.DEBUG): log.debug(f"{self.device_address}, on_data, deviceId: {device_id}, data[{len(data) if data else 0}], type: {type}")
+        if self.listener: utils.try_catch(self.listener.on_data, self.__log_exp__, client=self, data=data, device_id=device_id, type=type)
         ...
 
-    def on_discard(self, device_id: str, discard: object):
+    def on_discard(self, device_id: str, discard: CombinePacket):
         if log.isEnabledFor(logging.DEBUG): log.debug(f"{self.device_address}, on_discard, deviceId: {device_id}, discard: {discard}")
-        utils.try_catch(self.on_discard_callback, self.__log_exception__, client=self, device_id=device_id, discard=discard)
+        if self.listener: utils.try_catch(self.listener.on_discard, self.__log_exp__, client=self, device_id=device_id, discard=discard)
         ...
 
 
@@ -314,10 +343,10 @@ class CombinePacket(object):
 class PacketJointer(object):
 
     def __init__(self):
-        self.packets = {}
+        self.packets: dict[int, CombinePacket] = dict()
 
     def clear(self):
-        self.packets = {}
+        self.packets = dict()
 
     def obtain(self, sn: int, type: PacketType):
         cp = self.packets[sn] if sn in self.packets else None
@@ -338,7 +367,8 @@ class PacketJointer(object):
             cp.pkg2 = data
         elif lsn == 3:
             cp.pkg3 = data
-        return cp if cp.verify() else None
+        return self.packets.pop(cp.sn) if cp.verify() else None
+
 
     def pop_discard(self, timeout: float = 1.0):
         """
@@ -346,7 +376,11 @@ class PacketJointer(object):
         :param timeout: 超时时长，默认1秒
         :return: 返回超时的数据
         """
-        return [cp for cp in self.packets.values() if datetime.datetime.now().timestamp() - cp.rcv_at >= timeout]
+        discards = [cp for cp in self.packets.values() if datetime.datetime.now().timestamp() - cp.rcv_at >= timeout]
+        for d in discards:
+            if d.sn in self.packets:
+                del self.packets[d.sn]
+        return discards
 
 
 

@@ -33,28 +33,81 @@ class TimeUnit(Enum):
     """
     时间单位
     """
+    NANOSECONDS = 'nanoseconds',
+    """ 纳秒 """
 
-    millisecond = 'millisecond',
+    MICROSECONDS = 'microseconds',
+    """ 微妙 """
+
+    MILLISECONDS = 'milliseconds',
     """ 毫秒 """
 
-    second = 'second',
+    SECONDS = 'seconds',
     """ 秒 """
 
-    minute = 'minute',
+    MINUTE = 'minutes',
     """ 分钟 """
 
-    hour = 'hour',
+    HOURS = 'hours',
     """ 小时 """
 
-    day = 'day',
+    DAYS = 'days',
     """ 天 """
 
-    week = 'week',
+    WEEKS = 'weeks',
     """ 周 """
 
     pass
 
 
+    def to_second(self, value: float) -> float:
+        """
+        转换为秒，(毫秒是小数点)
+        :param value: 值
+        :return: 返回秒
+        """
+        if self == TimeUnit.NANOSECONDS:
+            return value / 1000.0 / 1000.0 / 1000.0
+        elif self == TimeUnit.MICROSECONDS:
+            return value / 1000.0 / 1000.0
+        elif self == TimeUnit.MILLISECONDS:
+            return value / 1000.0
+        elif self == TimeUnit.SECONDS:
+            return value
+        elif self == TimeUnit.MINUTE:
+            return value * 60.0
+        elif self == TimeUnit.HOURS:
+            return value * (60 * 60.0)
+        elif self == TimeUnit.DAYS:
+            return value * (24 *  60 * 60.0)
+        elif self == TimeUnit.WEEKS:
+            return value * (7 * 24 * 60 * 60.0)
+        else:
+            raise NotImplementedError("不支持的操作...")
+
+    def to_minute(self, value: float) -> float:
+        """
+        转换为分钟，(毫秒是小数点)
+        :param value: 值
+        :return: 返回分钟
+        """
+        return self.to_second(value) / 60.0
+
+    def to_hour(self, value: float) -> float:
+        """
+        转换为小时，(毫秒是小数点)
+        :param value: 值
+        :return: 返回小时
+        """
+        return self.to_minute(value) / 60.0
+
+    def to_day(self, value: float) -> float:
+        """
+        转换为天，(毫秒是小数点)
+        :param value: 值
+        :return: 返回天
+        """
+        return self.to_hour(value) / 24.0
 
 
 
@@ -284,15 +337,9 @@ class ScheduledThreadPoolExecutor:
             worker.start()
             self.workers.append(worker)
 
-    def schedule(self, command: Callable[..., Any], delay: float, unit: TimeUnit = TimeUnit.second) -> ScheduledFuture:
+    def schedule(self, command: Callable[..., Any], delay: float, unit: TimeUnit = TimeUnit.SECONDS) -> ScheduledFuture:
         """安排任务在指定延迟后执行一次"""
-        if unit is None:
-            # 假设delay已经是秒为单位
-            delay_seconds = delay
-        else:
-            # 这里可以扩展支持不同的时间单位
-            delay_seconds = delay  # 简化处理
-
+        delay_seconds = unit.to_second(delay)
         scheduled_time = time.time() + delay_seconds
         future = ScheduledFuture(str(uuid.uuid4()), scheduled_time, command)
         task = ScheduledTask(scheduled_time, command, future=future)
@@ -306,11 +353,10 @@ class ScheduledThreadPoolExecutor:
         return future
 
     def schedule_at_fixed_rate(self, command: Callable[..., Any], initial_delay: float,
-                               period: float, unit: TimeUnit = TimeUnit.second) -> ScheduledFuture:
+                               period: float, unit: TimeUnit = TimeUnit.SECONDS) -> ScheduledFuture:
         """安排定期执行的任务（固定速率）"""
-        initial_delay_seconds = initial_delay  # 简化处理
-        period_seconds = period
-
+        initial_delay_seconds = unit.to_second(initial_delay)  # 简化处理
+        period_seconds = unit.to_second(period)
         scheduled_time = time.time() + initial_delay_seconds
         future = ScheduledFuture(str(uuid.uuid4()), scheduled_time, command)
         task = ScheduledTask(scheduled_time, command, period_seconds, True, future)
@@ -324,12 +370,13 @@ class ScheduledThreadPoolExecutor:
         return future
 
     def schedule_with_fixed_delay(self, command: Callable[..., Any], initial_delay: float,
-                                  delay: float, unit: TimeUnit = TimeUnit.second) -> ScheduledFuture:
+                                  delay: float, unit: TimeUnit = TimeUnit.SECONDS) -> ScheduledFuture:
         """安排定期执行的任务（固定延迟）"""
-        initial_delay_seconds = initial_delay  # 简化处理
-        scheduled_time = time.time() + initial_delay
+        initial_delay_seconds = unit.to_second(initial_delay)
+        delay_seconds = unit.to_second(delay)
+        scheduled_time = time.time() + initial_delay_seconds
         future = ScheduledFuture(str(uuid.uuid4()), scheduled_time, command)
-        task = ScheduledTask(scheduled_time, command, initial_delay_seconds, False, future)
+        task = ScheduledTask(scheduled_time, command, delay_seconds, False, future)
 
         with self.lock:
             if self.shutdown_requested:

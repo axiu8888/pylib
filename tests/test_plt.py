@@ -51,7 +51,8 @@ def show_naodian():
 
 
 def show_echPatch_cache():
-    data_file = f'E:/.tmp/开发中/采集箱-心电贴/心电贴/10/YM1ECG4D__ecg.txt'
+    # data_file = f'E:/.tmp/开发中/采集箱-心电贴/心电贴/10/YM1ECG4D__ecg.txt'
+    data_file = f'D:/code/company/backend/znsx-v6/support/algorithm/build/resources/test/心研电极贴_20250924/YM1ECG4D__ecg.txt'
     with open(data_file, 'r+') as f:
         points = [[], []]
         while f.readable():

@@ -1,10 +1,9 @@
-import asyncio
-import threading
 import time
 
-from src.pylib.thread_pool import executor
+from src.pylib import TimeUnit
 from src.pylib.core import dateutils
 from src.pylib.logger import get_logger
+from src.pylib.thread_pool import executor
 
 log = get_logger()
 
@@ -80,80 +79,13 @@ def test_main():
     pass
 
 
-def test1():
-
-    def start_loop_in_thread():
-        # 创建新的事件循环
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)# 设置为当前线程的事件循环
-
-        async def task2():
-            log.info(f"task2, Running in thread: {threading.current_thread().name}")
-            await task()
-
-        async def task():
-            log.info(f"task, Running in thread: {threading.current_thread().name}")
-            await asyncio.sleep(1)
-            await task2()
-
-        # 在新线程的事件循环中运行任务
-        loop.run_until_complete(task2())
-        # loop.create_task(task2())
-
-
-        time.sleep(10)
-        loop.close()
-
-    # 主线程
-    t = executor.start_thread(target=start_loop_in_thread)
-    t.join()
-    log.info("....")
-
-    pass
-
-
-def test2():
-
-    async def task1():
-        log.info("任务1执行")
-        await asyncio.sleep(1)
-        return "任务1完成"
-
-    async def task2():
-        log.info("任务2执行")
-        await asyncio.sleep(1)
-        return "任务2完成"
-
-    async def main():
-        # 正确：在同一个事件循环中运行多个任务
-        log.info("before...")
-        result1 = await task1()
-        log.info("result1...")
-        result2 = await task2()
-        log.info("result2...")
-
-        # 或者并发执行
-        # results = await asyncio.gather(task1(), task2())
-
-        log.info(f"{result1}, {result2}")
-        return [result1, result2]
-
-    # Python 3.7+ 推荐方式
-    result = asyncio.run(main())
-    log.info(f"最终结果: {result}")
-
-
-
-def test3():
-
-    async def task1():
-        log.info(f"任务1执行: {dateutils.fmtnow()}")
-        await asyncio.sleep(3)
-        return f"任务1完成: {dateutils.fmtnow()}"
-    task = executor.run(task1())
-    result = task.result(timeout=4)
-    log.info(f"result: {result}, time: {dateutils.fmtnow()}")
-    time.sleep(2)
+def test_TimeUnit():
+    log.info(f"TimeUnit.SECONDS.to_second(60) -->: {TimeUnit.MILLISECONDS.to_second(1)}")
+    log.info(f"TimeUnit.SECONDS.to_second(60) -->: {TimeUnit.SECONDS.to_second(1)}")
+    log.info(f"TimeUnit.MINUTE.to_second(60) -->: {TimeUnit.MINUTE.to_second(1)}")
+    log.info(f"TimeUnit.HOURS.to_second(60) -->: {TimeUnit.HOURS.to_second(1)}")
+    log.info(f"TimeUnit.DAYS.to_second(60) -->: {TimeUnit.DAYS.to_second(1)}")
+    log.info(f"TimeUnit.WEEKS.to_second(60) -->: {TimeUnit.WEEKS.to_second(1)}")
     ...
 
 
@@ -161,9 +93,7 @@ def test3():
 if __name__ == "__main__":
 
     test_main()
-    # test1()
-    # test2()
-    # test3()
+    # test_TimeUnit()
 
 
     pass
