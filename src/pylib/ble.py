@@ -115,7 +115,7 @@ class BleClient(abc.ABC):
                  address_or_ble_device: Union[BLEDevice, str],
                  *,
                  auto_connect: bool = False,
-                 timeout: float = 10.0,
+                 timeout: float = 5.0,#连接超时
                  pair: bool = False,
                  winrt={},
                  backend: Optional[Type[BaseBleakClient]] = None,
@@ -220,7 +220,12 @@ class BleClient(abc.ABC):
 
     async def __connect__(self):
         if self.is_connected: return
-        await self.client.connect()
+        at = dateutils.now()
+        try:
+            await self.client.connect()
+        except Exception as e:
+            log.error(f"连接超时, 耗时 -->: {dateutils.now() - at}")
+            raise e
         result = self.is_connected
         if result:
             self.__on_connected__()
@@ -245,7 +250,6 @@ class BleClient(abc.ABC):
 
         async def local_run():
             try:
-                log.info(f"ble, local_run, {self.address_or_ble_device}, {dateutils.fmtnow()}...")
                 if self.is_connected:
                     return
                 if self.__auto_disconnected__ or not self.client:
@@ -255,6 +259,7 @@ class BleClient(abc.ABC):
                 # log.warn(f"connect error: [{self.address_or_ble_device}], {e}")
                 log.warn("----------------------------------------------------------")
                 log.exception(e)
+                log.error(f"address_or_ble_device -->: {self.address_or_ble_device}")
                 log.warn("----------------------------------------------------------")
                 if self.client: self.looper.run(self.client.disconnect())
                 self.client = self.__new_client__()
