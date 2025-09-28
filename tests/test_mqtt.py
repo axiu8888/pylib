@@ -1,3 +1,5 @@
+import time
+
 from src.pylib import get_logger, dateutils, Mqtt, binary
 from src.pylib.hsrg import ZCenterPacket, parser
 
@@ -34,5 +36,8 @@ if __name__ == '__main__':
 
     m.on_connect = lambda c, userdata, flags, code: m.subscribe(topic)  # 订阅主题
     m.connect_start()
+
+
+    time.sleep(1024 << 10)#waitFor
 
     ...

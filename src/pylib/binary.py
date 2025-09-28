@@ -149,19 +149,36 @@ class BinaryHelper(object):
     def str_to_hex(self, data: str):
         return ''.join([hex(ord(c))[2:].zfill(2) for c in data])
 
+    def is_hex(self, data: str):
+        if len(data) % 2 == 0:
+            # for i in range(len(data)):
+            #     if data[i]:
+            return True
+        return False
+
     def as_bytes(self, data):
         if data is None:
             return None
-        elif isinstance(data, bytes):
+        elif isinstance(data, bytes) or isinstance(data, bytearray):
             return data
         elif isinstance(data, str):
             return bytes(data, encoding='utf-8')
         elif isinstance(data, list):
             return bytes(data)
-        elif isinstance(data, bytearray):
-            return data
         else:
             raise Exception(f"不支持的类型: {type(data)}")
+
+    def as_buffer(self, value: bytes | bytearray | list[int]):
+        if isinstance(value, bytes) or isinstance(value, bytearray):
+            return memoryview(value)
+        elif isinstance(value, list):
+            return memoryview(bytearray(value))
+        else:
+            return None
+
+    def hexdump(self, value: bytes | bytearray | list[int]):
+        return self.bytes_to_hex(value)
+
 
 
 binary = BinaryHelper()

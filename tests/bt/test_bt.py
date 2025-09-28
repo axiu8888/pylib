@@ -1,19 +1,15 @@
-import asyncio
-import time
-from time import sleep
-
+import looper
 from bleak import BleakScanner, BleakGATTCharacteristic
 from paho.mqtt import client as paho_mqtt_client
 
-from src.pylib import ble, utils, Mqtt, executor
-from src.pylib import get_logger, binary
+from src.pylib import get_logger, binary, looper, Mqtt
 from src.pylib.hsrg import parser, PacketType, CollectorClient
 
 log = get_logger()
 
 mqtt_client = Mqtt(host='192.168.5.12', port=2883)
 
-looper = executor.new_looper('MainLooper')
+looper = looper.Looper('MainLooper')
 
 
 def test_collector():
@@ -49,7 +45,7 @@ def test_collector():
         def feedback(msg: paho_mqtt_client.MQTTMessage):
             type = parser.get_packet_type(msg.payload)
             if type != PacketType.feedback_realtime:
-                client.write_no_response(data=bytearray(msg.payload))
+                client.send(msg.payload)
                 log.info(f"feedback [{type}] ->: {binary.bytes_to_hex(msg.payload)}")
             ...
 

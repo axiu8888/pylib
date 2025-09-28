@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-import datetime
 import logging
 from typing import Union, Optional, override
 
 from bleak import BleakGATTCharacteristic, BLEDevice, WinRTClientArgs, BaseBleakClient
 
-from .collector import parser, PacketType, CollectorDecoder, CombinePacket
-from .. import binary, utils, BleClientListener, Looper
+from .collector import PacketType, CollectorDecoder, CombinePacket
+from .. import utils, BleClientListener, Looper
 from ..ble import OpUuid, BleClient
 from ..logger import get_logger
 

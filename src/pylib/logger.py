@@ -120,9 +120,14 @@ def get_logger(name: str = 'root', level: int = global_level, filename=None, tim
     if filename and len(log.handlers) <= 1:
         __add_handler__(log=log, filename=filename, timed_rotating=timed_rotating)
 
-    log.setLogLevel = lambda level: setLogLevel(level, log)
-    return log
+    log.setLogLevel = lambda l: setLogLevel(l, log)
 
+    log.isDebug = lambda: log.isEnabledFor(logging.DEBUG)
+    log.isInfo = lambda: log.isEnabledFor(logging.INFO)
+    log.isWarn = lambda: log.isEnabledFor(logging.WARNING)
+    log.isWarning = lambda: log.isEnabledFor(logging.WARNING)
+    log.isError = lambda: log.isEnabledFor(logging.ERROR)
+    return log
 
 def setLogLevel(level: str, log: logging.Logger):
     """

@@ -48,6 +48,7 @@ class PacketType(Enum):
     simulate = 0xEE & 0xFF  # 模拟程序
     unknown = 0  # 未知
 
+    @property
     def is_realtime(self):
         """ 检查是否为实时数据类型 """
         return True if (self == PacketType.realtime
@@ -55,9 +56,10 @@ class PacketType(Enum):
                         or self == PacketType.realtime3
                         or self == PacketType.simulate) else False
 
+    @property
     def is_data(self):
         """ 检查是否为数据类型 """
-        if self.is_realtime():
+        if self.is_realtime:
             return True
         return True if self == PacketType.feedback_packet_retry or self == PacketType.feedback_fast_upload else False
 
@@ -1191,8 +1193,74 @@ class AlarmStatus:
 
 
 parser = CollectorParser()
-# collector_parser = CollectorParser()
 """采集器解析器"""
+
+
+class CmdGenerator:
+    """ 指令生成器 """
+
+    def generate(self, device_id: str | list[int] | bytes | bytearray, type: int, size: int):
+        """
+        封装指令
+        :param device_id: 设备ID
+        :param type: 指令类型
+        :param size: 总长度 -> 2包头 + 2长度 + 4设备ID + 1类型 + N payload + 1校验和
+        :return:
+        """
+        cmd = [0] * size
+        cmd[0] = 0x55
+        cmd[1] = 0xAA
+        cmd[2] = (size - 2) >> 8
+        cmd[3] = size - 2
+        # 4 ~ 7
+        device_id = binary.hex_to_bytes(device_id) if isinstance(device_id, str) else device_id
+        binary.arraycopy(device_id, 0, cmd, 4, 4)
+        cmd[8] = type
+        return cmd
+
+    def wrap(self, device_id: str | list[int] | bytes, type: int, payload: list[int] | bytes | bytearray):
+        """
+        包装指令
+        :param device_id: 设备ID
+        :param type: 指令类型
+        :param payload: 数据
+        :return: 返回指令
+        """
+        cmd = self.generate(device_id, type, 10 + len(payload))
+        binary.arraycopy(payload, 0, cmd, 9, len(payload))
+        return parser.set_check_sum(cmd)
+
+    def sync_time(self, device_id: str, timestamp: float = None):
+        """
+        时间同步
+        :param device_id: 设备ID
+        :param timestamp: 时间戳
+        :return: 返回指令
+        """
+        timestamp = timestamp if timestamp else datetime.datetime.now().timestamp()
+        time_bytes = binary.number_to_bytes(num=int(timestamp), byte_size=4)
+        return self.wrap(device_id, 0x09, time_bytes)
+
+    def delete(self, device_id: str):
+        """
+        删除存储的CHE
+        :param device_id: 设备ID
+        :return: 返回指令
+        """
+        return self.wrap(device_id, 0x0A, [0] * 4)
+
+    def device_info(self, device_id: str):
+        """
+        设备信息
+        :param device_id: 设备ID
+        :return: 返回指令
+        """
+        return self.wrap(device_id, 0x11, binary.to_bytes(device_id))
+
+
+cmdGenerator = CmdGenerator()
+""" 指令生成器 """
+
 
 ########################################################################################################################
 ########################################################################################################################
@@ -1238,18 +1306,17 @@ class CollectorDecoder:
                 for packet in result:
                     device_id = parser.get_device_id(packet)
                     type = parser.get_packet_type(packet)
-                    if not type.is_data():
+                    if type.is_data:
+                        cp = self.jointer.add(data=packet)
+                        if cp is not None:
+                            data = cp.joint(useXyz16G=True)
+                            self.on_data(data=data, device_id=device_id, type=type)
+                        discards = self.jointer.pop_discard()
+                        if discards is not None and len(discards) > 0:
+                            for discard in discards:
+                                self.on_discard(device_id=device_id, discard=discard)
+                    else:
                         self.on_data(data=packet, device_id=device_id, type=type)
-                        return
-                    cp = self.jointer.add(data=packet)
-                    if cp is not None:
-                        data = cp.joint(useXyz16G=True)
-                        self.on_data(data=data, device_id=device_id, type=type)
-                    discards = self.jointer.pop_discard()
-                    if discards is not None and len(discards) > 0:
-                        for discard in discards:
-                            self.on_discard(device_id=device_id, discard=discard)
-                    ...
         except Exception as e:
             log.exception(e)
 
@@ -1289,7 +1356,7 @@ class CombinePacket(object):
         size += 1 if cp.pkg1 else 0
         size += 1 if cp.pkg2 else 0
         size += 1 if cp.pkg3 else 0
-        if not cp.type.is_realtime():
+        if not cp.type.is_realtime:
           return cp.pkg0 and size >= 3 # 不是实时包
         if cp.pkg0 and cp.pkg2:
           # 包数量，默认是3个(197/191//188)，流速仪是4个(197/191//188/140)，新版的三轴是4个(197/191/165/138)
@@ -1475,6 +1542,11 @@ class CombinePacket(object):
         binary.arraycopy(pkg2, 14, packet, 544, 150)
         # 设置校验和(545/670/670)
         return parser.set_check_sum(packet)
+
+    def lost_status(self):
+        status = [self.sn, self.type]
+        status.extend(["NULL" if p is None else p[13] for p in [self.pkg0, self.pkg1, self.pkg2, self.pkg3]])
+        return status
 
 
 class PacketJointer(object):

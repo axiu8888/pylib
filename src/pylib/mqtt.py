@@ -1,83 +1,248 @@
-import asyncio
+from __future__ import annotations
 
-from paho.mqtt import client
-from paho.mqtt.client import MQTTv311
+import asyncio
+import json
+import logging
+from typing import Optional, Any
+
+import paho.mqtt.client as mqtt
+from paho.mqtt import client as PahoMqtt
 from paho.mqtt.enums import CallbackAPIVersion
 
-from .thread_pool import executor
+from . import looper
 from .core import utils
 from .logger import get_logger
 
 log = get_logger()
 
+__looper__ = looper.Looper("MQTT-Looper")
 
-__looper__ = executor.new_looper("MQTT-Publisher")
+
+class MQTTListener(object):
+
+    def __init__(self, log_level: int = logging.NOTSET):
+        self.log_level = log_level
+        pass
+
+    def on_connect(self, client: MQTTClient, userdata: object, flags: dict[str, int], reason_code: int, properties: dict[str, Any], *args, **kwargs):
+        if log.isEnabledFor(self.log_level): log.info(f"on_connect，args: {args}, kwargs: {kwargs}")
+        pass
+
+    def on_publish(self, client: PahoMqtt.Client, userdata: object, mid, *args, **kwargs):
+        if log.isEnabledFor(self.log_level): log.info(f"on_publish，args: {args}, kwargs: {kwargs}")
+        pass
+
+    def on_subscribe(self, client: PahoMqtt.Client, userdata: object, mid, granted_qos, *args, **kwargs):
+        if log.isEnabledFor(self.log_level): log.info(f"on_subscribe，args: {args}, kwargs: {kwargs}")
+        pass
+
+    def on_message(self, client: MQTTClient, userdata: object, msg: PahoMqtt.MQTTMessage, *args, **kwargs):
+        if log.isEnabledFor(self.log_level): log.info(f"on_message，args: {args}, kwargs: {kwargs}")
+        pass
+
+    def on_disconnect(self, client: MQTTClient, userdata: object, flags: dict[str, int], reason_code: int, properties: dict[str, Any], *args, **kwargs):
+        if log.isEnabledFor(self.log_level): log.info(f"on_disconnect，args: {args}, kwargs: {kwargs}")
+        pass
 
 
-class Mqtt(client.Client):
-    """MQTT客户端"""
+
+class MQTTClient:
+    """MQTT 客户端，支持自动重连"""
 
     def __init__(self,
                  host: str,
-                 port: int = 1883,
-                 client_id=f'pymqtt-{utils.uuid()[0:12]}',
-                 clean_session=None,
-                 userdata=None,
-                 protocol=MQTTv311,
-                 transport="tcp",
-                 reconnect_on_failure=True,
-                 forever=False,
-                 callback_api_version=CallbackAPIVersion.VERSION1):
-        super().__init__(callback_api_version=callback_api_version,
-                         client_id=client_id,
-                         clean_session=clean_session,
-                         userdata=userdata,
-                         protocol=protocol,
-                         transport=transport,
-                         reconnect_on_failure=reconnect_on_failure,
-                         )
+                 port: int,
+                 client_id: str = f"pymqtt-{utils.uuid()[0:10]}",
+                 username: Optional[str] = None,
+                 password: Optional[str] = None,
+                 keepalive: int = 60,
+                 reconnect_delay: int = 5,
+                 max_reconnect_delay: int = 60,
+                 looper: looper.Looper = None,):
+
         self.host = host
         self.port = port
-        self.forever = forever
+        self.username = username
+        self.password = password
+        self.keepalive = keepalive
+        self.reconnect_delay = reconnect_delay
+        self.max_reconnect_delay = max_reconnect_delay
+        self.current_reconnect_delay = reconnect_delay
 
-    def connect_start(self, new_thread=False):
-        """连接"""
-        def connect_now():
-            try:
-                self.connect(host=self.host, port=self.port)  # 链接
-                if self.forever:
-                    self.loop_forever()
-                else:
-                    self.loop_start()
-            except KeyboardInterrupt as e:
-                log.exception("连接被中断", e)
-        if new_thread:
-            executor.start_thread(target=connect_now) # 开启新线程连接
+        self.client_id = client_id
+        # 创建客户端
+        self.client = mqtt.Client(
+            client_id=client_id,
+            clean_session=False,  # 保持会话，避免重连后丢失消息
+            callback_api_version=CallbackAPIVersion.VERSION2,#版本2
+        )
+
+        # 设置认证信息
+        if username and password:
+            self.client.username_pw_set(username, password)
+
+        # 设置回调函数
+        self.client.on_connect = self._on_connect
+        self.client.on_disconnect = self._on_disconnect
+        self.client.on_message = self._on_message
+        self.client.on_publish = self._on_publish
+        self.client.on_subscribe = self._on_subscribe
+
+        # 连接状态
+        self.__connected__ = False
+        self.__listeners__: set[MQTTListener] = set()
+
+        # TLS/SSL 配置
+        self.tls_config = None
+
+        self.looper = __looper__ if looper is None else looper
+        self.looper_run = self.looper.run
+        pass
+
+    def set_tls(self, ca_certs: str = None, certfile: str = None, keyfile: str = None):
+        """配置 TLS/SSL 连接"""
+        self.client.tls_set(
+            ca_certs=ca_certs,
+            certfile=certfile,
+            keyfile=keyfile
+        )
+        # 对于自签名证书，可能需要设置此选项
+        # self.client.tls_insecure_set(True)
+        pass
+
+    def _on_connect(self, client, userdata: Any, flags: int, reason_code: PahoMqtt.ReasonCode, properties: PahoMqtt.Properties, *args, **kwargs):
+        """连接回调"""
+        if reason_code == 0:
+            if log.isDebug(): log.debug(f"[ MQTT, {self.client_id} ] 成功连接到服务器 {self.host}:{self.port}")
+            self.__connected__ = True
+            self.current_reconnect_delay = self.reconnect_delay  # 重置重连延迟
+            # 执行连接回调
+            self._call_listeners_("on_connect", client=self, userdata=userdata, flags=flags, reason_code=reason_code, properties=properties, args=args, kwargs=kwargs)
         else:
-            connect_now()
+            if log.isDebug(): log.warn(f"[ MQTT, {self.client_id} ] 连接失败，返回码: {reason_code}")
+            self.__connected__ = False
         pass
 
-    def disconnect_stop(self):
-        """断开"""
-        self.disconnect()
-        self.loop_stop()
+    def _on_disconnect(self, client, userdata: Any, flags: int, reason_code: PahoMqtt.ReasonCode, properties: PahoMqtt.Properties, *args, **kwargs):
+        """断开连接回调"""
+        self.__connected__ = False
+        log.warning(f"[ MQTT, {self.client_id} ] 与服务器断开连接，返回码: {reason_code}")
+
+        try:
+            # 执行断开连接回调
+            self._call_listeners_("on_disconnect", client=self, userdata=userdata, flags=flags, reason_code=reason_code, properties=properties, args=args, kwargs=kwargs)
+        finally:
+            # 非正常断开，启动重连
+            if reason_code != 0:
+                self.looper_run(self._start_reconnect())
         pass
 
-    def on_connect(self, c: client.Client, userdata, flags: dict[str, int], reason_code: int):
-        """
-        连接
-        :param c: 客户端
-        :param userdata: 用户数据
-        :param flags: 标记
-        :param reason_code: 原因码
-        """
+    def _on_message(self, client: PahoMqtt.Client, userdata, msg: PahoMqtt.MQTTMessage, *args, **kwargs):
+        """消息接收回调"""
+        if log.isDebug(): log.debug(f"[ MQTT, {self.client_id} ] 收到消息 - 主题: {msg.topic}, QoS: {msg.qos}")
+        self._call_listeners_("on_message", client=self, userdata=userdata, msg=msg, args=args, kwargs=kwargs)
         pass
 
-    def on_message(self, c: client.Client, userdata, msg: client.MQTTMessage):
-        """
-        连接
-        :param c: 客户端
-        :param userdata: 用户数据
-        :param msg: 消息
-        """
+    def _on_publish(self, client: PahoMqtt.Client, userdata: Any, mid: int, reason_code: PahoMqtt.ReasonCode, properties: PahoMqtt.Properties, *args, **kwargs):
+        """消息发布回调"""
+        if log.isDebug(): log.debug(f"[ MQTT, {self.client_id} ] 消息已发布，消息ID: {mid}")
+        self._call_listeners_("on_publish", client=self, userdata=userdata, mid=mid, properties=properties, args=args, kwargs=kwargs)
         pass
+
+    def _on_subscribe(self, client: PahoMqtt.Client, userdata: Any, mid: int, granted_qos: int, properties: PahoMqtt.Properties, *args, **kwargs):
+        """订阅回调"""
+        if log.isDebug(): log.debug(f"[ MQTT, {self.client_id} ], mid: {mid}, 订阅成功，QoS: {granted_qos}")
+        self._call_listeners_("on_subscribe", client=self, userdata=userdata, mid=mid, granted_qos=granted_qos, properties=properties, args=args, kwargs=kwargs)
+        pass
+
+    async def _start_reconnect(self):
+        """启动自动重连"""
+        if log.isDebug(): log.debug(f"{self.current_reconnect_delay}秒后尝试重连...")
+        await asyncio.sleep(self.current_reconnect_delay)
+
+        try:
+            self.connect()
+        except Exception as e:
+            log.error(f"[ MQTT, {self.client_id} ] 重连失败: {e}")
+            # 指数退避策略
+            self.current_reconnect_delay = min(
+                self.current_reconnect_delay * 2,
+                self.max_reconnect_delay
+            )
+            await self._start_reconnect()
+        pass
+
+    def connect(self):
+        """连接服务器"""
+        try:
+            if log.isDebug(): log.debug(f"[ MQTT, {self.client_id} ] 正在连接服务器 {self.host}:{self.port}...")
+            self.client.connect(self.host, self.port, self.keepalive)
+            # 启动网络循环（非阻塞）
+            self.client.loop_start()
+        except Exception as e:
+            log.error(f"[ MQTT, {self.client_id} ] 连接异常: {e}")
+            raise e
+        pass
+
+    def disconnect(self):
+        """断开连接"""
+        if log.isDebug(): log.debug(f"[ MQTT, {self.client_id} ] 正在断开连接...")
+        self.__connected__ = False
+        self.client.loop_stop()
+        self.client.disconnect()
+        pass
+
+    def publish(self, topic: str, payload, qos: int = 0, retain: bool = False):
+        """发布消息"""
+        if not self.__connected__:
+            log.warning(f"[ MQTT, {self.client_id} ] 客户端未连接，无法发布消息, topic: {topic}")
+            return False
+
+        try:
+            if isinstance(payload, (dict, list)):
+                payload = json.dumps(payload)
+            result = self.client.publish(topic, payload, qos, retain)
+            return result[0] == mqtt.MQTT_ERR_SUCCESS
+        except Exception as e:
+            log.error(f"[ MQTT, {self.client_id} ] 发布消息失败: {e}, topic: {topic}")
+            return False
+        pass
+
+    def subscribe(self, topic: str, qos: int = 0):
+        """订阅主题"""
+        if not self.__connected__:
+            log.warning(f"[ MQTT, {self.client_id} ] 客户端未连接，无法订阅主题")
+            return False
+        try:
+            result = self.client.subscribe(topic, qos)
+            log.info(f"[ MQTT, {self.client_id} ] 订阅主题: {topic}, QoS: {qos}")
+            return result[0] == mqtt.MQTT_ERR_SUCCESS
+        except Exception as e:
+            log.error(f"[ MQTT, {self.client_id} ] 订阅主题失败: {e}")
+            return False
+        pass
+
+    def add_listener(self, listener: MQTTListener):
+        """添加监听"""
+        if listener: self.__listeners__.add(listener)
+        pass
+
+    def remove_listener(self, listener: MQTTListener):
+        """添加监听"""
+        if listener: self.__listeners__.remove(listener)
+        pass
+
+    def _call_listeners_(self, method: str, *args, **kwargs):
+        for lst in self.__listeners__:
+            try:
+                fun = lst.__getattribute__(method)
+                fun(*args, **kwargs)
+            except Exception as e:
+                log.error(f"[ MQTT, {self.client_id} ], {method} 连接回调执行失败: {e}")
+
+    def is_connected(self) -> bool:
+        """检查连接状态"""
+        return self.__connected__
+
+
+

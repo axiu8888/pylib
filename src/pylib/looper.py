@@ -5,6 +5,7 @@ import queue
 import threading
 import time
 import uuid
+from argparse import ArgumentError
 
 from enum import Enum
 from threading import Lock, Condition
@@ -339,8 +340,7 @@ class ScheduledThreadPoolExecutor:
 
     def schedule(self, command: Callable[..., Any], delay: float, unit: TimeUnit = TimeUnit.SECONDS) -> ScheduledFuture:
         """安排任务在指定延迟后执行一次"""
-        delay_seconds = unit.to_second(delay)
-        scheduled_time = time.time() + delay_seconds
+        scheduled_time = time.time() + unit.to_second(delay)
         future = ScheduledFuture(str(uuid.uuid4()), scheduled_time, command)
         task = ScheduledTask(scheduled_time, command, future=future)
 
@@ -355,7 +355,7 @@ class ScheduledThreadPoolExecutor:
     def schedule_at_fixed_rate(self, command: Callable[..., Any], initial_delay: float,
                                period: float, unit: TimeUnit = TimeUnit.SECONDS) -> ScheduledFuture:
         """安排定期执行的任务（固定速率）"""
-        initial_delay_seconds = unit.to_second(initial_delay)  # 简化处理
+        initial_delay_seconds = unit.to_second(initial_delay)
         period_seconds = unit.to_second(period)
         scheduled_time = time.time() + initial_delay_seconds
         future = ScheduledFuture(str(uuid.uuid4()), scheduled_time, command)
@@ -480,7 +480,6 @@ class ScheduledThreadPoolExecutor:
                         self.condition.notify()
 
             except Exception as e:
-                # log.info(f"Error in event-looper: {e}")
                 time.sleep(0.1)  # 避免错误循环
 
     def _get_next_task(self) -> Optional[ScheduledTask]:
@@ -611,6 +610,7 @@ class Looper(object):
         return self == threading.current_thread()
 
     def run(self, target) -> asyncio.Future[object]:
+        if not is_coroutine(target): raise ArgumentError("target 必须是 coroutine")
         return asyncio.run_coroutine_threadsafe(target, self.event_loop)
 
 
@@ -618,9 +618,9 @@ class __GlobalScheduledExecutor__(ScheduledThreadPoolExecutor):
 
     def __init__(self, core_pool_size: int = 1) -> None:
         super().__init__(core_pool_size=core_pool_size)
-        self.loopers: list[Looper] = [self.new_looper(thread_name=f'gLooper-{i + 1}', daemon=True) for i in range(4)]
+        self.loopers: list[Looper] = [Looper(name=f'gLooper-{i + 1}', daemon=True) for i in range(4)]
         self.__nextLooper__: int = -1
-        ...
+        pass
 
     def shutdown(self, wait: bool = True):
         raise NotImplementedError("不支持此功能")
@@ -639,15 +639,6 @@ class __GlobalScheduledExecutor__(ScheduledThreadPoolExecutor):
         :param kwargs: 参数
         """
         return start_thread(target=target, name=name, daemon=daemon, *args, **kwargs)
-
-    def new_looper(self, thread_name: str = None, daemon: bool = True) -> Looper:
-        """
-        创建新的 Looper
-        :param thread_name: 线程名
-        :param daemon: 是否为守护线程，默认是
-        :return: 返回new的Looper对象
-        """
-        return Looper(name=thread_name, daemon=daemon)
 
     def get_looper(self, index: int = None):
         if index is None:

@@ -3,7 +3,7 @@ import time
 from src.pylib import TimeUnit
 from src.pylib.core import dateutils
 from src.pylib.logger import get_logger
-from src.pylib.thread_pool import executor
+from src.pylib.looper import executor
 
 log = get_logger()
 
