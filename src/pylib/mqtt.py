@@ -13,7 +13,7 @@ from . import looper
 from .core import utils
 from .logger import get_logger
 
-log = get_logger()
+log = get_logger("MQTT")
 
 __looper__ = looper.Looper("MQTT-Looper")
 
@@ -25,23 +25,23 @@ class MQTTListener(object):
         pass
 
     def on_connect(self, client: MQTTClient, userdata: object, flags: dict[str, int], reason_code: int, properties: dict[str, Any], *args, **kwargs):
-        if log.isEnabledFor(self.log_level): log.info(f"on_connect，args: {args}, kwargs: {kwargs}")
+        if log.checkLevel(self.log_level): log.print(self.log_level, f"on_connect，args: {args}, kwargs: {kwargs}")
         pass
 
     def on_publish(self, client: PahoMqtt.Client, userdata: object, mid, *args, **kwargs):
-        if log.isEnabledFor(self.log_level): log.info(f"on_publish，args: {args}, kwargs: {kwargs}")
+        if log.checkLevel(self.log_level): log.print(self.log_level, f"on_publish，args: {args}, kwargs: {kwargs}")
         pass
 
     def on_subscribe(self, client: PahoMqtt.Client, userdata: object, mid, granted_qos, *args, **kwargs):
-        if log.isEnabledFor(self.log_level): log.info(f"on_subscribe，args: {args}, kwargs: {kwargs}")
+        if log.checkLevel(self.log_level): log.print(self.log_level, f"on_subscribe，args: {args}, kwargs: {kwargs}")
         pass
 
     def on_message(self, client: MQTTClient, userdata: object, msg: PahoMqtt.MQTTMessage, *args, **kwargs):
-        if log.isEnabledFor(self.log_level): log.info(f"on_message，args: {args}, kwargs: {kwargs}")
+        if log.checkLevel(self.log_level): log.print(self.log_level, f"on_message，args: {args}, kwargs: {kwargs}")
         pass
 
     def on_disconnect(self, client: MQTTClient, userdata: object, flags: dict[str, int], reason_code: int, properties: dict[str, Any], *args, **kwargs):
-        if log.isEnabledFor(self.log_level): log.info(f"on_disconnect，args: {args}, kwargs: {kwargs}")
+        if log.checkLevel(self.log_level): log.print(self.log_level, f"on_disconnect，args: {args}, kwargs: {kwargs}")
         pass
 
 

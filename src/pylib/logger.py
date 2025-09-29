@@ -1,3 +1,4 @@
+import abc
 import datetime
 import logging
 import os.path
@@ -88,7 +89,7 @@ def __add_handler__(log: logging.Logger, filename: str, timed_rotating: bool):
     pass
 
 
-def __new__(name: str = None, level: int = global_level, filename=None, timed_rotating=False):
+def __new__(name: str = None, level: int = global_level, filename=None, timed_rotating=False) -> logging.Logger:
     log = logging.getLogger(name)
     log.setLevel(level)
     __add_handler__(log=log, filename=filename, timed_rotating=timed_rotating)
@@ -108,9 +109,51 @@ def __handler_exception__(exctype, value, traceback):
 
 sys.excepthook = __handler_exception__
 
+class ILogger(abc.ABC):
+
+    def isDebug(self) -> bool:
+        pass
+
+    def isInfo(self) -> bool:
+        pass
+
+    def isWarn(self) -> bool:
+        pass
+
+    def isWarning(self) -> bool:
+        pass
+
+    def isError(self) -> bool:
+        pass
+
+    def print(self, level: int, msg: str) -> None:
+        pass
+
+    def checkLevel(self, level: int) -> bool:
+        pass
+
+    pass
+
+
+def print(log: logging.Logger, level: int, msg: str) -> None:
+    if level == logging.DEBUG:
+        log.debug(msg)
+    elif level == logging.INFO:
+        log.info(msg)
+    elif level == logging.WARNING:
+        log.warning(msg)
+    elif level == logging.ERROR:
+        log.error(msg)
+    elif level == logging.FATAL:
+        log.fatal(msg)
+    elif level == logging.CRITICAL:
+        log.critical(msg)
+    elif level == logging.NOTSET:
+        log.notset(msg)
+
 
 # 获取日志记录器
-def get_logger(name: str = 'root', level: int = global_level, filename=None, timed_rotating=False):
+def get_logger(name: str = 'root', level: int = global_level, filename=None, timed_rotating=False) -> logging.Logger | ILogger:
     if name in __loggers__:
         log = __loggers__[name]
     else:
@@ -121,12 +164,13 @@ def get_logger(name: str = 'root', level: int = global_level, filename=None, tim
         __add_handler__(log=log, filename=filename, timed_rotating=timed_rotating)
 
     log.setLogLevel = lambda l: setLogLevel(l, log)
-
     log.isDebug = lambda: log.isEnabledFor(logging.DEBUG)
     log.isInfo = lambda: log.isEnabledFor(logging.INFO)
     log.isWarn = lambda: log.isEnabledFor(logging.WARNING)
     log.isWarning = lambda: log.isEnabledFor(logging.WARNING)
     log.isError = lambda: log.isEnabledFor(logging.ERROR)
+    log.checkLevel = lambda level: log.isEnabledFor(level)
+    log.print = lambda level, msg: print(log, level, msg)
     return log
 
 def setLogLevel(level: str, log: logging.Logger):
