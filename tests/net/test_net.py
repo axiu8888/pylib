@@ -8,12 +8,13 @@ log.setLevel(logging.DEBUG)
 
 
 def test_tcpserver():
-    def on_message(client, address, data):
-        log.info(f"address: {address}, data: {data}")
-        ...
-    tcp_server = network.TcpServer(port=network.get_free_port(), on_message=on_message)
+    # port = network.get_free_port()
+    port = 7004
+
+    tsl = network.TcpServerListener(log_level=logging.INFO)
+    tcp_server = network.TcpServer(port=port, listener=tsl)
     tcp_server.start()
-    time.sleep(1000000)
+    time.sleep(1024 << 10)
     ...
 
 
@@ -21,9 +22,8 @@ if __name__ == '__main__':
     print("\n")
 
 
-    # log.info(f"port: {get_free_port()}")
-
     # 启动TCP服务端
     test_tcpserver()
+    # test_asyncio_tcpserver()
 
     ...
