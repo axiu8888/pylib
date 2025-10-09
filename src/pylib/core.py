@@ -20,8 +20,6 @@ from functools import wraps
 from socket import socket, AF_INET, SOCK_DGRAM
 from uuid import UUID
 
-from dateutil import parser as dateutil_parser
-
 from .logger import get_logger
 
 log = get_logger()
@@ -698,6 +696,112 @@ class Udp(object):
         self.__socket__.close()
 
 
+class DatePreprocessor:
+    """
+    时间预处理
+    """
+
+    def process(self, date_str: str):
+        """
+        解析多种格式的日期字符串，返回统一的datetime格式
+        """
+        # 预处理：清理空格并识别AM/PM标记
+        date_str = date_str.strip()
+
+        # 识别中英文的AM/PM标记
+        am_pm = None
+        am_pm_indicators = {
+            'AM': 'AM',
+            'PM': 'PM',
+            'am': 'AM',
+            'pm': 'PM',
+            '上午': 'AM',
+            '下午': 'PM',
+        }
+
+        # 检查并移除AM/PM标记
+        for indicator, value in am_pm_indicators.items():
+            if indicator in date_str:
+                am_pm = value
+                date_str = date_str.replace(indicator, '').strip()
+                break
+
+        # 分割日期和时间部分
+        if ' ' in date_str:
+            date_part, time_part = date_str.split(' ', 1)
+        else:
+            date_part, time_part = date_str, ''
+        # 解析日期部分
+        year, month, day = self.__parse_date_part__(date_part)
+        # 解析时间部分
+        hour, minute, second = self.__parse_time_part__(time_part, am_pm)
+        return  f"{year:04d}-{month:02d}-{day:02d} {hour:02d}:{minute:02d}:{second:02d}"
+
+
+    def __parse_date_part__(self, date_str):
+        """解析日期部分"""
+        # 识别分隔符
+        if '-' in date_str:
+            parts = date_str.split('-')
+        elif '/' in date_str:
+            parts = date_str.split('/')
+        elif '.' in date_str:
+            parts = date_str.split('.')
+        else:
+            raise ValueError(f"无法识别的日期格式: {date_str}")
+
+        # 根据数字长度判断格式
+        if len(parts) != 3:
+            raise ValueError(f"日期格式错误: {date_str}")
+
+        # 判断年份是2位还是4位
+        year_str = parts[0]
+        if len(year_str) == 2:
+            # 2位年份，假设是20xx
+            year = int(year_str) + 2000
+            # 月-日-年 格式
+            if len(parts[2]) == 4:  # 日-月-年格式，如 "30-09-2025"
+                day, month, year = int(parts[0]), int(parts[1]), int(parts[2])
+            else:  # 年-月-日 格式
+                month, day = int(parts[1]), int(parts[2])
+        else:
+            year = int(year_str)
+            # 判断是 年-月-日 还是 月-日-年 格式
+            if len(parts[2]) == 4:  # 月-日-年格式，如 "9/30/2025"
+                month, day, year = int(parts[0]), int(parts[1]), int(parts[2])
+            else:  # 年-月-日 格式
+                month, day = int(parts[1]), int(parts[2])
+
+        return year, month, day
+
+
+    def __parse_time_part__(self, time_str, am_pm):
+        """解析时间部分"""
+        if not time_str:
+            return 0, 0, 0
+
+        # 分割时间
+        time_parts = time_str.split(':')
+        if len(time_parts) < 2:
+            return 0, 0, 0
+
+        hour = int(time_parts[0])
+        minute = int(time_parts[1])
+        second = int(time_parts[2]) if len(time_parts) > 2 else 0
+
+        # 处理AM/PM
+        if am_pm:
+            if am_pm == 'PM' and hour < 12:
+                hour += 12
+            elif am_pm == 'AM' and hour == 12:
+                hour = 0
+
+        return hour, minute, second
+
+
+date_preprocessor = DatePreprocessor()
+
+
 @singleton
 class DateUtils:
     Ymd = "%Y-%m-%d"
@@ -798,46 +902,33 @@ class DateUtils:
         """
         return self.fmtutc(date=datetime.datetime.now())
 
-    def preprocess_date(self, date_str):
+    def preprocess_date(self, date: str) -> str:
         """
-        解析多种日期格式的通用函数
-        支持的格式包括：
-        - 2025-9-30 14:12:46PM
-        - 2025-09-30 14:12:46
-        - 25/10/9 9:07:16上午
-        - 2023/12/25 11:59:59 PM
-        - 等多种其他格式
+        预处理日期 -> yyyy-MM-dd HH:mm:ss
+        :param date: 日期
+        [
+                "2025-9-30 14:12:46PM",
+                "2025-09-30 14:12:46",
+                "25/10/9 9:07:16上午",
+                "25/10/9 13:26:44下午",
+                "2023/12/25 11:59:59 PM",
+                "2025-9-30 14:12:46",
+                "9/30/2025 2:12:46 AM",
+                "9/30/2025 2:12:46 PM",
+                "30-09-2025 14:12:46",
+                "2025.09.30 14:12:46",
+        ]
+        :return: yyyy-MM-dd HH:mm:ss
         """
-        """预处理日期字符串，统一格式"""
-        import re
-        # 移除多余空格
-        date_str = re.sub(r'\s+', ' ', date_str.strip())
+        return date_preprocessor.process(date)
 
-        # 处理中文上午/下午
-        date_str = date_str.replace('上午', ' AM').replace('下午', ' PM')
-
-        # 处理24小时制但带有AM/PM的情况（如 "14:12:46PM"）
-        # 这种情况需要移除AM/PM，因为24小时制不需要
-        time_pattern = r'(\d{1,2}:\d{2}:\d{2})(AM|PM|am|pm)'
-        match = re.search(time_pattern, date_str)
-        if match:
-            time_part, am_pm = match.groups()
-            # 如果小时部分 >= 12，则移除AM/PM标记
-            hour = int(time_part.split(':')[0])
-            if hour >= 12:
-                date_str = re.sub(time_pattern, r'\1', date_str)
-
-        return date_str
-
-    def dateutil_parse(self, date: str) -> datetime.datetime:
+    def parse2(self, date: str) -> datetime.datetime:
         """
-        使用 dateutil 解析日期
+        解析时间
         :param date: 时间字符串
-        :return: 返回解析后的数据
         """
-        date2 = self.preprocess_date(date)
-        return dateutil_parser.parse(date2)
-
+        new_date = self.preprocess_date(date)
+        return self.parse(new_date, self.YmdHMS)
 
     def parse(self, date: str, pattern=YmdHMS) -> datetime.datetime:
         """
