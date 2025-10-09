@@ -14,6 +14,7 @@ setup(
         # "setuptools>=70.0.0",
         "schedule>=1.2.2", # 调度
         "requests>=2.30.0", # http请求
+        "python-dateutil>=1.17.0",#日期格式化
         "pytz>=2025.1",
         "PyMySQL>=1.1.1", # mysql
         "psycopg2>=2.9.10", # postgresql

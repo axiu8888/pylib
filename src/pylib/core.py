@@ -20,6 +20,8 @@ from functools import wraps
 from socket import socket, AF_INET, SOCK_DGRAM
 from uuid import UUID
 
+from dateutil import parser as dateutil_parser
+
 from .logger import get_logger
 
 log = get_logger()
@@ -795,6 +797,47 @@ class DateUtils:
         格式化日期: yyyy-MM-dd HH:mm:ss
         """
         return self.fmtutc(date=datetime.datetime.now())
+
+    def preprocess_date(self, date_str):
+        """
+        解析多种日期格式的通用函数
+        支持的格式包括：
+        - 2025-9-30 14:12:46PM
+        - 2025-09-30 14:12:46
+        - 25/10/9 9:07:16上午
+        - 2023/12/25 11:59:59 PM
+        - 等多种其他格式
+        """
+        """预处理日期字符串，统一格式"""
+        import re
+        # 移除多余空格
+        date_str = re.sub(r'\s+', ' ', date_str.strip())
+
+        # 处理中文上午/下午
+        date_str = date_str.replace('上午', ' AM').replace('下午', ' PM')
+
+        # 处理24小时制但带有AM/PM的情况（如 "14:12:46PM"）
+        # 这种情况需要移除AM/PM，因为24小时制不需要
+        time_pattern = r'(\d{1,2}:\d{2}:\d{2})(AM|PM|am|pm)'
+        match = re.search(time_pattern, date_str)
+        if match:
+            time_part, am_pm = match.groups()
+            # 如果小时部分 >= 12，则移除AM/PM标记
+            hour = int(time_part.split(':')[0])
+            if hour >= 12:
+                date_str = re.sub(time_pattern, r'\1', date_str)
+
+        return date_str
+
+    def dateutil_parse(self, date: str) -> datetime.datetime:
+        """
+        使用 dateutil 解析日期
+        :param date: 时间字符串
+        :return: 返回解析后的数据
+        """
+        date2 = self.preprocess_date(date)
+        return dateutil_parser.parse(date2)
+
 
     def parse(self, date: str, pattern=YmdHMS) -> datetime.datetime:
         """
