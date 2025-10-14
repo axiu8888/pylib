@@ -310,6 +310,31 @@ class DbUtils(object):
         """
         return parse_cmd_query(lines)
 
+    def convert_to_insert_sql(self, table: str, records: list):
+        """基础方法：使用字符串格式化"""
+
+        sql_statements = []
+        for record in records:
+            # 处理字段和值
+            columns = []
+            values = []
+            for key, value in record.items():
+                columns.append(key)
+                if value is None:
+                    values.append("NULL")
+                elif isinstance(value, str):
+                    # 转义单引号
+                    escaped_value = value.replace("'", "''")
+                    values.append(f"'{escaped_value}'")
+                else:
+                    values.append(f"'{value}'")
+            # 构建INSERT语句
+            columns_str = ", ".join(columns)
+            values_str = ", ".join(values)
+            sql = f"INSERT INTO {table} ({columns_str}) VALUES ({values_str});"
+            sql_statements.append(sql)
+        return sql_statements
+
 
 @singleton
 class PostgresUtils(object):

@@ -44,12 +44,46 @@ def test_create_table():
 
     ...
 
+
+
+def test_query_role():
+    sql_role = """
+SELECT * 
+FROM sys_role
+WHERE 1=1
+	AND role_name LIKE '标准角色-睡眠分析记录系统%'
+"""
+    role_records = dbutils.select(conn=psql_conn, command=sql_role)
+    insert_roles = '\n'.join(dbutils.convert_to_insert_sql("sys_role", role_records))
+    log.info(f"insert_roles: \n{insert_roles}")
+
+    sql_role_permission = f"""
+WITH
+roles AS ({sql_role})
+   
+SELECT srp.*
+FROM sys_role_permission AS srp
+	LEFT JOIN roles AS sr ON sr.id = srp.role_id
+WHERE 1=1
+	AND sr.id = srp.role_id
+"""
+    role_permission_records = dbutils.select(conn=psql_conn, command=sql_role_permission)
+    insert_role_permissions = '\n'.join(dbutils.convert_to_insert_sql("sys_role_permission", role_permission_records))
+    log.info(f"insert_role_permissions: \n{insert_role_permissions}")
+
+    pass
+
+
 # 测试函数（文件名需以 test_ 开头，如 test_math.py）
 def test_main():
     print("\n")
 
-    test_create_table()
+    # test_create_table()
+    test_query_role()
 
     assert 1 == 1  # 直接使用 assert
 
 
+if __name__ == '__main__':
+    test_main()
+    pass
