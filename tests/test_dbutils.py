@@ -47,20 +47,23 @@ def test_create_table():
 
 
 def test_query_role():
+    insert_sqls = []
+
     sql_role = """
 SELECT * 
 FROM sys_role
 WHERE 1=1
-	AND role_name LIKE '标准角色-睡眠分析记录系统%'
+	AND role_name LIKE '标准角色-%'
 """
     role_records = dbutils.select(conn=psql_conn, command=sql_role)
     insert_roles = '\n'.join(dbutils.convert_to_insert_sql("sys_role", role_records))
     log.info(f"insert_roles: \n{insert_roles}")
+    insert_sqls.append(insert_roles)
 
     sql_role_permission = f"""
 WITH
 roles AS ({sql_role})
-   
+
 SELECT srp.*
 FROM sys_role_permission AS srp
 	LEFT JOIN roles AS sr ON sr.id = srp.role_id
@@ -70,6 +73,24 @@ WHERE 1=1
     role_permission_records = dbutils.select(conn=psql_conn, command=sql_role_permission)
     insert_role_permissions = '\n'.join(dbutils.convert_to_insert_sql("sys_role_permission", role_permission_records))
     log.info(f"insert_role_permissions: \n{insert_role_permissions}")
+    insert_sqls.append(insert_role_permissions)
+
+    sql_business_type_permission = f"""
+WITH
+roles AS ({sql_role})
+
+SELECT sbtp.*
+FROM sys_business_type_permission AS sbtp 
+	LEFT JOIN roles AS sr ON sr.id = sbtp.target_id
+WHERE 1=1
+	AND sr.id = sbtp.target_id
+"""
+    business_type_permission_records = dbutils.select(conn=psql_conn, command=sql_business_type_permission)
+    insert_business_type_permissions = '\n'.join(dbutils.convert_to_insert_sql("sys_business_type_permission", business_type_permission_records))
+    log.info(f"insert_business_type_permissions: \n{insert_business_type_permissions}")
+    insert_sqls.append(insert_business_type_permissions)
+
+    utils.writefile(f'{os.getcwd()}/tmp/insert.sql', '\n'.join(insert_sqls))
 
     pass
 
