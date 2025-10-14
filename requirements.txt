@@ -1,8 +1,8 @@
-#setuptools~=70.0.0
+﻿#setuptools~=70.0.0
 setuptools~=80.9.0
 # 调度
 schedule~=1.2.2
-python-dateutil~=1.17.0
+python-dateutil~=2.9.0
 # mysql
 PyMySQL~=1.1.2
 pytz~=2025.1
