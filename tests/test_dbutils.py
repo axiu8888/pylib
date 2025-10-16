@@ -49,11 +49,14 @@ def test_create_table():
 def test_query_role():
     insert_sqls = []
 
-    sql_role = """
+    pattern = '标准角色-'
+    # pattern = ''
+
+    sql_role = f"""
 SELECT * 
 FROM sys_role
 WHERE 1=1
-	AND role_name LIKE '标准角色-%'
+	AND role_name LIKE '{pattern}%'
 """
     role_records = dbutils.select(conn=psql_conn, command=sql_role)
     insert_roles = '\n'.join(dbutils.convert_to_insert_sql("sys_role", role_records))
@@ -95,12 +98,38 @@ WHERE 1=1
     pass
 
 
+def test_unique():
+    table = "sys_tenant"
+    sql = f"""
+SELECT *
+FROM {table}
+WHERE id IN ( SELECT id FROM {table} GROUP BY id HAVING COUNT(*) > 1 )
+ORDER BY id
+"""
+    records = dbutils.select(conn=psql_conn, command=sql)
+    records2 = {}
+    ids = []
+    for r in records:
+        records2[r['id']] = r
+        ids.append(r['id'])
+    insert_sqls = '\n'.join(dbutils.convert_to_insert_sql(table, records2.values()))
+    log.info(f"insert_sqls: \n{insert_sqls}")
+
+    utils.writefile(f'{os.getcwd()}/tmp/insert__{table}.sql', insert_sqls)
+
+    delete_sql = f"DELETE FROM {table} WHERE id IN ('{'\', \''.join(ids)}')"
+    log.info(f"delete_sql -> {delete_sql}")
+
+    ...
+
+
 # 测试函数（文件名需以 test_ 开头，如 test_math.py）
 def test_main():
     print("\n")
 
     # test_create_table()
-    test_query_role()
+    # test_query_role()
+    test_unique()
 
     assert 1 == 1  # 直接使用 assert
 

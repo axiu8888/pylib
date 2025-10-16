@@ -319,7 +319,7 @@ class Utils(object):
     文件读写
     """
 
-    def readfile(self, filename: str, mode='rb+'):
+    def readfile(self, filename: str, mode='rb+', encoding=None):
         """
         读取文件
         :param filename: 文件名
@@ -333,7 +333,7 @@ class Utils(object):
             '+'       open a disk file for updating (reading and writing)
         :return: 返回读取的结果
         """
-        with open(filename, mode) as f:
+        with open(filename, mode=mode, encoding=encoding) as f:
             return f.read()
 
     def read_encode(self, filename: str, encoding="UTF-8") -> str:
@@ -357,7 +357,7 @@ class Utils(object):
         """读取文件"""
         return self.read_encode(filename=filename, encoding="UTF-8")
 
-    def read_as_json(self, filename: str, encoding='utf-8') -> str:
+    def read_as_json(self, filename: str, encoding='utf-8') -> object:
         """读取文件为json"""
         return json.loads(self.read_encode(filename=filename, encoding=encoding))
 

@@ -2,7 +2,7 @@ from setuptools import setup, find_packages
 
 setup(
     name="pylib",  # 包名
-    version="0.2.3",    # 版本号
+    version="0.2.4",    # 版本号
     # dynamic = ["version"]
     author="dingxiuan",
     author_email="dingxiuan@163.com",

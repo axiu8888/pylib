@@ -4,7 +4,7 @@ import abc
 import asyncio
 import logging
 import socket
-from typing import Protocol, Optional
+from typing import Protocol, Optional, Tuple
 
 from . import looper, utils
 from .logger import get_logger
@@ -14,13 +14,18 @@ log = get_logger()
 __network_looper__: looper.Looper = looper.Looper("NetworkLooper")
 
 class Connector(Protocol):
+    """
+    连接器
+    """
 
     @abc.abstractmethod
     def connector_connect(self):
+        """连接"""
         pass
 
     @abc.abstractmethod
     def connector_is_connected(self) -> bool:
+        """是否已连接"""
         pass
 
 
@@ -64,7 +69,7 @@ class AutoReconnector:
         if auto:
             if self.__future__:
                 self.__future__.cancel(True)
-            self.__future__ = looper.executor.schedule_at_fixed_rate(self.__connect__, initial_delay=0, period=self.interval, unit=looper.TimeUnit.SECONDS)
+            self.__future__ = looper.executor.schedule_at_fixed_rate(self.__connect__, initial_delay=0, period=max(self.interval, 1), unit=looper.TimeUnit.SECONDS)
         else:
             self.stop()
         pass
@@ -275,4 +280,11 @@ class TcpServer(object):
             self.server = None
 
         self.looper_run(async_close())
+        pass
+
+
+class TcpClient(object):
+
+    def __init__(self, address: Tuple[str, int]):
+        self.address = address
         pass
