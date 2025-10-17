@@ -47,6 +47,9 @@ def parse(xml_content: str, attr_split=False, attr_flag=False) -> dict | None:
 
         if not attr_split and len(result) == 1 and '@attributes' in result:
             return result['@attributes']
+
+        if len(result) == 0:
+            return None
         return result
 
     try:
@@ -55,8 +58,6 @@ def parse(xml_content: str, attr_split=False, attr_flag=False) -> dict | None:
     except Exception as e:
         print(f"解析XML时出错: {e}")
         return None
-
-
 
 
 def explore_xml_structure(xml_content, max_depth=3):
