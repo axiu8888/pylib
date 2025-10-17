@@ -1,5 +1,3 @@
-
-
 from pymitter import EventEmitter
 from typing import Any, Callable, TypeVar
 
@@ -34,7 +32,7 @@ def off(name: str, fun: Fun):
     ...
 
 
-def emit(name: str, msg, is_async = False):
+def emit(name: str, msg, is_async=False):
     """
     发布事件
     :param name: 事件名称
@@ -47,5 +45,3 @@ def emit(name: str, msg, is_async = False):
     else:
         emitter.emit(name, msg)
     ...
-
-

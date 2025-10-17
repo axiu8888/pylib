@@ -1,4 +1,3 @@
-
 from openpyxl import load_workbook
 from copy import copy
 
@@ -11,9 +10,7 @@ class ExcelUtils(object):
     excel
     """
 
-    def __init__(self):
-        ...
-
+    def __init__(self): ...
 
     def read(self, path: str, sheetName: str = None):
         """
@@ -24,7 +21,9 @@ class ExcelUtils(object):
         """
         # 加载工作簿
         wb = load_workbook(path)
-        sheet = wb.active if sheetName is None else wb[sheetName]  # 或 wb.active 获取活动工作表
+        sheet = (
+            wb.active if sheetName is None else wb[sheetName]
+        )  # 或 wb.active 获取活动工作表
 
         heads = []
         items = []
@@ -39,13 +38,16 @@ class ExcelUtils(object):
                 item = dict({})
                 for cell in row:
                     head = heads[cell.column - 1]
-                    name = head.value if head.value is not None else f"[{head.row},{head.column}]"
+                    name = (
+                        head.value
+                        if head.value is not None
+                        else f"[{head.row},{head.column}]"
+                    )
                     item[name] = cell.value
                 items.append(item)
                 ...
             i = i + 1
         return items
-
 
     def process_placeholder(self, ws, data: list):
         """
@@ -65,25 +67,33 @@ class ExcelUtils(object):
                 v = cell.value
                 # -------------------------------------------------------
                 v = f"{v}"
-                startAt = v.find('${')
-                endAt = v.find('}', startAt + 2)
+                startAt = v.find("${")
+                endAt = v.find("}", startAt + 2)
                 if startAt >= 0 and endAt > 2:
-                    field = v[startAt + 2:endAt].strip()
-                    placeholder = '${' + field + '}'
+                    field = v[startAt + 2 : endAt].strip()
+                    placeholder = "${" + field + "}"
                     if len(field) > 0:
                         try:
-                            if field.endswith(']') and field.rindex('[', 1, None) > 0:
-                                lindex = field.index('[', 2, None)
-                                rindex = field.rindex(']', 0, None)
+                            if field.endswith("]") and field.rindex("[", 1, None) > 0:
+                                lindex = field.index("[", 2, None)
+                                rindex = field.rindex("]", 0, None)
                                 arr_field = field[:lindex]
-                                arr_pos = int(field[lindex + 1:rindex])
-                                v2 = data[arr_field][arr_pos] if arr_field in data else ''
+                                arr_pos = int(field[lindex + 1 : rindex])
+                                v2 = (
+                                    data[arr_field][arr_pos]
+                                    if arr_field in data
+                                    else ""
+                                )
                             else:
-                                v2 = data[field] if field in data else ''
+                                v2 = data[field] if field in data else ""
                         except Exception as e:
                             v2 = None
-                        result = v.replace(placeholder, f"{v2 if v2 is not None else ''}")
-                        placeholders.append([cell.row, cell.column, result, placeholder, v2, field, v])
+                        result = v.replace(
+                            placeholder, f"{v2 if v2 is not None else ''}"
+                        )
+                        placeholders.append(
+                            [cell.row, cell.column, result, placeholder, v2, field, v]
+                        )
                         ...
                     ...
                 # -------------------------------------------------------

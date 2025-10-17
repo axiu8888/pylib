@@ -1,12 +1,27 @@
 """2进制字符串"""
+
 import binascii
 import math
 
 from .core import singleton
 
 _BINARY_STR = (
-    "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111",
-    "1000", "1001", "1010", "1011", "1100", "1101", "1110", "1111"
+    "0000",
+    "0001",
+    "0010",
+    "0011",
+    "0100",
+    "0101",
+    "0110",
+    "0111",
+    "1000",
+    "1001",
+    "1010",
+    "1011",
+    "1100",
+    "1101",
+    "1110",
+    "1111",
 )
 
 _bits = [8, 16, 32, 64]
@@ -41,7 +56,14 @@ class BinaryHelper(object):
         """16进制字符串转换为int"""
         return self.bytes_to_number(binascii.unhexlify(data))
 
-    def bytes_to_number(self, data: list[int] | bytes | bytearray, start=0, size=0, big_endian=True, signed=False):
+    def bytes_to_number(
+        self,
+        data: list[int] | bytes | bytearray,
+        start=0,
+        size=0,
+        big_endian=True,
+        signed=False,
+    ):
         """
         字节转为数值
         :param data: 数据
@@ -60,7 +82,7 @@ class BinaryHelper(object):
                 for i in range(size):
                     v <<= 8
                     v |= ~data[start + i] & 0xFF
-                v = ((-v) - 1)
+                v = (-v) - 1
             else:
                 for i in range(size):
                     v <<= 8
@@ -70,14 +92,16 @@ class BinaryHelper(object):
                 for i in reversed(range(size)):
                     v <<= 8
                     v |= ~data[start + i] & 0xFF
-                v = ((-v) - 1)
+                v = (-v) - 1
             else:
                 for i in reversed(range(size)):
                     v <<= 8
                     v |= data[start + i] & 0xFF
         return int(v)
 
-    def number_to_bytes(self, num, byte_size: int, big_endian=True) -> bytes | list[int]:
+    def number_to_bytes(
+        self, num, byte_size: int, big_endian=True
+    ) -> bytes | list[int]:
         """
         数值转换成字节数组
         :param num: 数值
@@ -120,34 +144,42 @@ class BinaryHelper(object):
             size = len(data) - start
         strbuilder = []
         for i in range(size):
-            strbuilder.append(_BINARY_STR[(data[i] & 0xF0) >> 4])# 高四位
-            strbuilder.append(_BINARY_STR[data[i] & 0x0F])# 低四位
-            if split is not None \
-                    and i % split_len == 0 \
-                    and 0 < i < len(data) - 1:
+            strbuilder.append(_BINARY_STR[(data[i] & 0xF0) >> 4])  # 高四位
+            strbuilder.append(_BINARY_STR[data[i] & 0x0F])  # 低四位
+            if split is not None and i % split_len == 0 and 0 < i < len(data) - 1:
                 strbuilder.append(split)
         return strbuilder
 
-    def bytes_to_number_array(self, data: [], bit: int, big_endian=True, signed=False, skip_before=0, skip_after=0):
+    def bytes_to_number_array(
+        self,
+        data: [],
+        bit: int,
+        big_endian=True,
+        signed=False,
+        skip_before=0,
+        skip_after=0,
+    ):
         if _bits.count(bit) <= 0:
-            raise Exception('错误的字节位数(8/16/32/64): ' + str(bit))
+            raise Exception("错误的字节位数(8/16/32/64): " + str(bit))
 
         count = math.floor(bit / 8)
         arr = [0] * math.floor(len(data) / (count + skip_before + skip_after))
         i, j = 0, 0
         while len(data) > i:
             i += skip_before
-            arr[j] = self.bytes_to_number(data=data[i:i + count], big_endian=big_endian, signed=signed)
-            i += (skip_after + count)
+            arr[j] = self.bytes_to_number(
+                data=data[i : i + count], big_endian=big_endian, signed=signed
+            )
+            i += skip_after + count
             j += 1
         return arr
 
     def str_to_binary_str(self, data: str):
         """字符串转换为字节数组"""
-        return ''.join([bin(ord(c))[2:].zfill(8) for c in data])
+        return "".join([bin(ord(c))[2:].zfill(8) for c in data])
 
     def str_to_hex(self, data: str):
-        return ''.join([hex(ord(c))[2:].zfill(2) for c in data])
+        return "".join([hex(ord(c))[2:].zfill(2) for c in data])
 
     def is_hex(self, data: str):
         if len(data) % 2 == 0:
@@ -162,7 +194,7 @@ class BinaryHelper(object):
         elif isinstance(data, bytes) or isinstance(data, bytearray):
             return data
         elif isinstance(data, str):
-            return bytes(data, encoding='utf-8')
+            return bytes(data, encoding="utf-8")
         elif isinstance(data, list):
             return bytes(data)
         else:
@@ -178,7 +210,6 @@ class BinaryHelper(object):
 
     def hexdump(self, value: bytes | bytearray | list[int]):
         return self.bytes_to_hex(value)
-
 
 
 binary = BinaryHelper()

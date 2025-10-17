@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .. import looper
+
 """
 采集器解析
 """
@@ -9,10 +11,7 @@ import json
 import logging
 import math
 import os
-import time
 from enum import Enum
-
-import schedule
 
 from ..binary import binary
 from ..core import Udp, singleton, dateutils
@@ -265,7 +264,6 @@ class Packet:
 
     def __init__(self):
         pass
-
 
 
 class ZCenterPacket(object):
@@ -1630,14 +1628,12 @@ class ZCenterClient(Udp):
             except Exception as e:
                 logging.exception(e)
 
-        schedule.every().second.do(schedule_send)  # 每秒执行一次
-        while self.__active__:
-            try:
-                schedule.run_pending()
-                time.sleep(1)
-            except KeyboardInterrupt as e:
-                log.exception(f"调度中断: {e}")
-                return None
+        # 每秒执行一次
+        looper.executor.schedule_at_fixed_rate(command=schedule_send,
+                                               initial_delay=0,
+                                               period=1,
+                                               unit=looper.TimeUnit.SECONDS)
+
 
     def get_heartbeat(self):
         hb_bytes = json.dumps(Heartbeat(

@@ -26,40 +26,39 @@ def is_coroutine(obj):
     return inspect.iscoroutine(obj)
 
 
-
-T = TypeVar('T')
+T = TypeVar("T")
 
 
 class TimeUnit(Enum):
     """
     时间单位
     """
-    NANOSECONDS = 'nanoseconds',
+
+    NANOSECONDS = ("nanoseconds",)
     """ 纳秒 """
 
-    MICROSECONDS = 'microseconds',
+    MICROSECONDS = ("microseconds",)
     """ 微妙 """
 
-    MILLISECONDS = 'milliseconds',
+    MILLISECONDS = ("milliseconds",)
     """ 毫秒 """
 
-    SECONDS = 'seconds',
+    SECONDS = ("seconds",)
     """ 秒 """
 
-    MINUTE = 'minutes',
+    MINUTE = ("minutes",)
     """ 分钟 """
 
-    HOURS = 'hours',
+    HOURS = ("hours",)
     """ 小时 """
 
-    DAYS = 'days',
+    DAYS = ("days",)
     """ 天 """
 
-    WEEKS = 'weeks',
+    WEEKS = ("weeks",)
     """ 周 """
 
     pass
-
 
     def to_second(self, value: float) -> float:
         """
@@ -80,7 +79,7 @@ class TimeUnit(Enum):
         elif self == TimeUnit.HOURS:
             return value * (60 * 60.0)
         elif self == TimeUnit.DAYS:
-            return value * (24 *  60 * 60.0)
+            return value * (24 * 60 * 60.0)
         elif self == TimeUnit.WEEKS:
             return value * (7 * 24 * 60 * 60.0)
         else:
@@ -111,7 +110,6 @@ class TimeUnit(Enum):
         return self.to_hour(value) / 24.0
 
 
-
 class TaskStatus(Enum):
     SCHEDULED = 1
     CANCELLED = 2
@@ -120,7 +118,9 @@ class TaskStatus(Enum):
 
 
 class ScheduledFuture(Generic[T]):
-    def __init__(self, task_id: str, scheduled_time: float, task_func: Callable[..., T]):
+    def __init__(
+        self, task_id: str, scheduled_time: float, task_func: Callable[..., T]
+    ):
         self.task_id = task_id
         self.scheduled_time = scheduled_time
         self.task_func = task_func
@@ -306,9 +306,14 @@ class Future(Generic[T]):
 
 
 class ScheduledTask:
-    def __init__(self, scheduled_time: float, task_func: Callable[..., Any],
-                 period: float = 0, is_fixed_rate: bool = True,
-                 future: ScheduledFuture = None):
+    def __init__(
+        self,
+        scheduled_time: float,
+        task_func: Callable[..., Any],
+        period: float = 0,
+        is_fixed_rate: bool = True,
+        future: ScheduledFuture = None,
+    ):
         self.scheduled_time = scheduled_time
         self.task_func = task_func
         self.period = period  # 0 表示单次任务
@@ -338,7 +343,12 @@ class ScheduledThreadPoolExecutor:
             worker.start()
             self.workers.append(worker)
 
-    def schedule(self, command: Callable[..., Any], delay: float, unit: TimeUnit = TimeUnit.SECONDS) -> ScheduledFuture:
+    def schedule(
+        self,
+        command: Callable[..., Any],
+        delay: float,
+        unit: TimeUnit = TimeUnit.SECONDS,
+    ) -> ScheduledFuture:
         """安排任务在指定延迟后执行一次"""
         scheduled_time = time.time() + unit.to_second(delay)
         future = ScheduledFuture(str(uuid.uuid4()), scheduled_time, command)
@@ -352,8 +362,13 @@ class ScheduledThreadPoolExecutor:
 
         return future
 
-    def schedule_at_fixed_rate(self, command: Callable[..., Any], initial_delay: float,
-                               period: float, unit: TimeUnit = TimeUnit.SECONDS) -> ScheduledFuture:
+    def schedule_at_fixed_rate(
+        self,
+        command: Callable[..., Any],
+        initial_delay: float,
+        period: float,
+        unit: TimeUnit = TimeUnit.SECONDS,
+    ) -> ScheduledFuture:
         """安排定期执行的任务（固定速率）"""
         initial_delay_seconds = unit.to_second(initial_delay)
         period_seconds = unit.to_second(period)
@@ -369,8 +384,13 @@ class ScheduledThreadPoolExecutor:
 
         return future
 
-    def schedule_with_fixed_delay(self, command: Callable[..., Any], initial_delay: float,
-                                  delay: float, unit: TimeUnit = TimeUnit.SECONDS) -> ScheduledFuture:
+    def schedule_with_fixed_delay(
+        self,
+        command: Callable[..., Any],
+        initial_delay: float,
+        delay: float,
+        unit: TimeUnit = TimeUnit.SECONDS,
+    ) -> ScheduledFuture:
         """安排定期执行的任务（固定延迟）"""
         initial_delay_seconds = unit.to_second(initial_delay)
         delay_seconds = unit.to_second(delay)
@@ -457,11 +477,16 @@ class ScheduledThreadPoolExecutor:
                             scheduled_task.future.condition.notify_all()
 
                 # 如果是周期性任务，重新安排下一次执行
-                if (scheduled_task.period > 0 and scheduled_task.future and
-                        not scheduled_task.future.cancelled()):
+                if (
+                    scheduled_task.period > 0
+                    and scheduled_task.future
+                    and not scheduled_task.future.cancelled()
+                ):
                     if scheduled_task.is_fixed_rate:
                         # 固定速率：基于初始调度时间计算下一次执行时间
-                        next_time = scheduled_task.scheduled_time + scheduled_task.period
+                        next_time = (
+                            scheduled_task.scheduled_time + scheduled_task.period
+                        )
                         # 如果已经落后，追赶进度
                         while next_time <= time.time():
                             next_time += scheduled_task.period
@@ -470,9 +495,11 @@ class ScheduledThreadPoolExecutor:
                         next_time = time.time() + scheduled_task.period
 
                     new_task = ScheduledTask(
-                        next_time, scheduled_task.task_func,
-                        scheduled_task.period, scheduled_task.is_fixed_rate,
-                        scheduled_task.future
+                        next_time,
+                        scheduled_task.task_func,
+                        scheduled_task.period,
+                        scheduled_task.is_fixed_rate,
+                        scheduled_task.future,
                     )
 
                     with self.lock:
@@ -555,7 +582,6 @@ class CancelledError(Exception):
     pass
 
 
-
 def start_thread(target=None, name=None, daemon=True, *args, **kwargs):
     """
     启动一个线程
@@ -568,8 +594,10 @@ def start_thread(target=None, name=None, daemon=True, *args, **kwargs):
     if target is None:
         raise Exception("target不能为None")
     t = threading.Thread(target=target, args=args, kwargs=kwargs)
-    if name is not None: t.name = name
-    if daemon is not None: t.daemon = daemon
+    if name is not None:
+        t.name = name
+    if daemon is not None:
+        t.daemon = daemon
     t.start()
     return t
 
@@ -593,7 +621,9 @@ class Looper(object):
         self.id: int = Looper.GENERATOR
         self.event_loop: asyncio.AbstractEventLoop = asyncio.new_event_loop()
         name = f"looper-{self.id}" if name is None else name
-        self.thread: threading.Thread = start_thread(target=self.__run__, name=name, daemon=daemon)
+        self.thread: threading.Thread = start_thread(
+            target=self.__run__, name=name, daemon=daemon
+        )
         pass
 
     def __run__(self):
@@ -610,7 +640,8 @@ class Looper(object):
         return self == threading.current_thread()
 
     def run(self, target) -> asyncio.Future[object]:
-        if not is_coroutine(target): raise ArgumentError("target 必须是 coroutine")
+        if not is_coroutine(target):
+            raise ArgumentError("target 必须是 coroutine")
         return asyncio.run_coroutine_threadsafe(target, self.event_loop)
 
 
@@ -618,7 +649,9 @@ class __GlobalScheduledExecutor__(ScheduledThreadPoolExecutor):
 
     def __init__(self, core_pool_size: int = 1) -> None:
         super().__init__(core_pool_size=core_pool_size)
-        self.loopers: list[Looper] = [Looper(name=f'gLooper-{i + 1}', daemon=True) for i in range(4)]
+        self.loopers: list[Looper] = [
+            Looper(name=f"gLooper-{i + 1}", daemon=True) for i in range(4)
+        ]
         self.__nextLooper__: int = -1
         pass
 

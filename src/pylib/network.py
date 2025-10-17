@@ -13,6 +13,7 @@ log = get_logger()
 
 __network_looper__: looper.Looper = looper.Looper("NetworkLooper")
 
+
 class Connector(Protocol):
     """
     连接器
@@ -37,7 +38,10 @@ class AutoReconnector:
     :param interval: 自动连接的间隔
     :param unit: 间隔的时间单位，默认秒
     """
-    def __init__(self, target: Connector, interval: float = 30, unit=looper.TimeUnit.SECONDS):
+
+    def __init__(
+        self, target: Connector, interval: float = 30, unit=looper.TimeUnit.SECONDS
+    ):
         self.target = target
         self.interval = unit.to_second(interval)
         self.__future__: looper.ScheduledFuture[object] = None
@@ -48,7 +52,8 @@ class AutoReconnector:
 
     def __connect__(self):
         try:
-            if self.target.connector_is_connected() or self.__trying__: return#正在尝试，不做处理
+            if self.target.connector_is_connected() or self.__trying__:
+                return  # 正在尝试，不做处理
             self.__trying__ = True
             if not self.target.connector_is_connected():
                 self.target.connector_try_connect()
@@ -58,18 +63,26 @@ class AutoReconnector:
             self.__trying__ = False
         pass
 
-    def start(self, auto: bool = None, interval: float = None, unit=looper.TimeUnit.SECONDS):
+    def start(
+        self, auto: bool = None, interval: float = None, unit=looper.TimeUnit.SECONDS
+    ):
         """
         开始自动连接
         :param auto: 是否自动连接
         :param interval: 自动连接的间隔
         :param unit: 间隔的时间单位，默认秒
         """
-        if interval is not None and self.interval != unit.to_second(interval): self.interval = unit.to_second(interval)
+        if interval is not None and self.interval != unit.to_second(interval):
+            self.interval = unit.to_second(interval)
         if auto:
             if self.__future__:
                 self.__future__.cancel(True)
-            self.__future__ = looper.executor.schedule_at_fixed_rate(self.__connect__, initial_delay=0, period=max(self.interval, 1), unit=looper.TimeUnit.SECONDS)
+            self.__future__ = looper.executor.schedule_at_fixed_rate(
+                self.__connect__,
+                initial_delay=0,
+                period=max(self.interval, 1),
+                unit=looper.TimeUnit.SECONDS,
+            )
         else:
             self.stop()
         pass
@@ -79,16 +92,15 @@ class AutoReconnector:
         停止自动连接
         """
         if self.__future__:
-            self.__future__.cancel(True)#取消调度
+            self.__future__.cancel(True)  # 取消调度
             self.__future__ = None
         pass
-
 
 
 def get_free_port():
     """获取一个可用的端口号"""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(('0.0.0.0', 0))  # 0表示自动选择可用端口
+        s.bind(("0.0.0.0", 0))  # 0表示自动选择可用端口
         s.listen(1)
         port = s.getsockname()[1]
     return port
@@ -97,11 +109,7 @@ def get_free_port():
 class Udp(object):
     """UDP服务端"""
 
-    def __init__(self,
-                 local_addr="",
-                 port=0,
-                 on_message=None,
-                 rcv_buf_size=1024 << 4):
+    def __init__(self, local_addr="", port=0, on_message=None, rcv_buf_size=1024 << 4):
         """
         UDP
         :param local_addr: 本地地址
@@ -120,9 +128,9 @@ class Udp(object):
         self.__socket__ = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.__socket__.bind(self.local_addr)
         self.address = self.__socket__.getsockname()
-        self.__thread__ = looper.executor.start_thread(name='udp-' + str(self.port()),
-                                                       daemon=True,
-                                                       target=self._receiver)
+        self.__thread__ = looper.executor.start_thread(
+            name="udp-" + str(self.port()), daemon=True, target=self._receiver
+        )
 
     def port(self) -> int:
         """本地监听中的端口"""
@@ -136,7 +144,8 @@ class Udp(object):
                 data = packet[0]  # 存储接收的数据
                 addr = packet[1]  # 远程地址
                 if self.on_message is None:
-                    if log.isDebug(): log.debug(f"{addr} ==>: {data}")
+                    if log.isDebug():
+                        log.debug(f"{addr} ==>: {data}")
                     pass  # ignored
                 else:
                     self.on_message(data, addr)
@@ -158,30 +167,40 @@ class Udp(object):
 
 
 class TcpServerListener(object):
-    """ TCP服务端监听 """
+    """TCP服务端监听"""
 
     def __init__(self, log_level=logging.INFO):
         self.log_level = log_level
         pass
 
     def on_start(self):
-        if log.checkLevel(self.log_level): log.print(self.log_level, "[TcpServer] on_start")
+        if log.checkLevel(self.log_level):
+            log.print(self.log_level, "[TcpServer] on_start")
         pass
 
     def on_stop(self):
-        if log.checkLevel(self.log_level): log.print(self.log_level, "[TcpServer] on_stop")
+        if log.checkLevel(self.log_level):
+            log.print(self.log_level, "[TcpServer] on_stop")
         pass
 
     def on_active(self, client: asyncio.StreamWriter, address: Optional[(str, int)]):
-        if log.checkLevel(self.log_level): log.print(self.log_level, f"[TcpServer] on_active: {address}")
+        if log.checkLevel(self.log_level):
+            log.print(self.log_level, f"[TcpServer] on_active: {address}")
         pass
 
-    def on_message(self, client: asyncio.StreamWriter, address: Optional[(str, int)], data: bytes):
-        if log.checkLevel(self.log_level): log.print(self.log_level, f"[TcpServer] on_message, remote: {address}, data[{len(data)}]: {data}")
+    def on_message(
+        self, client: asyncio.StreamWriter, address: Optional[(str, int)], data: bytes
+    ):
+        if log.checkLevel(self.log_level):
+            log.print(
+                self.log_level,
+                f"[TcpServer] on_message, remote: {address}, data[{len(data)}]: {data}",
+            )
         pass
 
     def on_inactive(self, client: asyncio.StreamWriter, address: Optional[(str, int)]):
-        if log.checkLevel(self.log_level): log.print(self.log_level, f"[TcpServer] on_inactive: {address}")
+        if log.checkLevel(self.log_level):
+            log.print(self.log_level, f"[TcpServer] on_inactive: {address}")
         pass
 
 
@@ -194,14 +213,20 @@ class TcpServer(object):
     :param rcv_buf_size: 接收的缓冲区大小
     """
 
-    def __init__(self,
-                 local_addr="0.0.0.0",
-                 port: int = 0,
-                 name: str = None,
-                 listener: TcpServerListener = None,
-                 rcv_buf_size: int = 1024 << 4):
+    def __init__(
+        self,
+        local_addr="0.0.0.0",
+        port: int = 0,
+        name: str = None,
+        listener: TcpServerListener = None,
+        rcv_buf_size: int = 1024 << 4,
+    ):
         self.name = name
-        self.listener = listener if listener is not None else TcpServerListener(log_level=logging.NOTSET)
+        self.listener = (
+            listener
+            if listener is not None
+            else TcpServerListener(log_level=logging.NOTSET)
+        )
         self.__active__ = True
         self.local_addr = (local_addr, port)
         self.address = self.local_addr
@@ -213,50 +238,62 @@ class TcpServer(object):
         self.looper_run = __network_looper__.run
         ...
 
-
     def __exp__(self, e: Exception):
         log.exception(e)
         pass
 
-    async def __receiver__(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
-        address = writer.get_extra_info('peername')
+    async def __receiver__(
+        self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ):
+        address = writer.get_extra_info("peername")
         self.__clients__[address] = writer
         try:
-            utils.try_catch(self.listener.on_active, self.__exp__, client=writer, address=address)
+            utils.try_catch(
+                self.listener.on_active, self.__exp__, client=writer, address=address
+            )
             await writer.drain()
             while self.__active__:
                 data = await reader.read(self.rcv_buf_size)
                 if not data or len(data) == 0:
-                    break #客户端结束
-                utils.try_catch(self.listener.on_message, self.__exp__, client=writer, address=address, data=data)
+                    break  # 客户端结束
+                utils.try_catch(
+                    self.listener.on_message,
+                    self.__exp__,
+                    client=writer,
+                    address=address,
+                    data=data,
+                )
         except Exception as e:
             log.warning(f"TCP客户端 {address} 错误: {e}")
         finally:
             del self.__clients__[address]
             writer.close()
             await writer.wait_closed()
-            utils.try_catch(self.listener.on_inactive, self.__exp__, client=writer, address=address)
+            utils.try_catch(
+                self.listener.on_inactive, self.__exp__, client=writer, address=address
+            )
         pass
 
     async def __start__(self):
         """启动服务器"""
         try:
             server = await asyncio.start_server(
-                self.__receiver__,
-                self.address[0],
-                self.address[1]
+                self.__receiver__, self.address[0], self.address[1]
             )
             self.server = server
 
             address = server.sockets[0].getsockname()
-            if log.isDebug(): log.debug(f"TCP服务端启动, {address}")
-            if self.listener: utils.try_catch(self.listener.on_start, self.__exp__)
+            if log.isDebug():
+                log.debug(f"TCP服务端启动, {address}")
+            if self.listener:
+                utils.try_catch(self.listener.on_start, self.__exp__)
             async with server:
                 await server.serve_forever()
         except Exception as e:
             self.__exp__(e)
         finally:
-            if log.isDebug(): log.debug(f"TCP服务端关闭: {self.address}")
+            if log.isDebug():
+                log.debug(f"TCP服务端关闭: {self.address}")
             self.server.close()
             self.server = None
             self.__thread__ = None
@@ -265,10 +302,11 @@ class TcpServer(object):
     def start(self):
         if self.__thread__ is not None:
             raise Exception(f"{self.address} 服务端已启动...")
-        self.__thread__ = looper.start_thread(name='tcp-server-' + str(self.address[1]),
-                                              target=lambda: asyncio.run(self.__start__()),
-                                              daemon=True,
-                                              )
+        self.__thread__ = looper.start_thread(
+            name="tcp-server-" + str(self.address[1]),
+            target=lambda: asyncio.run(self.__start__()),
+            daemon=True,
+        )
         pass
 
     def stop(self):

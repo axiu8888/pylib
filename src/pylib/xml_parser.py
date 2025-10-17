@@ -18,9 +18,9 @@ def parse(xml_content: str, attr_split=False, attr_flag=False) -> dict | None:
 
         # 处理属性
         if element.attrib:
-            result['@attributes'] = element.attrib
+            result["@attributes"] = element.attrib
             if attr_flag:
-                result['@attributes']['@attr_flag'] = True
+                result["@attributes"]["@attr_flag"] = True
 
         # 处理子元素
         children = {}
@@ -43,10 +43,10 @@ def parse(xml_content: str, attr_split=False, attr_flag=False) -> dict | None:
             text = element.text.strip()
             if len(result) == 0:
                 return text
-            result['@text'] = text
+            result["@text"] = text
 
-        if not attr_split and len(result) == 1 and '@attributes' in result:
-            return result['@attributes']
+        if not attr_split and len(result) == 1 and "@attributes" in result:
+            return result["@attributes"]
 
         if len(result) == 0:
             return None
@@ -92,5 +92,3 @@ def explore_xml_structure(xml_content, max_depth=3):
         explore_element(root)
     except Exception as e:
         print(f"探索XML结构时出错: {e}")
-
-

@@ -1,9 +1,6 @@
-
-
 from src.pylib import utils, get_logger, dateutils
 
 log = get_logger()
-
 
 
 def test_exec_fun():
@@ -45,7 +42,7 @@ def test_date():
     pass
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     print("\n")
 
     # test_exec_fun()

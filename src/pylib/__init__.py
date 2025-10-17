@@ -2,7 +2,6 @@ __version__ = "0.2.3"
 
 
 
-
 from .logger import *
 from .core import *
 from .binary import *
@@ -14,4 +13,6 @@ from .mqtt import *
 from .influx import *
 from .ble import *
 from .excel import *
-
+from .xml_parser import *
+from .mutex_lock import *
+# from .fields import *

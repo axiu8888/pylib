@@ -29,6 +29,7 @@ class singleton(object):
     """
     单例注解
     """
+
     _lock = threading.Lock()
 
     def __init__(self, cls):
@@ -56,19 +57,23 @@ class Utils(object):
     def try_catch(self, fun, error_callback=None, throw: bool = True, *args, **kwargs):
         """
         执行函数
-        :param fun: 函数 
+        :param fun: 函数
         :param error_callback: 处理异常, 并返回另一个结果
         :param args: 参数
         :param kwargs: 关键字
         :return: 返回执行的结果
         """
         try:
-            if fun is None: return None
+            if fun is None:
+                return None
             return fun(*args, **kwargs)
         except Exception as e:
-            if error_callback: return error_callback(e)
-            elif throw: raise e
-            else: ...
+            if error_callback:
+                return error_callback(e)
+            elif throw:
+                raise e
+            else:
+                ...
 
     def try_catch_print_traceback(self, fun, *args, **kwargs):
         """
@@ -78,7 +83,9 @@ class Utils(object):
         :param kwargs: 关键字
         :return: 返回执行的结果
         """
-        return self.try_catch(fun, error_callback=lambda e: traceback.print_exc(), *args, **kwargs)
+        return self.try_catch(
+            fun, error_callback=lambda e: traceback.print_exc(), *args, **kwargs
+        )
 
     def try_catch_log(self, fun, *args, **kwargs):
         """
@@ -88,15 +95,17 @@ class Utils(object):
         :param kwargs: 关键字
         :return: 返回执行的结果
         """
-        return self.try_catch(fun, error_callback=lambda e: logging.exception(e), *args, **kwargs)
+        return self.try_catch(
+            fun, error_callback=lambda e: logging.exception(e), *args, **kwargs
+        )
 
     def get_os_name(self):
         system = platform.system()
-        if system == 'Windows':
-            return 'windows'
-        elif system == 'Linux':
-            return 'linux'
-        elif system == 'Darwin':
+        if system == "Windows":
+            return "windows"
+        elif system == "Linux":
+            return "linux"
+        elif system == "Darwin":
             return "macos"
         else:
             return system
@@ -109,7 +118,7 @@ class Utils(object):
         # 创建一个 MD5 对象
         md5_hash = hashmd5()
         # 更新 MD5 对象的内容为输入字符串的 UTF-8 编码
-        md5_hash.update(input.encode('utf-8'))
+        md5_hash.update(input.encode("utf-8"))
         # 获取生成的 MD5 值
         return md5_hash.hexdigest()
 
@@ -142,7 +151,7 @@ class Utils(object):
         # 创建一个 MD5 对象
         md5_hash = hashmd5()
         # 更新 MD5 对象的内容为输入字符串的 UTF-8 编码
-        md5_hash.update(input.encode('utf-8'))
+        md5_hash.update(input.encode("utf-8"))
         # 获取生成的 MD5 值
         return md5_hash.hexdigest()
 
@@ -162,7 +171,9 @@ class Utils(object):
         """
         格式化文件路径
         """
-        return "" if file_path is None else file_path.replace("\\", "/").replace("//", "/")
+        return (
+            "" if file_path is None else file_path.replace("\\", "/").replace("//", "/")
+        )
 
     def get_filename(self, file_path: str):
         """
@@ -171,7 +182,7 @@ class Utils(object):
         if file_path is None:
             return ""
         file_path = self.get_filepath(file_path)
-        return file_path[max(file_path.rfind("/") + 1, 0):]
+        return file_path[max(file_path.rfind("/") + 1, 0) :]
 
     def get_parentdir(self, file_path: str):
         """
@@ -180,7 +191,7 @@ class Utils(object):
         if file_path is None:
             return ""
         file_path = self.get_filepath(file_path)
-        return file_path[:max(file_path.rfind("/"), 0)]
+        return file_path[: max(file_path.rfind("/"), 0)]
 
     def get_tmpdir(self):
         """
@@ -218,14 +229,18 @@ class Utils(object):
             if os.path.exists(file_path):
                 os.remove(path=file_path)
 
-    def get_file_suffix(self, file_path: str, suffix='.'):
+    def get_file_suffix(self, file_path: str, suffix="."):
         """
         获取文件名
         """
         if file_path is None:
             return None
         filename = self.get_filename(file_path)
-        return filename[filename.rindex(suffix):] if filename.rindex(suffix) >= 0 else None
+        return (
+            filename[filename.rindex(suffix) :]
+            if filename.rindex(suffix) >= 0
+            else None
+        )
 
     def mkdirs(self, file_path: str):
         """
@@ -244,12 +259,12 @@ class Utils(object):
             os.makedirs(file_path)
         else:
             file_path = self.get_filepath(file_path)
-            if file_path.rfind('/') > 0:
-                parent_dir = file_path[0:file_path.rfind('/')]
+            if file_path.rfind("/") > 0:
+                parent_dir = file_path[0 : file_path.rfind("/")]
                 if not os.path.exists(parent_dir):
                     os.makedirs(parent_dir)
         if not dir:
-            with open(file_path, 'w') as f:
+            with open(file_path, "w") as f:
                 pass
         return file_path
 
@@ -272,7 +287,9 @@ class Utils(object):
                 sub_files.extend(self.list_files(dir=file, multi_level=multi_level))
         return [sf.replace("\\", "/").replace("//", "/") for sf in sub_files]
 
-    def open_utf8(self, file: str, auto_create: bool = False, mode='a+', encoding='utf-8'):
+    def open_utf8(
+        self, file: str, auto_create: bool = False, mode="a+", encoding="utf-8"
+    ):
         """
         打开文件
         :param file: 文件
@@ -280,9 +297,9 @@ class Utils(object):
         """
         if auto_create:
             self.createIfNotExist(file)
-        return open(file=file, mode=mode, encoding=encoding, newline='\n')
+        return open(file=file, mode=mode, encoding=encoding, newline="\n")
 
-    def writefile(self, filename: str, data, mode=None, encoding='utf-8'):
+    def writefile(self, filename: str, data, mode=None, encoding="utf-8"):
         """
         写入文件
         :param filename: 文件
@@ -292,22 +309,22 @@ class Utils(object):
         """
         self.createIfNotExist(filename, dir=False)
         if isinstance(data, str):
-            mode = ("w" if isinstance(data, str) else 'w+') if mode is None else mode
+            mode = ("w" if isinstance(data, str) else "w+") if mode is None else mode
             with open(filename, mode=mode, encoding=encoding) as f:
                 f.write(data)
                 f.flush()
         else:
-            with open(filename, mode='w+b') as f:
+            with open(filename, mode="w+b") as f:
                 f.write(data)
                 f.flush()
 
-    def decode(self, data: bytes, encoding: str = 'utf-8', strip=False):
+    def decode(self, data: bytes, encoding: str = "utf-8", strip=False):
         """
         对数据解码
         :param encoding: 编码格式
         :return: 返回解码后的数据
         """
-        for encoding in [encoding, 'utf-8', 'gbk', 'ISO-8859-1', 'latin1', 'cp1252']:
+        for encoding in [encoding, "utf-8", "gbk", "ISO-8859-1", "latin1", "cp1252"]:
             try:
                 content = data.decode(encoding)
                 return content.strip() if strip else content
@@ -319,7 +336,7 @@ class Utils(object):
     文件读写
     """
 
-    def readfile(self, filename: str, mode='rb+', encoding=None):
+    def readfile(self, filename: str, mode="rb+", encoding=None):
         """
         读取文件
         :param filename: 文件名
@@ -357,11 +374,11 @@ class Utils(object):
         """读取文件"""
         return self.read_encode(filename=filename, encoding="UTF-8")
 
-    def read_as_json(self, filename: str, encoding='utf-8') -> object:
+    def read_as_json(self, filename: str, encoding="utf-8") -> object:
         """读取文件为json"""
         return json.loads(self.read_encode(filename=filename, encoding=encoding))
 
-    def read_lines(self, filename: str, encoding='utf-8', strip=False) -> list[str]:
+    def read_lines(self, filename: str, encoding="utf-8", strip=False) -> list[str]:
         """
         读取文件行
         :param filename: 文件名
@@ -369,13 +386,13 @@ class Utils(object):
         :param strip: 是否移除换行符
         :return: 返回读取的行
         """
-        with open(filename, mode='rb+') as f:
+        with open(filename, mode="rb+") as f:
             lines = f.readlines()
             return [self.decode(line, encoding=encoding, strip=strip) for line in lines]
 
-    def read_lines_handle(self, filename: str, encoding='utf-8', handle=None):
+    def read_lines_handle(self, filename: str, encoding="utf-8", handle=None):
         """读取文件行"""
-        with open(filename, mode='r', encoding=encoding) as f:
+        with open(filename, mode="r", encoding=encoding) as f:
             index = 0
             while True:
                 line = f.readline()
@@ -413,7 +430,13 @@ class Utils(object):
                 self.createIfNotExist(self.get_parentdir(dest), dir=True)
                 shutil.move(src, dest)
 
-    def file_split(self, file_path: str, encoding='utf-8', max_size: int = 100 * (1024 << 10), dest_dir: str = None):
+    def file_split(
+        self,
+        file_path: str,
+        encoding="utf-8",
+        max_size: int = 100 * (1024 << 10),
+        dest_dir: str = None,
+    ):
         """
         文件分隔板
         :param file_path: 文件全路径
@@ -425,12 +448,12 @@ class Utils(object):
         if os.path.exists(file_path) and os.path.getsize(file_path) > max_size:
             dest_dir = os.path.dirname(file_path) if dest_dir is None else dest_dir
             out_files = []
-            with open(file_path, mode='r+', encoding=encoding) as fr:
+            with open(file_path, mode="r+", encoding=encoding) as fr:
                 fw = None
                 index = 1
                 while True:
                     line = fr.readline()
-                    if line is None or line == '':
+                    if line is None or line == "":
                         break
                     if fw is None:
                         filename = self.get_filename(file_path)
@@ -439,7 +462,7 @@ class Utils(object):
                         index = index + 1
                         out_files.append(line_file)
                         self.createIfNotExist(file_path=line_file, dir=False)
-                        fw = open(line_file, mode='w+', encoding=encoding, newline='\n')
+                        fw = open(line_file, mode="w+", encoding=encoding, newline="\n")
                     fw.write(line)
                     fw.flush()
                     if os.path.getsize(fw.name) >= max_size:
@@ -454,13 +477,13 @@ class Utils(object):
         """
         字符串转成base64
         """
-        return base64.b64encode(string.encode('utf-8')).decode("utf-8")
+        return base64.b64encode(string.encode("utf-8")).decode("utf-8")
 
     def base64_to_str(self, base64str: str) -> str:
         """
         base64转成字符串
         """
-        return base64.b64decode(base64str.encode('utf-8')).decode("utf-8")
+        return base64.b64decode(base64str.encode("utf-8")).decode("utf-8")
 
     def file_to_base64(self, file: str):
         """
@@ -468,9 +491,9 @@ class Utils(object):
         :param file: 文件路径
         :return: 返回base64字符串
         """
-        with open(file, 'rb') as fr:
+        with open(file, "rb") as fr:
             base64_str = base64.b64encode(fr.read())  # base64类型
-            return base64_str.decode('utf-8')
+            return base64_str.decode("utf-8")
 
     def load_config(self, filename: str, encoding="UTF-8"):
         """
@@ -496,13 +519,15 @@ class Utils(object):
             lines.append("\n")  # 添加空行分隔不同 Section
         return lines
 
-    def get_option(self,
-                   cfg: configparser.ConfigParser,
-                   section: str,
-                   option: str,
-                   default_value: any = None,
-                   global_option: any = None,
-                   allow_empty: bool = True) -> any:
+    def get_option(
+        self,
+        cfg: configparser.ConfigParser,
+        section: str,
+        option: str,
+        default_value: any = None,
+        global_option: any = None,
+        allow_empty: bool = True,
+    ) -> any:
         """
         获取配置
         :param cfg: 配置对象
@@ -516,10 +541,10 @@ class Utils(object):
         if cfg.has_option(section, option):
             value = cfg.get(section, option)
             if global_option and not value:
-                value = cfg.get('global', global_option)
+                value = cfg.get("global", global_option)
             return default_value if not allow_empty and value == "" else value
         if global_option:
-            value = cfg.get('global', global_option)
+            value = cfg.get("global", global_option)
             return default_value if not allow_empty and value == "" else value
         return default_value
 
@@ -532,7 +557,9 @@ class Utils(object):
         """
         return f"Basic {self.str_to_base64(f'{username}:{password}')}"
 
-    def gzip_file(self, src: str = None, dest_name: str = None, dest_dir: str = None, gzip_level=9):
+    def gzip_file(
+        self, src: str = None, dest_name: str = None, dest_dir: str = None, gzip_level=9
+    ):
         """
         对文件压缩
         :param src: 文件地址
@@ -544,7 +571,7 @@ class Utils(object):
         # 使用 gzip 压缩文件
         with open(src, "rb") as f_in:
             filename = self.get_filename(src) if dest_name is None else dest_name
-            new_filename = f'{filename}.gz'
+            new_filename = f"{filename}.gz"
             output_file = f"{dest_dir}/{new_filename}"
             with gzip.open(output_file, "wb", compresslevel=gzip_level) as f_out:
                 shutil.copyfileobj(f_in, f_out)
@@ -580,12 +607,14 @@ class Utils(object):
         gzip_io = io.BytesIO()
         try:
             if file_path is not None:
-                with open(file_path, 'rb+') as f_in:
+                with open(file_path, "rb+") as f_in:
                     shutil.copyfileobj(f_in, gzip_io)
                 return gzip_io
             else:
-                with gzip.GzipFile(fileobj=gzip_io, mode='wb', compresslevel=gzip_level) as gw:
-                    gw.write(data.encode('utf-8'))
+                with gzip.GzipFile(
+                    fileobj=gzip_io, mode="wb", compresslevel=gzip_level
+                ) as gw:
+                    gw.write(data.encode("utf-8"))
                 return gzip_io
         finally:
             gzip_io.seek(0)
@@ -599,14 +628,16 @@ utils = Utils()
 
 def deprecated(func):
     """这是一个标记函数为过时的装饰器"""
+
     @wraps(func)
     def wrapper(*args, **kwargs):
         warnings.warn(
             f"函数 {func.__name__} 已过时，将在未来版本中移除",
             category=DeprecationWarning,
-            stacklevel=2
+            stacklevel=2,
         )
         return func(*args, **kwargs)
+
     return wrapper
 
 
@@ -630,17 +661,14 @@ class ShutdownHook(object):
         """注册"""
         self.hooks.append(hook)
 
+
 class Udp(object):
     """
     UDP服务端
     已过时，建议使用 network.Udp
     """
 
-    def __init__(self,
-                 local_addr="",
-                 port=0,
-                 on_message=None,
-                 rcv_buf_size=1024 << 4):
+    def __init__(self, local_addr="", port=0, on_message=None, rcv_buf_size=1024 << 4):
         """
         UDP
         :param local_addr: 本地地址
@@ -659,9 +687,9 @@ class Udp(object):
         self.__socket__ = socket(AF_INET, SOCK_DGRAM)
         self.__socket__.bind(self.local_addr)
         self.address = self.__socket__.getsockname()
-        self.__thread__ = utils.start_thread(name='udp-' + str(self.port()),
-                                             daemon=True,
-                                             target=self._receiver)
+        self.__thread__ = utils.start_thread(
+            name="udp-" + str(self.port()), daemon=True, target=self._receiver
+        )
 
     def port(self) -> int:
         """本地监听中的端口"""
@@ -711,42 +739,41 @@ class DatePreprocessor:
         # 识别中英文的AM/PM标记
         am_pm = None
         am_pm_indicators = {
-            'AM': 'AM',
-            'PM': 'PM',
-            'am': 'AM',
-            'pm': 'PM',
-            '上午': 'AM',
-            '下午': 'PM',
+            "AM": "AM",
+            "PM": "PM",
+            "am": "AM",
+            "pm": "PM",
+            "上午": "AM",
+            "下午": "PM",
         }
 
         # 检查并移除AM/PM标记
         for indicator, value in am_pm_indicators.items():
             if indicator in date_str:
                 am_pm = value
-                date_str = date_str.replace(indicator, '').strip()
+                date_str = date_str.replace(indicator, "").strip()
                 break
 
         # 分割日期和时间部分
-        if ' ' in date_str:
-            date_part, time_part = date_str.split(' ', 1)
+        if " " in date_str:
+            date_part, time_part = date_str.split(" ", 1)
         else:
-            date_part, time_part = date_str, ''
+            date_part, time_part = date_str, ""
         # 解析日期部分
         year, month, day = self.__parse_date_part__(date_part)
         # 解析时间部分
         hour, minute, second = self.__parse_time_part__(time_part, am_pm)
-        return  f"{year:04d}-{month:02d}-{day:02d} {hour:02d}:{minute:02d}:{second:02d}"
-
+        return f"{year:04d}-{month:02d}-{day:02d} {hour:02d}:{minute:02d}:{second:02d}"
 
     def __parse_date_part__(self, date_str):
         """解析日期部分"""
         # 识别分隔符
-        if '-' in date_str:
-            parts = date_str.split('-')
-        elif '/' in date_str:
-            parts = date_str.split('/')
-        elif '.' in date_str:
-            parts = date_str.split('.')
+        if "-" in date_str:
+            parts = date_str.split("-")
+        elif "/" in date_str:
+            parts = date_str.split("/")
+        elif "." in date_str:
+            parts = date_str.split(".")
         else:
             raise ValueError(f"无法识别的日期格式: {date_str}")
 
@@ -774,14 +801,13 @@ class DatePreprocessor:
 
         return year, month, day
 
-
     def __parse_time_part__(self, time_str, am_pm):
         """解析时间部分"""
         if not time_str:
             return 0, 0, 0
 
         # 分割时间
-        time_parts = time_str.split(':')
+        time_parts = time_str.split(":")
         if len(time_parts) < 2:
             return 0, 0, 0
 
@@ -791,9 +817,9 @@ class DatePreprocessor:
 
         # 处理AM/PM
         if am_pm:
-            if am_pm == 'PM' and hour < 12:
+            if am_pm == "PM" and hour < 12:
                 hour += 12
-            elif am_pm == 'AM' and hour == 12:
+            elif am_pm == "AM" and hour == 12:
                 hour = 0
 
         return hour, minute, second
@@ -820,15 +846,15 @@ class DateUtils:
     """
     日期：yyyy-MM-dd HH:mm:ss.SSS
     """
-    YmdHM_UTC = '%Y-%m-%dT%H:%MZ'
+    YmdHM_UTC = "%Y-%m-%dT%H:%MZ"
     """
     UTC日期：yyyy-MM-ddTHH:mmZ
     """
-    YmdHMS_UTC = '%Y-%m-%dT%H:%M:%SZ'
+    YmdHMS_UTC = "%Y-%m-%dT%H:%M:%SZ"
     """
     UTC日期：yyyy-MM-ddTHH:mm:ssZ
     """
-    YmdHMS_S_UTC = '%Y-%m-%dT%H:%M:%S.%fZ'
+    YmdHMS_S_UTC = "%Y-%m-%dT%H:%M:%S.%fZ"
     """
     UTC日期：yyyy-MM-ddTHH:mm:ss.SZ
     """
@@ -840,17 +866,22 @@ class DateUtils:
         pass
 
     def now(self) -> float:
-        """ 获取当前时间的时间戳 """
+        """获取当前时间的时间戳"""
         return datetime.datetime.now().timestamp()
 
     def diff(self, time: float | int) -> float:
-        """ 获取当前时间的时间戳 """
+        """获取当前时间的时间戳"""
         return self.now() - time
 
     def fmts(self, date: datetime.datetime | float | int) -> str:
         return self.fmt(date, self.YmdHMSF, None)
 
-    def fmt(self, date: datetime.datetime | float | int, pattern=YmdHMS, tz: str | datetime.tzinfo = None) -> str:
+    def fmt(
+        self,
+        date: datetime.datetime | float | int,
+        pattern=YmdHMS,
+        tz: str | datetime.tzinfo = None,
+    ) -> str:
         """
         格式化时间，默认为：yyyy-MM-dd HH:mm:ss
         :param date: 时间
@@ -968,20 +999,21 @@ class DateUtils:
         :return: 返回解析的时间
         """
         is_pm = "下午" in time_str or "PM" in time_str
-        time_str = (time_str
-                    .replace("上午", "")
-                    .replace('AM', '')
-                    .replace("下午", "")
-                    .replace('PM', ''))
+        time_str = (
+            time_str.replace("上午", "")
+            .replace("AM", "")
+            .replace("下午", "")
+            .replace("PM", "")
+        )
         if len(time_str) == 0:
             return None
         if pattern is None:
-            arr1 = time_str.split(' ')[0].split('/')
-            pattern = '%y' if len(arr1[0]) == 2 else '%Y'
-            pattern = pattern + ('/%M' if len(arr1[1]) == 2 else '/%m')
-            pattern = pattern + '/%d'
-            if len(time_str.split(' ')) >= 2:
-                pattern = pattern + ' %H:%M:%S'
+            arr1 = time_str.split(" ")[0].split("/")
+            pattern = "%y" if len(arr1[0]) == 2 else "%Y"
+            pattern = pattern + ("/%M" if len(arr1[1]) == 2 else "/%m")
+            pattern = pattern + "/%d"
+            if len(time_str.split(" ")) >= 2:
+                pattern = pattern + " %H:%M:%S"
         # 解析时间, '%Y/%m/%d %H:%M:%S'  '%y/%m/%d %H:%M:%S'
         dt = datetime.datetime.strptime(time_str, pattern)
         if is_pm:
@@ -996,9 +1028,20 @@ class DateUtils:
         :param day: 天
         :returns 返回时间戳
         """
-        return self.get_specific_time(year=year, month=month, day=day, hour=0, minute=0, second=0, microsecond=0)
+        return self.get_specific_time(
+            year=year, month=month, day=day, hour=0, minute=0, second=0, microsecond=0
+        )
 
-    def get_specific_time(self, year=None, month=None, day=None, hour=None, minute=None, second=None, microsecond=None):
+    def get_specific_time(
+        self,
+        year=None,
+        month=None,
+        day=None,
+        hour=None,
+        minute=None,
+        second=None,
+        microsecond=None,
+    ):
         """
         获取具体时间
         :param year: 年
@@ -1011,14 +1054,15 @@ class DateUtils:
         :returns 返回时间戳
         """
         t1 = datetime.datetime.now()
-        t2 = t1.replace(year=year if year is not None else t1.year,
-                        month=month if month is not None else t1.month,
-                        day=day if day is not None else t1.day,
-                        hour=hour if hour is not None else t1.hour,
-                        minute=minute if minute is not None else t1.minute,
-                        second=second if second is not None else t1.second,
-                        microsecond=microsecond if microsecond is not None else t1.microsecond,
-                        )
+        t2 = t1.replace(
+            year=year if year is not None else t1.year,
+            month=month if month is not None else t1.month,
+            day=day if day is not None else t1.day,
+            hour=hour if hour is not None else t1.hour,
+            minute=minute if minute is not None else t1.minute,
+            second=second if second is not None else t1.second,
+            microsecond=microsecond if microsecond is not None else t1.microsecond,
+        )
         return t2.timestamp()
 
     def get_yesterday(self, hour=None, minute=None, second=None, microsecond=None):
@@ -1030,7 +1074,9 @@ class DateUtils:
         :param microsecond: 毫秒
         :returns 返回时间戳
         """
-        return self.get_after(days=-1, hour=hour, minute=minute, second=second, microsecond=microsecond)
+        return self.get_after(
+            days=-1, hour=hour, minute=minute, second=second, microsecond=microsecond
+        )
 
     def get_tomorrow(self, hour=None, minute=None, second=None, microsecond=None):
         """
@@ -1041,9 +1087,13 @@ class DateUtils:
         :param microsecond: 毫秒
         :returns 返回时间戳
         """
-        return self.get_after(days=1, hour=hour, minute=minute, second=second, microsecond=microsecond)
+        return self.get_after(
+            days=1, hour=hour, minute=minute, second=second, microsecond=microsecond
+        )
 
-    def get_after(self, days=None, hour=None, minute=None, second=None, microsecond=None):
+    def get_after(
+        self, days=None, hour=None, minute=None, second=None, microsecond=None
+    ):
         """
         获取某个天数后的时间
         :param days: 天，如3天前就是days=-3，3天后就是days=3
@@ -1054,11 +1104,12 @@ class DateUtils:
         :returns 返回时间戳
         """
         t1 = datetime.datetime.now() + datetime.timedelta(days=days)
-        t2 = t1.replace(hour=hour if hour is not None else t1.hour,
-                        minute=minute if minute is not None else t1.minute,
-                        second=second if second is not None else t1.second,
-                        microsecond=microsecond if microsecond is not None else t1.microsecond,
-                        )
+        t2 = t1.replace(
+            hour=hour if hour is not None else t1.hour,
+            minute=minute if minute is not None else t1.minute,
+            second=second if second is not None else t1.second,
+            microsecond=microsecond if microsecond is not None else t1.microsecond,
+        )
         return t2.timestamp()
 
 
@@ -1070,25 +1121,29 @@ dateutils = DateUtils()
 
 # 自定义 JSON 编码器处理 datetime 类型的对象
 class JsonEncoder(json.JSONEncoder):
-    def __init__(self, *,
-                 skipkeys=False,
-                 ensure_ascii=True,
-                 check_circular=True,
-                 allow_nan=True,
-                 sort_keys=False,
-                 indent=None,
-                 separators=None,
-                 default=None,
-                 pattern='%Y-%m-%d %H:%M:%S'):
-        super().__init__(skipkeys=skipkeys,
-                         ensure_ascii=ensure_ascii,
-                         check_circular=check_circular,
-                         allow_nan=allow_nan,
-                         sort_keys=sort_keys,
-                         indent=indent,
-                         separators=separators,
-                         default=default,
-                         )
+    def __init__(
+        self,
+        *,
+        skipkeys=False,
+        ensure_ascii=True,
+        check_circular=True,
+        allow_nan=True,
+        sort_keys=False,
+        indent=None,
+        separators=None,
+        default=None,
+        pattern="%Y-%m-%d %H:%M:%S",
+    ):
+        super().__init__(
+            skipkeys=skipkeys,
+            ensure_ascii=ensure_ascii,
+            check_circular=check_circular,
+            allow_nan=allow_nan,
+            sort_keys=sort_keys,
+            indent=indent,
+            separators=separators,
+            default=default,
+        )
         self.pattern = pattern
 
     def default(self, obj):
@@ -1097,7 +1152,7 @@ class JsonEncoder(json.JSONEncoder):
         elif isinstance(obj, datetime.datetime):
             return obj.strftime(self.pattern)
         elif isinstance(obj, datetime.date):
-            return obj.strftime('%Y-%m-%d')
+            return obj.strftime("%Y-%m-%d")
         elif isinstance(obj, decimal.Decimal):
             return float(obj)
         try:
@@ -1107,33 +1162,66 @@ class JsonEncoder(json.JSONEncoder):
             raise e
 
     @staticmethod
-    def dumps(obj, *, skipkeys=False, ensure_ascii=False, check_circular=True,
-              allow_nan=True, cls=None, indent=4, separators=(', ', ': '),
-              default=None, sort_keys=False, **kw):
+    def dumps(
+        obj,
+        *,
+        skipkeys=False,
+        ensure_ascii=False,
+        check_circular=True,
+        allow_nan=True,
+        cls=None,
+        indent=4,
+        separators=(", ", ": "),
+        default=None,
+        sort_keys=False,
+        **kw,
+    ):
         cls = JsonEncoder if cls is None else cls
-        return json.dumps(obj,
-                          skipkeys=skipkeys,
-                          ensure_ascii=ensure_ascii,
-                          check_circular=check_circular,
-                          allow_nan=allow_nan,
-                          cls=cls,
-                          indent=indent,
-                          separators=separators,
-                          default=default,
-                          sort_keys=sort_keys,
-                          **kw
-                          )
+        return json.dumps(
+            obj,
+            skipkeys=skipkeys,
+            ensure_ascii=ensure_ascii,
+            check_circular=check_circular,
+            allow_nan=allow_nan,
+            cls=cls,
+            indent=indent,
+            separators=separators,
+            default=default,
+            sort_keys=sort_keys,
+            **kw,
+        )
 
     @staticmethod
-    def dumps2(obj, *, skipkeys=False, ensure_ascii=False, check_circular=True,
-               allow_nan=True, cls=None, indent=None, separators=(',', ':'),
-               default=None, sort_keys=False, **kw):
-        return JsonEncoder.dumps(obj, skipkeys=skipkeys, ensure_ascii=ensure_ascii, check_circular=check_circular,
-                                 allow_nan=allow_nan, cls=cls, indent=indent,
-                                 separators=separators, default=default, sort_keys=sort_keys, **kw)
+    def dumps2(
+        obj,
+        *,
+        skipkeys=False,
+        ensure_ascii=False,
+        check_circular=True,
+        allow_nan=True,
+        cls=None,
+        indent=None,
+        separators=(",", ":"),
+        default=None,
+        sort_keys=False,
+        **kw,
+    ):
+        return JsonEncoder.dumps(
+            obj,
+            skipkeys=skipkeys,
+            ensure_ascii=ensure_ascii,
+            check_circular=check_circular,
+            allow_nan=allow_nan,
+            cls=cls,
+            indent=indent,
+            separators=separators,
+            default=default,
+            sort_keys=sort_keys,
+            **kw,
+        )
 
     @staticmethod
-    def load(file: str, mode='r', encoding='UTF-8', remove_comments: bool = False):
+    def load(file: str, mode="r", encoding="UTF-8", remove_comments: bool = False):
         content = open(file=file, mode=mode, encoding=encoding).read()
         return JsonEncoder.loads(content, remove_comments)
 
@@ -1148,10 +1236,11 @@ class JsonEncoder(json.JSONEncoder):
         移除 json 的注释
         """
         import re
+
         # 移除 // 注释
-        json_str1 = re.sub(r'//.*', '', json_str)
+        json_str1 = re.sub(r"//.*", "", json_str)
         # 移除 /* */ 注释
-        json_str2 = re.sub(r'/\*.*?\*/', '', json_str1, flags=re.DOTALL)
+        json_str2 = re.sub(r"/\*.*?\*/", "", json_str1, flags=re.DOTALL)
         return json.loads(json_str2)
 
     @staticmethod
@@ -1183,20 +1272,20 @@ class JsonEncoder(json.JSONEncoder):
                 in_string = False
                 result.append(char)
             # 处理转义字符标记
-            elif char == '\\' and in_string:
+            elif char == "\\" and in_string:
                 escape = True
                 result.append(char)
             # 处理注释（不在字符串中时）
-            elif not in_string and i + 1 < n and json_str[i:i + 2] == '//':
+            elif not in_string and i + 1 < n and json_str[i : i + 2] == "//":
                 # 找到行尾
-                while i < n and json_str[i] != '\n':
+                while i < n and json_str[i] != "\n":
                     i += 1
                 # 保留换行符
-                if i < n and json_str[i] == '\n':
-                    result.append('\n')
-            elif not in_string and i + 1 < n and json_str[i:i + 2] == '/*':
+                if i < n and json_str[i] == "\n":
+                    result.append("\n")
+            elif not in_string and i + 1 < n and json_str[i : i + 2] == "/*":
                 # 找到注释结束
-                while i + 1 < n and json_str[i:i + 2] != '*/':
+                while i + 1 < n and json_str[i : i + 2] != "*/":
                     i += 1
                 i += 2  # 跳过 '*/'
                 continue
@@ -1205,4 +1294,4 @@ class JsonEncoder(json.JSONEncoder):
 
             i += 1
 
-        return ''.join(result)
+        return "".join(result)
