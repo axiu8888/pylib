@@ -1,10 +1,9 @@
-from __future__ import annotations
-
-from .. import looper
-
 """
 采集器解析
 """
+
+from __future__ import annotations
+
 import binascii
 import datetime
 import json
@@ -13,10 +12,10 @@ import math
 import os
 from enum import Enum
 
+from .. import looper
 from ..binary import binary
 from ..core import Udp, singleton, dateutils
 from ..logger import get_logger
-
 
 log = get_logger()
 
@@ -25,6 +24,7 @@ class PacketType(Enum):
     """
     数据包类型
     """
+
     register = 0x01 & 0xFF  # 注册
     realtime = 0x03 & 0xFF  # 实时数据
     realtime2 = 0xF3 & 0xFF  # 肺康复的数据包，包含流速仪数据
@@ -49,18 +49,29 @@ class PacketType(Enum):
 
     @property
     def is_realtime(self):
-        """ 检查是否为实时数据类型 """
-        return True if (self == PacketType.realtime
-                        or self == PacketType.realtime2
-                        or self == PacketType.realtime3
-                        or self == PacketType.simulate) else False
+        """检查是否为实时数据类型"""
+        return (
+            True
+            if (
+                self == PacketType.realtime
+                or self == PacketType.realtime2
+                or self == PacketType.realtime3
+                or self == PacketType.simulate
+            )
+            else False
+        )
 
     @property
     def is_data(self):
-        """ 检查是否为数据类型 """
+        """检查是否为数据类型"""
         if self.is_realtime:
             return True
-        return True if self == PacketType.feedback_packet_retry or self == PacketType.feedback_fast_upload else False
+        return (
+            True
+            if self == PacketType.feedback_packet_retry
+            or self == PacketType.feedback_fast_upload
+            else False
+        )
 
 
 class Packet:
@@ -399,7 +410,7 @@ class ZCenterPacket(object):
 
     chbr: list[int]
     """过滤后的胸呼吸"""
-    abbr:list[int]
+    abbr: list[int]
     """过滤后的腹呼吸"""
     x: list[int]
     """x轴波形"""
@@ -449,7 +460,7 @@ class BatteryLevel(Enum):
     FLOWMETER = 5
     """流速仪电池"""
 
-    UNKNOWN = 0xff
+    UNKNOWN = 0xFF
     """流速仪电池"""
 
     pass
@@ -479,18 +490,23 @@ class CollectorParser:
 
     def set_check_sum(self, data: list[int] | bytearray | bytes, start=0):
         """计算校验和"""
-        data[len(data) - 1] = self.check_sum(data=data, start=start, length=len(data) - 1)
+        data[len(data) - 1] = self.check_sum(
+            data=data, start=start, length=len(data) - 1
+        )
         return data
-
 
     def verify(self, data: list[int] | bytearray | bytes, start=0, checksum=False):
         """验证UDP数据"""
         sum_result = True
         if checksum:
-            sum_result = self.check_sum(data, start) == data[min(start + 545 - 1, len(data) - 1)]
-        return self.is_head(data, start) \
-            and self.is_collector_length(data, start + 2) \
+            sum_result = (
+                self.check_sum(data, start) == data[min(start + 545 - 1, len(data) - 1)]
+            )
+        return (
+            self.is_head(data, start)
+            and self.is_collector_length(data, start + 2)
             and sum_result
+        )
 
     def get_device_id(self, data: list[int] | bytearray | bytes, start=4, size=4):
         """解析设备ID"""
@@ -510,21 +526,22 @@ class CollectorParser:
         :return: 返回解析的对象
         """
         try:
-            head_str = data.decode('UTF-8') if isinstance(data, bytes) else data
+            head_str = data.decode("UTF-8") if isinstance(data, bytes) else data
         except:
             head_str = data.decode("ISO-8859-1")
         if "SensEcho" in head_str:
-            array = head_str.rstrip().split('_')
-            return dict(manufacturer=array[0],  # 厂商名
-                        deviceName=array[1],  # 设备名称
-                        firmwareVersion=array[3].split(':')[1],  # 固件版本
-                        hardwareVersion=array[4].split(':')[1],  # 硬件版本
-                        deviceId=array[5].split(':')[1],  # 设备ID
-                        resp=array[6].split(':')[1],  # 呼吸位数和采样率
-                        ecg=array[7].split(':')[1],  # 心电位数和采样率
-                        axes=array[8].split(':')[1],  # 三轴位数和采样率
-                        spo2=array[9].split(':')[1],  # 血氧位数和采样率
-                        )
+            array = head_str.rstrip().split("_")
+            return dict(
+                manufacturer=array[0],  # 厂商名
+                deviceName=array[1],  # 设备名称
+                firmwareVersion=array[3].split(":")[1],  # 固件版本
+                hardwareVersion=array[4].split(":")[1],  # 硬件版本
+                deviceId=array[5].split(":")[1],  # 设备ID
+                resp=array[6].split(":")[1],  # 呼吸位数和采样率
+                ecg=array[7].split(":")[1],  # 心电位数和采样率
+                axes=array[8].split(":")[1],  # 三轴位数和采样率
+                spo2=array[9].split(":")[1],  # 血氧位数和采样率
+            )
         return None
 
     def get_sn(self, data: list[int] | bytearray, start: int = None):
@@ -549,24 +566,26 @@ class CollectorParser:
         """
         value = b
         if move == 0:
-            value = (b & 0b00000001)
+            value = b & 0b00000001
         elif move == 1:
-            value = (b & 0b00000010)
+            value = b & 0b00000010
         elif move == 2:
-            value = (b & 0b00000100)
+            value = b & 0b00000100
         elif move == 3:
-            value = (b & 0b00001000)
+            value = b & 0b00001000
         elif move == 4:
-            value = (b & 0b00010000)
+            value = b & 0b00010000
         elif move == 5:
-            value = (b & 0b00100000)
+            value = b & 0b00100000
         elif move == 6:
-            value = (b & 0b01000000)
+            value = b & 0b01000000
         elif move == 7:
-            value = (b & 0b10000000)
+            value = b & 0b10000000
         return value >> move
 
-    def parse_packet(self, data: list[int] | bytearray, start=0, device_id: str = None) -> Packet:
+    def parse_packet(
+        self, data: list[int] | bytearray, start=0, device_id: str = None
+    ) -> Packet:
         if not isinstance(start, int):
             raise ValueError("start must be int")
         if not isinstance(device_id, str):
@@ -581,12 +600,20 @@ class CollectorParser:
         :param device_id: 设备ID
         :return: 返回解析后的包对象
         """
-        start = start + 9 if self.verify(data=data, start=start, checksum=False) else start
+        start = (
+            start + 9 if self.verify(data=data, start=start, checksum=False) else start
+        )
 
         pkt: Packet = Packet()
         pkt.deviceId = device_id
-        pkt.deviceCode = binary.hex_to_number(device_id) if device_id is not None and isinstance(device_id, str) else 0
-        pkt.packetType = self.get_packet_type(data, 8) if start == 9 else PacketType.realtime
+        pkt.deviceCode = (
+            binary.hex_to_number(device_id)
+            if device_id is not None and isinstance(device_id, str)
+            else 0
+        )
+        pkt.packetType = (
+            self.get_packet_type(data, 8) if start == 9 else PacketType.realtime
+        )
         # 包序号: (0 ~ 3)
         pkt.packageSn = self.get_sn(data, start)
         # 获取设备时间: (4 ~ 9)
@@ -608,7 +635,9 @@ class CollectorParser:
         # Z轴 (426, 457) => [25 + 7 = 32]
         pkt.zList = self.parse_wave(1, 25, 7, data, start + 426)
         # 血氧波形: (458, 507) => 50
-        pkt.spo2List = self.parse_spo2_array(data=data, start=start + 458, end=start + 508)
+        pkt.spo2List = self.parse_spo2_array(
+            data=data, start=start + 458, end=start + 508
+        )
 
         # 包含流速仪数据: (544, 668)
         pkt.flowmeter = (data[start + 8] & 0xFF) == 0xF3 and len(data) > (544 + 50)
@@ -625,8 +654,12 @@ class CollectorParser:
             j = start + 544
             for i in range(25):
                 pkt.breathList[i] = data[i + j] & 0xFF
-                pkt.flowVelocityList[i] = binary.bytes_to_number([data[i + j + 1], data[i + j + 2]])
-                pkt.volumeList[i] = binary.bytes_to_number([data[i + j + 3], data[i + j + 4]])
+                pkt.flowVelocityList[i] = binary.bytes_to_number(
+                    [data[i + j + 1], data[i + j + 2]]
+                )
+                pkt.volumeList[i] = binary.bytes_to_number(
+                    [data[i + j + 3], data[i + j + 4]]
+                )
                 j += 5
 
         # 体温时间: (508, 511)
@@ -645,9 +678,11 @@ class CollectorParser:
         # 胸呼吸系数(514)
         pkt.respRatio = data[513 + start]
         # 腹呼吸系数(515)
-        pkt.abdominalRatio = (data[515 + start] & 0xff)
+        pkt.abdominalRatio = data[515 + start] & 0xFF
         # 体温(516)
-        pkt.temperature = ((self.__right_move(param_high, 2) << 8) | (data[516 + start] & 0xFF))
+        pkt.temperature = (self.__right_move(param_high, 2) << 8) | (
+            data[516 + start] & 0xFF
+        )
         # 血氧饱和度(517)
         pkt.spo2 = data[517 + start]
 
@@ -714,10 +749,16 @@ class CollectorParser:
         if battery is None:
             battery = dict()
             _batteryLevelCache[device_id] = battery
-        if battery_type != BatteryLevel.COLLECTOR_INNER and battery_type != BatteryLevel.COLLECTOR_OUTER:
+        if (
+            battery_type != BatteryLevel.COLLECTOR_INNER
+            and battery_type != BatteryLevel.COLLECTOR_OUTER
+        ):
             battery[battery_type.name] = data[522 + start] & 0xFF
         else:
-            power = math.floor(((((data[522 + start] & 0xFF) - 15) * 5 + 3200 - 3300) / (4050 - 3300)) * 100)
+            power = math.floor(
+                ((((data[522 + start] & 0xFF) - 15) * 5 + 3200 - 3300) / (4050 - 3300))
+                * 100
+            )
             battery[battery_type.name] = max(min(power, 100), 0)
         # 0：内部电池
         pkt.deviceBattery = battery.get(BatteryLevel.COLLECTOR_INNER.name, None)
@@ -735,20 +776,26 @@ class CollectorParser:
         # WiFi信号强度(523)
         pkt.wifiSignal = -(data[523 + start] & 0xFF)
         # 脉率 (524)
-        pkt.pulseRate = ((self.__right_move(param_high, 1) << 8) | (data[524 + start] & 0xFF))
+        pkt.pulseRate = (self.__right_move(param_high, 1) << 8) | (
+            data[524 + start] & 0xFF
+        )
 
-        pkt.temperature = 0 if pkt.temperatureSwitch != 1 or pkt.temperatureConnState != 1 else pkt.pulseRate
+        pkt.temperature = (
+            0
+            if pkt.temperatureSwitch != 1 or pkt.temperatureConnState != 1
+            else pkt.pulseRate
+        )
 
         # AP MAC (525, 529)
-        ap_mac = data[525 + start:525 + start + 5]
-        if device_id is not None and device_id.startswith('11'):
+        ap_mac = data[525 + start : 525 + start + 5]
+        if device_id is not None and device_id.startswith("11"):
             # 体温数据
             temperature_sn = ap_mac[2] & 0xFF
             old_temperature_sn = _temperatureSnCache.get(device_id)
             pkt.carepatchSn = temperature_sn
             if old_temperature_sn is not None:
                 if temperature_sn != old_temperature_sn:
-                    temperature = (((ap_mac[0] & 0xFF) << 8) | (ap_mac[1] & 0xFF))
+                    temperature = ((ap_mac[0] & 0xFF) << 8) | (ap_mac[1] & 0xFF)
                     pkt.carepatchTemperature = temperature
                     _temperatureSnCache[device_id] = temperature_sn
                 else:
@@ -784,15 +831,24 @@ class CollectorParser:
         """
         return [data[i] & 0b01111111 for i in range(start, end)]
 
-    def parse_array(self, data: list[int] | bytearray, start: int, end: int, byte_size: int) -> list:
+    def parse_array(
+        self, data: list[int] | bytearray, start: int, end: int, byte_size: int
+    ) -> list:
         """解析数组"""
         arr_len = int((end - start) / byte_size)
         if byte_size == 1:
             return [data[start + i] & 0xFF for i in range(arr_len)]
         else:
-            return [binary.bytes_to_number(data[start + i * byte_size: start + (i + 1) * byte_size]) for i in range(arr_len)]
+            return [
+                binary.bytes_to_number(
+                    data[start + i * byte_size : start + (i + 1) * byte_size]
+                )
+                for i in range(arr_len)
+            ]
 
-    def parse_wave(self, group: int, wave_len: int, high_len: int, data: list, start: int) -> list:
+    def parse_wave(
+        self, group: int, wave_len: int, high_len: int, data: list, start: int
+    ) -> list:
         """解析波形数组"""
         return [
             self.calculate(wave_len, high_len, data, start, n, j)
@@ -845,13 +901,21 @@ class CollectorParser:
 
         size = wave_len + high_len
         try:
-            high = ((((data[group * size + int(index / 4) + start] & 0xFF) & _WAVE_BIT[index % 4]) >> _MOVE[index % 4]) << 8)
-            low = (data[group * size + high_len + index + start] & 0xFF)
+            high = (
+                (
+                    (data[group * size + int(index / 4) + start] & 0xFF)
+                    & _WAVE_BIT[index % 4]
+                )
+                >> _MOVE[index % 4]
+            ) << 8
+            low = data[group * size + high_len + index + start] & 0xFF
             return high | low
         except Exception as e:
             print(e)
 
-    def convert_to_udp(self, device_id: str, src: list[int], start=0, packet_sn=0, timestamp=0) -> bytearray:
+    def convert_to_udp(
+        self, device_id: str, src: list[int], start=0, packet_sn=0, timestamp=0
+    ) -> bytearray:
         """
         转换成UDP数据包
         :param device_id: 设备ID，字节数组或字符串
@@ -883,18 +947,32 @@ class CollectorParser:
 
         if packet_sn > 0:
             # 包序号
-            binary.arraycopy(binary.number_to_bytes(num=packet_sn, byte_size=4), 0, dest, 9, 4)
+            binary.arraycopy(
+                binary.number_to_bytes(num=packet_sn, byte_size=4), 0, dest, 9, 4
+            )
 
         if timestamp > 0:
             # 修改时间
-            binary.arraycopy(binary.number_to_bytes(num=int(timestamp / 1000), byte_size=4), 0, dest, 13, 4)
+            binary.arraycopy(
+                binary.number_to_bytes(num=int(timestamp / 1000), byte_size=4),
+                0,
+                dest,
+                13,
+                4,
+            )
 
         # 校验和
         dest[len(dest) - 1] = self.check_sum(dest)
 
         return dest
 
-    def joint(self, pkg0: list[int] = None, pkg1: list[int] = None, pkg2: list[int] = None, pkg3: list[int] = None) -> list[int]:
+    def joint(
+        self,
+        pkg0: list[int] = None,
+        pkg1: list[int] = None,
+        pkg2: list[int] = None,
+        pkg3: list[int] = None,
+    ) -> list[int]:
         """
         拼包
         :param pkg0: 小包1
@@ -913,7 +991,7 @@ class CollectorParser:
         length = binary.number_to_bytes(num=len(data) - 2, byte_size=2)
         binary.arraycopy(length, 0, data, 2, len(length))
         # 设置类型
-        data[8] = 0xf3 if type == 0x03 and pkg3 else 0x03
+        data[8] = 0xF3 if type == 0x03 and pkg3 else 0x03
         # 时间(4), (14, 19)    p(13, 18) segment1.length =>: 197
         binary.arraycopy(pkg0, 14, data, 13, 6)  # 14 + 6 = 20
         # 数据, segment1(19, 69)(呼吸波型)   p(19, 118) segment1.length =>: 197
@@ -949,55 +1027,70 @@ class CollectorParser:
 
             zp = ZCenterPacket()
             zp.head = binary.bytes_to_hex(data[0:2])  # 包头
-            zp.packageType = data[2] & 0xff  # 类型
+            zp.packageType = data[2] & 0xFF  # 类型
             zp.length = binary.bytes_to_number(data=data[3:5])  # 长度
-            zp.orderNum = data[5] & 0xff  # 床号
-            zp.deviceId = binary.bytes_to_hex(data=data[6:6 + 4])  # 设备ID
-            zp.packageSn = binary.bytes_to_number(data=data[10:10 + 4])  # 包序号
-            zp.respList = binary.bytes_to_number_array(data=data[14:14 + 50], bit=16)
-            zp.abdominalList = binary.bytes_to_number_array(data=data[64:64 + 50], bit=16)
-            zp.ecgList = binary.bytes_to_number_array(data=data[114:114 + 400], bit=16)
-            zp.spo2List = binary.bytes_to_number_array(data[514:514 + 50], bit=8)
-            zp.hr = binary.bytes_to_number(data=data[564:564 + 2])
-            zp.rr = data[566] & 0xff
-            zp.pulseRate = binary.bytes_to_number(data=data[567:567 + 2])
-            zp.temperature = binary.bytes_to_number(data=data[569:569 + 2]) / 10.0
-            zp.spo2 = data[571] & 0xff
-            zp.outBattery = data[572] & 0xff
-            zp.connAbnormal = data[573] & 0xff
-            zp.signalAbnormal = data[574] & 0xff
-            zp.otherAbnormal = data[575] & 0xff
-            zp.gesture = data[576] & 0xff
-            zp.wifiSignal = data[577] & 0xff
-            zp.calibration = data[578] & 0xff
-            zp.eiRatio = data[579] & 0xff
-            zp.caRatio = data[580] & 0xff
-            zp.tidalVolumeList = binary.bytes_to_number_array(data=data[581:581 + 50], bit=16)
-            zp.hrAlarm = data[631] & 0xff
-            zp.acceleration = binary.bytes_to_number(data=data[632:632 + 2])
-            zp.step = data[634] & 0xff
-            zp.sportTrends = data[635] & 0xff
-            zp.time = binary.bytes_to_number(data=data[636:636 + 4]) * 1.0
-            zp.bpTime = binary.bytes_to_number(data=data[640:640 + 4])
-            zp.systolic = binary.bytes_to_number(data=data[644:644 + 2])
-            zp.diastolic = binary.bytes_to_number(data=data[646:646 + 2])
-            zp.volume = binary.bytes_to_number(data=data[648:648 + 2])
-            zp.circle = data[650] & 0xff
-            zp.spo2Battery = data[651] & 0xff
+            zp.orderNum = data[5] & 0xFF  # 床号
+            zp.deviceId = binary.bytes_to_hex(data=data[6 : 6 + 4])  # 设备ID
+            zp.packageSn = binary.bytes_to_number(data=data[10 : 10 + 4])  # 包序号
+            zp.respList = binary.bytes_to_number_array(data=data[14 : 14 + 50], bit=16)
+            zp.abdominalList = binary.bytes_to_number_array(
+                data=data[64 : 64 + 50], bit=16
+            )
+            zp.ecgList = binary.bytes_to_number_array(
+                data=data[114 : 114 + 400], bit=16
+            )
+            zp.spo2List = binary.bytes_to_number_array(data[514 : 514 + 50], bit=8)
+            zp.hr = binary.bytes_to_number(data=data[564 : 564 + 2])
+            zp.rr = data[566] & 0xFF
+            zp.pulseRate = binary.bytes_to_number(data=data[567 : 567 + 2])
+            zp.temperature = binary.bytes_to_number(data=data[569 : 569 + 2]) / 10.0
+            zp.spo2 = data[571] & 0xFF
+            zp.outBattery = data[572] & 0xFF
+            zp.connAbnormal = data[573] & 0xFF
+            zp.signalAbnormal = data[574] & 0xFF
+            zp.otherAbnormal = data[575] & 0xFF
+            zp.gesture = data[576] & 0xFF
+            zp.wifiSignal = data[577] & 0xFF
+            zp.calibration = data[578] & 0xFF
+            zp.eiRatio = data[579] & 0xFF
+            zp.caRatio = data[580] & 0xFF
+            zp.tidalVolumeList = binary.bytes_to_number_array(
+                data=data[581 : 581 + 50], bit=16
+            )
+            zp.hrAlarm = data[631] & 0xFF
+            zp.acceleration = binary.bytes_to_number(data=data[632 : 632 + 2])
+            zp.step = data[634] & 0xFF
+            zp.sportTrends = data[635] & 0xFF
+            zp.time = binary.bytes_to_number(data=data[636 : 636 + 4]) * 1.0
+            zp.bpTime = binary.bytes_to_number(data=data[640 : 640 + 4])
+            zp.systolic = binary.bytes_to_number(data=data[644 : 644 + 2])
+            zp.diastolic = binary.bytes_to_number(data=data[646 : 646 + 2])
+            zp.volume = binary.bytes_to_number(data=data[648 : 648 + 2])
+            zp.circle = data[650] & 0xFF
+            zp.spo2Battery = data[651] & 0xFF
 
             if len(data) >= 651 + 200:
-                zp.chbr = binary.bytes_to_number_array(data=data[652:652 + 100], bit=32, signed=True)
-                zp.abbr = binary.bytes_to_number_array(data=data[652+100:652 + 200], bit=32, signed=True)
+                zp.chbr = binary.bytes_to_number_array(
+                    data=data[652 : 652 + 100], bit=32, signed=True
+                )
+                zp.abbr = binary.bytes_to_number_array(
+                    data=data[652 + 100 : 652 + 200], bit=32, signed=True
+                )
 
             if len(data) >= 651 + 200:
-                zp.x = binary.bytes_to_number_array(data=data[852:852 + 50], bit=16, signed=False)
-                zp.y = binary.bytes_to_number_array(data=data[852+50:852 + 100], bit=16, signed=False)
-                zp.z = binary.bytes_to_number_array(data=data[852+100:852 + 150], bit=16, signed=False)
+                zp.x = binary.bytes_to_number_array(
+                    data=data[852 : 852 + 50], bit=16, signed=False
+                )
+                zp.y = binary.bytes_to_number_array(
+                    data=data[852 + 50 : 852 + 100], bit=16, signed=False
+                )
+                zp.z = binary.bytes_to_number_array(
+                    data=data[852 + 100 : 852 + 150], bit=16, signed=False
+                )
 
             return zp
         except Exception as e:
             logging.exception(e)
-
 
     def get_packet_size(self, file_path: str, raise_exception=False):
         """
@@ -1041,7 +1134,7 @@ class CollectorParser:
             返回是否匹配
         """
         try:
-            with open(file_path, 'rb') as f:
+            with open(file_path, "rb") as f:
                 # 读取第一个数据包的前4个字节
                 f.seek(packet_size)
                 buf1 = f.read(4)
@@ -1068,8 +1161,9 @@ class CollectorParser:
         except Exception:
             return False
 
-
-    def parse_che(self, che_file: str, start_sn: int = 0, end_sn: int = -1, handle=None):
+    def parse_che(
+        self, che_file: str, start_sn: int = 0, end_sn: int = -1, handle=None
+    ):
         """
         解析CHE
         :param che_file: CHE文件
@@ -1078,7 +1172,7 @@ class CollectorParser:
         :param handle: 处理函数  def handle(hp: Packet, index: int, total: int): print(f"{hp}, {index} {total}")
         """
         pkgLen = self.get_packet_size(file_path=che_file, raise_exception=True)
-        with open(che_file, 'rb+') as f:
+        with open(che_file, "rb+") as f:
             che_header = parser.parse_header(f.read(pkgLen))
             che_header = {"deviceId": "01000001"} if che_header is None else che_header
             total = int(os.path.getsize(f.name) / pkgLen) - 1
@@ -1086,7 +1180,9 @@ class CollectorParser:
             for i in range(total):
                 data = f.read(pkgLen)
                 if start_sn <= i <= end_sn:
-                    hp: Packet = parser.parse_packet(data=data, device_id=che_header['deviceId'])
+                    hp: Packet = parser.parse_packet(
+                        data=data, device_id=che_header["deviceId"]
+                    )
                     handle(hp, i, total)
                 elif i > end_sn:
                     return
@@ -1098,14 +1194,18 @@ class CollectorParser:
         :return: 返回第一个包和最后一个包
         """
         pkgLen = self.get_packet_size(file_path=che_file, raise_exception=True)
-        with open(che_file, 'rb+') as f:
+        with open(che_file, "rb+") as f:
             che_header = parser.parse_header(f.read(pkgLen))
             che_header = {"deviceId": "01000001"} if che_header is None else che_header
             arr = []
-            first: Packet = parser.parse_packet(data=f.read(pkgLen), device_id=che_header['deviceId'])
+            first: Packet = parser.parse_packet(
+                data=f.read(pkgLen), device_id=che_header["deviceId"]
+            )
             arr.append(first)
             f.seek((int(os.path.getsize(f.name) / pkgLen) - 1) * pkgLen)
-            last: Packet = parser.parse_packet(data=f.read(pkgLen), device_id=che_header['deviceId'])
+            last: Packet = parser.parse_packet(
+                data=f.read(pkgLen), device_id=che_header["deviceId"]
+            )
             arr.append(last)
             return arr
 
@@ -1195,9 +1295,11 @@ parser = CollectorParser()
 
 
 class CmdGenerator:
-    """ 指令生成器 """
+    """指令生成器"""
 
-    def generate(self, device_id: str | list[int] | bytes | bytearray, type: int, size: int):
+    def generate(
+        self, device_id: str | list[int] | bytes | bytearray, type: int, size: int
+    ):
         """
         封装指令
         :param device_id: 设备ID
@@ -1211,12 +1313,19 @@ class CmdGenerator:
         cmd[2] = (size - 2) >> 8
         cmd[3] = size - 2
         # 4 ~ 7
-        device_id = binary.hex_to_bytes(device_id) if isinstance(device_id, str) else device_id
+        device_id = (
+            binary.hex_to_bytes(device_id) if isinstance(device_id, str) else device_id
+        )
         binary.arraycopy(device_id, 0, cmd, 4, 4)
         cmd[8] = type
         return cmd
 
-    def wrap(self, device_id: str | list[int] | bytes, type: int, payload: list[int] | bytes | bytearray):
+    def wrap(
+        self,
+        device_id: str | list[int] | bytes,
+        type: int,
+        payload: list[int] | bytes | bytearray,
+    ):
         """
         包装指令
         :param device_id: 设备ID
@@ -1264,6 +1373,7 @@ cmdGenerator = CmdGenerator()
 ########################################################################################################################
 ########################################################################################################################
 
+
 class CollectorDecoder:
 
     def __init__(self):
@@ -1276,7 +1386,7 @@ class CollectorDecoder:
             return None
         buf = self.buf
         if len(buf) == 0 and parser.verify(value, checksum=True):
-            return [value] #没有缓存，直接返回
+            return [value]  # 没有缓存，直接返回
         buf.extend(value)
 
         result: list[list[int]] = []
@@ -1286,13 +1396,13 @@ class CollectorDecoder:
             if parser.is_head(buf):
                 length = parser.length(buf) + 2
                 if len(buf) < length:
-                    return result#数据不足
+                    return result  # 数据不足
                 data = buf[:length]
                 if parser.verify(value, checksum=True):
                     result.append(data)
                     del buf[:length]
                 else:
-                    del buf[:2]#删除包头
+                    del buf[:2]  # 删除包头
             else:
                 del buf[0]
         return result
@@ -1355,19 +1465,21 @@ class CombinePacket(object):
         size += 1 if cp.pkg2 else 0
         size += 1 if cp.pkg3 else 0
         if not cp.type.is_realtime:
-          return cp.pkg0 and size >= 3 # 不是实时包
+            return cp.pkg0 and size >= 3  # 不是实时包
         if cp.pkg0 and cp.pkg2:
-          # 包数量，默认是3个(197/191//188)，流速仪是4个(197/191//188/140)，新版的三轴是4个(197/191/165/138)
-          if len(cp.pkg2) == 165 and cp.pkg3 and len(cp.pkg3) == 138:
-              return size >= 4
-          return len(cp.pkg2) == 188# 实时包
+            # 包数量，默认是3个(197/191//188)，流速仪是4个(197/191//188/140)，新版的三轴是4个(197/191/165/138)
+            if len(cp.pkg2) == 165 and cp.pkg3 and len(cp.pkg3) == 138:
+                return size >= 4
+            return len(cp.pkg2) == 188  # 实时包
         return False
 
     def is_timeout(self):
         return datetime.datetime.now().timestamp() - self.rcv_at > 1.0
 
     def is_xyz16G(self):
-        return self.pkg2 and self.pkg3 and len(self.pkg2) == 165 and len(self.pkg3) == 138
+        return (
+            self.pkg2 and self.pkg3 and len(self.pkg2) == 165 and len(self.pkg3) == 138
+        )
 
     def joint(self, useXyz16G: bool = False):
         """
@@ -1433,7 +1545,7 @@ class CombinePacket(object):
         拼接数据包
         包数量，默认是3个(197/191#188)，流速仪是4个(197/191#188/140)，新版的三轴是4个(197/191/165/138)
         :return: 返回拼接的数据包
-    	"""
+        """
         cp = self
         pkg0 = cp.pkg0
         pkg1 = cp.pkg1
@@ -1442,10 +1554,14 @@ class CombinePacket(object):
 
         packet = bytearray([0] * 545)  # 545是原始字节的数据，150是新的三轴数据
         # 包头(2) + 长度(2) + 设备ID(4) + 包类型(1) + 包序号(4) ==>: 13
-        binary.arraycopy(src=pkg0, src_pos=0, dest=packet, dest_pos=0, size=13)  # total(0, 13]
+        binary.arraycopy(
+            src=pkg0, src_pos=0, dest=packet, dest_pos=0, size=13
+        )  # total(0, 13]
         # 长度
         length = binary.number_to_bytes(num=len(packet) - 2, byte_size=2)
-        binary.arraycopy(src=length, src_pos=0, dest=packet, dest_pos=2, size=len(length))
+        binary.arraycopy(
+            src=length, src_pos=0, dest=packet, dest_pos=2, size=len(length)
+        )
         # packet[8] = 0x03 # 设置类型
         # 时间(4), (14, 19)    p(13, 18) pkg0.length =>: 197
         binary.arraycopy(pkg0, 14, packet, 13, 6)  # 14 + 6 = 20
@@ -1476,7 +1592,9 @@ class CombinePacket(object):
         for i in range(0, 50, 2):
             rx = binary.bytes_to_number(data=[pkg2[14 + i], pkg2[14 + i + 1]])
             ry = binary.bytes_to_number(data=[pkg2[14 + i + 50], pkg2[14 + i + 50 + 1]])
-            rz = binary.bytes_to_number(data=[pkg2[14 + i + 100], pkg2[14 + i + 100 + 1]])
+            rz = binary.bytes_to_number(
+                data=[pkg2[14 + i + 100], pkg2[14 + i + 100 + 1]]
+            )
 
             x = binary.number_to_bytes(num=rx >> 6, byte_size=2)
             y = binary.number_to_bytes(num=ry >> 6, byte_size=2)
@@ -1543,7 +1661,12 @@ class CombinePacket(object):
 
     def lost_status(self):
         status = [self.sn, self.type]
-        status.extend(["NULL" if p is None else p[13] for p in [self.pkg0, self.pkg1, self.pkg2, self.pkg3]])
+        status.extend(
+            [
+                "NULL" if p is None else p[13]
+                for p in [self.pkg0, self.pkg1, self.pkg2, self.pkg3]
+            ]
+        )
         return status
 
 
@@ -1576,22 +1699,27 @@ class PacketJointer(object):
             cp.pkg3 = data
         return self.packets.pop(cp.sn) if cp.verify() else None
 
-
     def pop_discard(self, timeout: float = 1.0):
         """
         丢弃超时的数据
         :param timeout: 超时时长，默认1秒
         :return: 返回超时的数据
         """
-        discards = [cp for cp in self.packets.values() if datetime.datetime.now().timestamp() - cp.rcv_at >= timeout]
+        discards = [
+            cp
+            for cp in self.packets.values()
+            if datetime.datetime.now().timestamp() - cp.rcv_at >= timeout
+        ]
         for d in discards:
             if d.sn in self.packets:
                 del self.packets[d.sn]
         return discards
 
+
 ########################################################################################################################
 ########################################################################################################################
 ########################################################################################################################
+
 
 class ZCenterClient(Udp):
     """中央台数据包"""
@@ -1620,29 +1748,44 @@ class ZCenterClient(Udp):
         """按时发送数据"""
         remote = remote if remote is not None else self.remote
         if remote is None:
-            raise Exception('remote不能为空!')
+            raise Exception("remote不能为空!")
 
         def schedule_send():
             try:
                 self.send(data=self.get_heartbeat(), address=remote)
             except Exception as e:
-                logging.exception(e)
+                log.exception(e)
 
         # 每秒执行一次
-        looper.executor.schedule_at_fixed_rate(command=schedule_send,
-                                               initial_delay=0,
-                                               period=1,
-                                               unit=looper.TimeUnit.SECONDS)
-
+        looper.executor.schedule_at_fixed_rate(
+            command=schedule_send,
+            initial_delay=0,
+            period=1,
+            unit=looper.TimeUnit.SECONDS,
+        )
 
     def get_heartbeat(self):
-        hb_bytes = json.dumps(Heartbeat(
-            type=self.type[2],
-            person_id=list(self.device_patients.values()) if self.type[0] == '患者' else [],
-            ward_code=self.ward_code if self.type[0] == '病区' else None,
-            fkf=list(self.device_patients.values()) if self.type[0] == '肺康复' else [],
-            breathing_training=list(self.device_patients.values()) if self.type[0] == '呼吸训练' else [],
-        ).__dict__).encode("utf-8")
+        hb_bytes = json.dumps(
+            Heartbeat(
+                type=self.type[2],
+                person_id=(
+                    list(self.device_patients.values())
+                    if self.type[0] == "患者"
+                    else []
+                ),
+                ward_code=self.ward_code if self.type[0] == "病区" else None,
+                fkf=(
+                    list(self.device_patients.values())
+                    if self.type[0] == "肺康复"
+                    else []
+                ),
+                breathing_training=(
+                    list(self.device_patients.values())
+                    if self.type[0] == "呼吸训练"
+                    else []
+                ),
+            ).__dict__
+        ).encode("utf-8")
         packet = [0] * (2 + 1 + 2 + len(hb_bytes))
         packet[0] = 0x12
         packet[1] = 0x26
@@ -1650,19 +1793,17 @@ class ZCenterClient(Udp):
         packet[3:5] = binary.number_to_bytes(num=5 + len(hb_bytes), byte_size=2)
         packet[5:] = hb_bytes
         feedback = bytes(packet)
-        log.debug(f"发送心跳: {str(feedback)}")
+        if log.isDebug():
+            log.debug(f"发送心跳: {str(feedback)}")
         return feedback
 
 
 class Heartbeat(object):
     """心跳包"""
 
-    def __init__(self,
-                 type='heart',
-                 person_id=[],
-                 ward_code=None,
-                 fkf=[],
-                 breathing_training=[]):
+    def __init__(
+        self, type="heart", person_id=[], ward_code=None, fkf=[], breathing_training=[]
+    ):
         self.type = type
         self.person_id = person_id
         self.ward_code = ward_code
@@ -1672,10 +1813,10 @@ class Heartbeat(object):
 
 
 types = [
-    ('患者', 0x02, "heart"),  # 患者
-    ('病区', 0x02, "heart"),  # 病区
-    ('肺康复', 0x05, "fkf"),  # 肺康复
-    ('呼吸训练', 0x07, "breathing_training"),  # 呼吸训练
+    ("患者", 0x02, "heart"),  # 患者
+    ("病区", 0x02, "heart"),  # 病区
+    ("肺康复", 0x05, "fkf"),  # 肺康复
+    ("呼吸训练", 0x07, "breathing_training"),  # 呼吸训练
 ]
 """
 类型：患者 、 病区、肺康复、呼吸训练

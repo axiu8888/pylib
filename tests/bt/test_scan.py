@@ -7,7 +7,7 @@ from src.pylib import get_logger, BleScanner
 log = get_logger()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     print("\n")
 
     running = True
@@ -29,16 +29,18 @@ if __name__ == '__main__':
         running = False
         ...
 
-    scanner = BleScanner(on_scan=on_scan,
-                         on_error=on_error,
-                         on_cancel=on_cancel,
-                         # name_filers=['HSRG_'],
-                         name_filers=['YM'],
-                         scan_duration=20
-                         )
+    scanner = BleScanner(
+        on_scan=on_scan,
+        on_error=on_error,
+        on_cancel=on_cancel,
+        # name_filers=['HSRG_'],
+        name_filers=["YM"],
+        scan_duration=20,
+    )
 
     scanner.start()
 
-    while running: time.sleep(0.5)
+    while running:
+        time.sleep(0.5)
 
     ...

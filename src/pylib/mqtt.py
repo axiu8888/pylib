@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 from typing import Optional, Any
@@ -9,13 +8,13 @@ import paho.mqtt.client as mqtt
 from paho.mqtt import client as PahoMqtt
 from paho.mqtt.enums import CallbackAPIVersion
 
-from . import looper
+from . import looper, network
 from .core import utils
 from .logger import get_logger
 
-log = get_logger("MQTT")
+log = get_logger()
 
-__looper__ = looper.Looper("MQTT-Looper")
+__mqtt_looper__ = looper.Looper("MQTT-Looper")
 
 
 class MQTTListener(object):
@@ -85,6 +84,21 @@ class MQTTListener(object):
         pass
 
 
+class Connector(network.Connector):
+
+    def __init__(self, target: MQTTClient):
+        self.target = target
+        pass
+
+    def connector_connect(self):
+        self.target.__connect__()
+
+    def connector_is_connected(self) -> bool:
+        return self.target.is_connected()
+
+    ...
+
+
 class MQTTClient:
     """MQTT 客户端，支持自动重连"""
 
@@ -96,9 +110,9 @@ class MQTTClient:
         username: Optional[str] = None,
         password: Optional[str] = None,
         keepalive: int = 60,
-        reconnect_delay: int = 5,
-        max_reconnect_delay: int = 60,
-        looper: looper.Looper = None,
+        auto_connect: bool = False,
+        reconnect_interval: int = 10,
+        my_looper: looper.Looper = None,
     ):
 
         self.host = host
@@ -106,9 +120,8 @@ class MQTTClient:
         self.username = username
         self.password = password
         self.keepalive = keepalive
-        self.reconnect_delay = reconnect_delay
-        self.max_reconnect_delay = max_reconnect_delay
-        self.current_reconnect_delay = reconnect_delay
+        self.auto_connect = auto_connect
+        self.reconnect_interval = reconnect_interval
 
         self.client_id = client_id
         # 创建客户端
@@ -131,13 +144,20 @@ class MQTTClient:
 
         # 连接状态
         self.__connected__ = False
+        self.__disconnected__ = False
+        self.__locking__ = False
         self.__listeners__: set[MQTTListener] = set()
 
         # TLS/SSL 配置
         self.tls_config = None
 
-        self.looper = __looper__ if looper is None else looper
-        self.looper_run = self.looper.run
+        self.my_looper = my_looper or __mqtt_looper__
+        self.in_loop = self.my_looper.run
+
+        self.connector = Connector(target=self)
+        self.auto_connector = network.AutoConnector(
+            target=self.connector, interval=reconnect_interval, my_looper=self.my_looper
+        )
         pass
 
     def set_tls(self, ca_certs: str = None, certfile: str = None, keyfile: str = None):
@@ -158,13 +178,12 @@ class MQTTClient:
         **kwargs,
     ):
         """连接回调"""
+        self.__connected__ = reason_code == 0
         if reason_code == 0:
             if log.isDebug():
                 log.debug(
                     f"[ MQTT, {self.client_id} ] 成功连接到服务器 {self.host}:{self.port}"
                 )
-            self.__connected__ = True
-            self.current_reconnect_delay = self.reconnect_delay  # 重置重连延迟
             # 执行连接回调
             self._call_listeners_(
                 "on_connect",
@@ -179,7 +198,6 @@ class MQTTClient:
         else:
             if log.isDebug():
                 log.warn(f"[ MQTT, {self.client_id} ] 连接失败，返回码: {reason_code}")
-            self.__connected__ = False
         pass
 
     def _on_disconnect(
@@ -212,8 +230,10 @@ class MQTTClient:
             )
         finally:
             # 非正常断开，启动重连
-            if reason_code != 0:
-                self.looper_run(self._start_reconnect())
+            if reason_code != 0 and not self.__disconnected__:
+                self.auto_connector.start(
+                    auto=self.auto_connect, interval=self.reconnect_interval
+                )
         pass
 
     def _on_message(
@@ -290,45 +310,51 @@ class MQTTClient:
         )
         pass
 
-    async def _start_reconnect(self):
-        """启动自动重连"""
-        if log.isDebug():
-            log.debug(f"{self.current_reconnect_delay}秒后尝试重连...")
-        await asyncio.sleep(self.current_reconnect_delay)
-
-        try:
-            self.connect()
-        except Exception as e:
-            log.error(f"[ MQTT, {self.client_id} ] 重连失败: {e}")
-            # 指数退避策略
-            self.current_reconnect_delay = min(
-                self.current_reconnect_delay * 2, self.max_reconnect_delay
-            )
-            await self._start_reconnect()
-        pass
-
-    def connect(self):
-        """连接服务器"""
+    def __connect__(self):
+        if self.is_connected() or self.__locking__:
+            return
         try:
             if log.isDebug():
                 log.debug(
                     f"[ MQTT, {self.client_id} ] 正在连接服务器 {self.host}:{self.port}..."
                 )
+            self.__locking__ = True
+            self.__disconnected__ = False
             self.client.connect(self.host, self.port, self.keepalive)
-            # 启动网络循环（非阻塞）
-            self.client.loop_start()
+            self.client.loop_start()  # 启动网络循环（非阻塞）
+        finally:
+            self.__locking__ = False
+        pass
+
+    def connect(self, auto_connect: bool = None):
+        """连接服务器"""
+        try:
+            if auto_connect is not None:
+                self.auto_connect = auto_connect
+            self.__connect__()
         except Exception as e:
             log.error(f"[ MQTT, {self.client_id} ] 连接异常: {e}")
-            raise e
+            if not self.auto_connect:
+                raise e
+        finally:
+            self.auto_connector.start(
+                auto=self.auto_connect, interval=self.reconnect_interval
+            )
         pass
 
     def disconnect(self):
         """断开连接"""
-        if log.isDebug():
-            log.debug(f"[ MQTT, {self.client_id} ] 正在断开连接...")
-        self.__connected__ = False
-        self.client.loop_stop()
-        self.client.disconnect()
+        try:
+            if self.__disconnected__:
+                return
+            if log.isDebug():
+                log.debug(f"[ MQTT, {self.client_id} ] 正在断开连接...")
+            self.__connected__ = False
+            self.__disconnected__ = True
+            self.client.loop_stop()
+            self.client.disconnect()
+        finally:
+            self.auto_connector.stop()
         pass
 
     def publish(self, topic: str, payload, qos: int = 0, retain: bool = False):

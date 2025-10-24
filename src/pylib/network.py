@@ -4,7 +4,7 @@ import abc
 import asyncio
 import logging
 import socket
-from typing import Protocol, Optional, Tuple
+from typing import Optional, Tuple
 
 from . import looper, utils
 from .logger import get_logger
@@ -14,7 +14,7 @@ log = get_logger()
 __network_looper__: looper.Looper = looper.Looper("NetworkLooper")
 
 
-class Connector(Protocol):
+class Connector(object):
     """
     连接器
     """
@@ -30,7 +30,7 @@ class Connector(Protocol):
         pass
 
 
-class AutoReconnector:
+class AutoConnector:
     """
     自动连接器
     :param target: 连接的对象
@@ -40,14 +40,18 @@ class AutoReconnector:
     """
 
     def __init__(
-        self, target: Connector, interval: float = 30, unit=looper.TimeUnit.SECONDS
+        self,
+        target: Connector,
+        interval: float = 30,
+        unit=looper.TimeUnit.SECONDS,
+        my_looper: looper.Looper = None,
     ):
         self.target = target
         self.interval = unit.to_second(interval)
         self.__future__: looper.ScheduledFuture[object] = None
         self.__trying__ = False
-        self.looper = __network_looper__
-        self.looper_run = __network_looper__.run
+        self.my_looper = my_looper or __network_looper__
+        self.in_loop = __network_looper__.run
         pass
 
     def __connect__(self):
@@ -56,7 +60,7 @@ class AutoReconnector:
                 return  # 正在尝试，不做处理
             self.__trying__ = True
             if not self.target.connector_is_connected():
-                self.target.connector_try_connect()
+                self.target.connector_connect()
         except Exception as e:
             log.warn("auto reconnect error: {}".format(e))
         finally:

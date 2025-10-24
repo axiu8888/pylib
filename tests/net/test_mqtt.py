@@ -6,15 +6,18 @@ from src.pylib import get_logger, MQTTClient, MQTTListener, utils
 log = get_logger()
 # log.setLevel(logging.DEBUG)
 
+
 def test():
     # 使用示例
     # 创建客户端
     mqtt_client = MQTTClient(
         client_id=f"pymqtt_{utils.uuid()[0:10]}",
-        host="192.168.1.204",  # 公共 MQTT 服务器
-        port=2883,
-        reconnect_delay=3,
-        max_reconnect_delay=30
+        # host="192.168.1.204",  # 公共 MQTT 服务器
+        # port=2883,
+        host="127.0.0.1",
+        port=1883,
+        auto_connect=True,
+        reconnect_interval=10,
     )
 
     ml = MQTTListener(log_level=logging.INFO)
@@ -54,8 +57,7 @@ def test():
         mqtt_client.disconnect()
 
 
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     print("\n")
 
     test()

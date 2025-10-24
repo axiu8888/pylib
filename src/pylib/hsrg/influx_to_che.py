@@ -113,8 +113,12 @@ class ChePacket(object):
 def to_bytes(cp: ChePacket) -> []:
     data = [0] * 576
 
-    binary.arraycopy(binary.number_to_bytes(int(cp.package_sn), 4), 0, data, 0, 4)  # 包序号, 0-3
-    binary.arraycopy(binary.number_to_bytes(int(cp.time), 4), 0, data, 4, 4)  # 时间, 4-9, 忽略时间的后2个字节
+    binary.arraycopy(
+        binary.number_to_bytes(int(cp.package_sn), 4), 0, data, 0, 4
+    )  # 包序号, 0-3
+    binary.arraycopy(
+        binary.number_to_bytes(int(cp.time), 4), 0, data, 4, 4
+    )  # 时间, 4-9, 忽略时间的后2个字节
     # 胸呼吸
     for i in range(len(cp.resp_points)):
         j = 10 + i * 2
@@ -142,13 +146,15 @@ def to_bytes(cp: ChePacket) -> []:
 
     # 血氧波形 458
     for i in range(len(cp.spo2_points)):
-        data[458 + i] = (cp.spo2_points[i] & 0xFF)
+        data[458 + i] = cp.spo2_points[i] & 0xFF
     # 体温时间 508
     binary.arraycopy(binary.number_to_bytes(cp.temperature_time, 4), 0, data, 508, 4)
     # data[512] = # 参数高位 512
     data[513] = (cp.spo2_signal & 0xFF) if cp.spo2_signal else 0  # 血氧信号强度
     data[514] = (cp.resp_conn_state & 0xFF) if cp.resp_conn_state else 0  # 胸呼吸系数
-    data[515] = (cp.abdomina_conn_state & 0xFF) if cp.abdomina_conn_state else 0  # 腹呼吸系数
+    data[515] = (
+        (cp.abdomina_conn_state & 0xFF) if cp.abdomina_conn_state else 0
+    )  # 腹呼吸系数
     data[516] = (cp.temperature & 0xFF) if cp.temperature else 0  # 体温低位
     data[517] = (cp.spo2 & 0xFF) if cp.spo2 else 0  # 血氧饱和度
 
@@ -180,12 +186,12 @@ def to_bytes(cp: ChePacket) -> []:
     # 3：血氧计电池
     # 4：血压计电池
     # 5：流速仪
-    data[522] = (cp.device_out_battery & 0xFF)
+    data[522] = cp.device_out_battery & 0xFF
 
     # WiFi信号强度 523
-    data[523] = (cp.wifi_signal & 0xFF)
+    data[523] = cp.wifi_signal & 0xFF
     # 脉率 524
-    data[524] = (cp.plus_rate & 0xFF)
+    data[524] = cp.plus_rate & 0xFF
 
     return data
 
@@ -202,8 +208,8 @@ def copy_high_low(src, src_pos, dest, dest_pos, length):
         low[i] = src[src_pos + i] & 0xFF
 
     # 将高位和低位数据写入目标数组的指定位置
-    dest[dest_pos:dest_pos + high_size] = high
-    dest[dest_pos + high_size:dest_pos + high_size + length] = low
+    dest[dest_pos : dest_pos + high_size] = high
+    dest[dest_pos + high_size : dest_pos + high_size + length] = low
 
 
 def create_header(deviceId: str, is1A: bool):
@@ -225,7 +231,7 @@ def to_che(dir: str, deviceId: str, che: str):
 
     utils.read_lines_handle(f"{dir}/hs_base_package.line", handle=bp_handle)
 
-    fw = open(f"{che}", 'wb+')
+    fw = open(f"{che}", "wb+")
     fw.write(create_header(deviceId, is1A=deviceId.startswith("1")))
 
     def wp_handle(line, index):

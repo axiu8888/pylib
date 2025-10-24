@@ -14,7 +14,7 @@ from bleak import (
     BleakGATTCharacteristic,
 )
 
-from . import get_logger, Looper, looper, utils, dateutils, binary, ScheduledFuture
+from . import get_logger, looper, utils, dateutils, binary
 
 log = get_logger()
 
@@ -37,7 +37,7 @@ async def bt_scan(timeout=2.0) -> list[(BLEDevice, AdvertisementData)]:
         raise Exception(f"bt scan error: {e.strerror}")
 
 
-__bt_scan_looper__: Looper = looper.Looper("BtScanLooper")
+__bt_scan_looper__: looper.Looper = looper.Looper("BtScanLooper")
 
 
 class BleScanner:
@@ -63,6 +63,7 @@ class BleScanner:
         timeout=2.0,
         interval: int = 2,
         scan_duration=-1,
+        my_looper: looper.Looper = None,
     ):
         self.name_filers = name_filers
         self.mac_filters = mac_filters
@@ -73,8 +74,9 @@ class BleScanner:
         self.interval = interval
         self.scan_duration = scan_duration
 
-        self.looper_run = __bt_scan_looper__.run
-        self.__job__: ScheduledFuture[object] = None
+        self.my_looper = my_looper or __bt_scan_looper__
+        self.in_loop = __bt_scan_looper__.run
+        self.__job__: looper.ScheduledFuture[object] = None
         self.__running__ = False
         ...
 
@@ -134,7 +136,7 @@ class BleScanner:
                 if 0 < self.scan_duration <= dateutils.now() - start_at:
                     self.__cancel__(auto=True)
                 else:
-                    self.looper_run(self.__run__())  # 扫描
+                    self.in_loop(self.__run__())  # 扫描
             else:
                 self.__cancel__(auto=False)
 
@@ -178,7 +180,7 @@ class OpUuid(object):
         pass
 
 
-__bt_client_looper__: Looper = looper.Looper(name="BtClientLooper", daemon=True)
+__bt_client_looper__: looper.Looper = looper.Looper(name="BtClientLooper", daemon=True)
 
 L = TypeVar(
     "L", bound="BleClientListener"
@@ -244,6 +246,7 @@ class BleClient(object):
         winrt: WinRTClientArgs = {},
         backend: Optional[type[BaseBleakClient]] = None,
         listener: Optional[L] = None,
+        my_looper: looper.Looper = None,
         **kwargs: Any,
     ) -> None:
         self.address_or_ble_device = address_or_ble_device
@@ -253,8 +256,9 @@ class BleClient(object):
         self.listener = listener
         self.client: BleakClient = None
 
-        self.looper_run = __bt_client_looper__.run
-        self.__future__: ScheduledFuture[object] = None
+        self.my_looper = my_looper or __bt_client_looper__
+        self.in_loop = __bt_client_looper__.run
+        self.__future__: looper.ScheduledFuture[object] = None
         self.__trying__: bool = False
 
         def new_client():
@@ -370,7 +374,7 @@ class BleClient(object):
                 except Exception as e:
                     log.warn("OSError: %s", e)
                     utils.try_catch(
-                        lambda: self.looper_run(self.client.disconnect()), throw=False
+                        lambda: self.in_loop(self.client.disconnect()), throw=False
                     )
                     self.client = self.__new_client__()
                     return False
@@ -409,8 +413,8 @@ class BleClient(object):
             if self.client is None:
                 self.client = self.__new_client__()
             else:
-                utils.try_catch(lambda: self.looper_run(self.client.disconnect()))
-            self.looper_run(self.__connect__())  # 连接
+                utils.try_catch(lambda: self.in_loop(self.client.disconnect()))
+            self.in_loop(self.__connect__())  # 连接
             pass
 
         if self.auto_reconnect and self.__future__ is None:
@@ -446,7 +450,7 @@ class BleClient(object):
             return None
         try:
             if self.client:
-                self.looper_run(self.client.disconnect())
+                self.in_loop(self.client.disconnect())
             self.on_disconnected(auto=False)
         except Exception as e:
             self.__log_exp__(e)
@@ -541,7 +545,7 @@ class BleClient(object):
         :param cmd: 指令
         :return: 返回future
         """
-        return self.looper_run(self.write_no_response(cmd, characteristic=uuid))
+        return self.in_loop(self.write_no_response(cmd, characteristic=uuid))
 
     def on_connected(self):
         """已连接"""
