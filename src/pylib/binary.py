@@ -56,14 +56,13 @@ class BinaryHelper(object):
         """16进制字符串转换为int"""
         return self.bytes_to_number(binascii.unhexlify(data))
 
-    def bytes_to_number(
-        self,
-        data: list[int] | bytes | bytearray,
-        start=0,
-        size=0,
-        big_endian=True,
-        signed=False,
-    ):
+    def bytes_to_number(self,
+                        data: list[int] | bytes | bytearray,
+                        start=0,
+                        size=0,
+                        big_endian=True,
+                        signed=False,
+                        ):
         """
         字节转为数值
         :param data: 数据
@@ -99,9 +98,7 @@ class BinaryHelper(object):
                     v |= data[start + i] & 0xFF
         return int(v)
 
-    def number_to_bytes(
-        self, num, byte_size: int, big_endian=True
-    ) -> bytes | list[int]:
+    def number_to_bytes(self, num, byte_size: int, big_endian=True) -> bytes | list[int]:
         """
         数值转换成字节数组
         :param num: 数值
@@ -150,15 +147,14 @@ class BinaryHelper(object):
                 strbuilder.append(split)
         return strbuilder
 
-    def bytes_to_number_array(
-        self,
-        data: [],
-        bit: int,
-        big_endian=True,
-        signed=False,
-        skip_before=0,
-        skip_after=0,
-    ):
+    def bytes_to_number_array(self,
+                              data: [],
+                              bit: int,
+                              big_endian=True,
+                              signed=False,
+                              skip_before=0,
+                              skip_after=0,
+                              ):
         if _bits.count(bit) <= 0:
             raise Exception("错误的字节位数(8/16/32/64): " + str(bit))
 
@@ -168,7 +164,7 @@ class BinaryHelper(object):
         while len(data) > i:
             i += skip_before
             arr[j] = self.bytes_to_number(
-                data=data[i : i + count], big_endian=big_endian, signed=signed
+                data=data[i: i + count], big_endian=big_endian, signed=signed
             )
             i += skip_after + count
             j += 1

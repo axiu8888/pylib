@@ -118,9 +118,7 @@ class TaskStatus(Enum):
 
 
 class ScheduledFuture(Generic[T]):
-    def __init__(
-        self, task_id: str, scheduled_time: float, task_func: Callable[..., T]
-    ):
+    def __init__(self, task_id: str, scheduled_time: float, task_func: Callable[..., T]):
         self.task_id = task_id
         self.scheduled_time = scheduled_time
         self.task_func = task_func
@@ -306,14 +304,13 @@ class Future(Generic[T]):
 
 
 class ScheduledTask:
-    def __init__(
-        self,
-        scheduled_time: float,
-        task_func: Callable[..., Any],
-        period: float = 0,
-        is_fixed_rate: bool = True,
-        future: ScheduledFuture = None,
-    ):
+    def __init__(self,
+                 scheduled_time: float,
+                 task_func: Callable[..., Any],
+                 period: float = 0,
+                 is_fixed_rate: bool = True,
+                 future: ScheduledFuture = None,
+                 ):
         self.scheduled_time = scheduled_time
         self.task_func = task_func
         self.period = period  # 0 表示单次任务
@@ -343,12 +340,11 @@ class ScheduledThreadPoolExecutor:
             worker.start()
             self.workers.append(worker)
 
-    def schedule(
-        self,
-        command: Callable[..., Any],
-        delay: float,
-        unit: TimeUnit = TimeUnit.SECONDS,
-    ) -> ScheduledFuture:
+    def schedule(self,
+                 command: Callable[..., Any],
+                 delay: float,
+                 unit: TimeUnit = TimeUnit.SECONDS,
+                 ) -> ScheduledFuture:
         """安排任务在指定延迟后执行一次"""
         scheduled_time = time.time() + unit.to_second(delay)
         future = ScheduledFuture(str(uuid.uuid4()), scheduled_time, command)
@@ -362,13 +358,12 @@ class ScheduledThreadPoolExecutor:
 
         return future
 
-    def schedule_at_fixed_rate(
-        self,
-        command: Callable[..., Any],
-        initial_delay: float,
-        period: float,
-        unit: TimeUnit = TimeUnit.SECONDS,
-    ) -> ScheduledFuture:
+    def schedule_at_fixed_rate(self,
+                               command: Callable[..., Any],
+                               initial_delay: float,
+                               period: float,
+                               unit: TimeUnit = TimeUnit.SECONDS,
+                               ) -> ScheduledFuture:
         """安排定期执行的任务（固定速率）"""
         initial_delay_seconds = unit.to_second(initial_delay)
         period_seconds = unit.to_second(period)
@@ -384,13 +379,12 @@ class ScheduledThreadPoolExecutor:
 
         return future
 
-    def schedule_with_fixed_delay(
-        self,
-        command: Callable[..., Any],
-        initial_delay: float,
-        delay: float,
-        unit: TimeUnit = TimeUnit.SECONDS,
-    ) -> ScheduledFuture:
+    def schedule_with_fixed_delay(self,
+                                  command: Callable[..., Any],
+                                  initial_delay: float,
+                                  delay: float,
+                                  unit: TimeUnit = TimeUnit.SECONDS,
+                                  ) -> ScheduledFuture:
         """安排定期执行的任务（固定延迟）"""
         initial_delay_seconds = unit.to_second(initial_delay)
         delay_seconds = unit.to_second(delay)
@@ -478,14 +472,14 @@ class ScheduledThreadPoolExecutor:
 
                 # 如果是周期性任务，重新安排下一次执行
                 if (
-                    scheduled_task.period > 0
-                    and scheduled_task.future
-                    and not scheduled_task.future.cancelled()
+                        scheduled_task.period > 0
+                        and scheduled_task.future
+                        and not scheduled_task.future.cancelled()
                 ):
                     if scheduled_task.is_fixed_rate:
                         # 固定速率：基于初始调度时间计算下一次执行时间
                         next_time = (
-                            scheduled_task.scheduled_time + scheduled_task.period
+                                scheduled_task.scheduled_time + scheduled_task.period
                         )
                         # 如果已经落后，追赶进度
                         while next_time <= time.time():

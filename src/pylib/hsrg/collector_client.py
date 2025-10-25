@@ -12,7 +12,6 @@ from ..logger import get_logger
 
 log = get_logger()
 
-
 UUID_COLLECTOR = OpUuid(
     service="6e400001-b5a3-f393-e0a9-e50e24dcca9e",
     read="6e400003-b5a3-f393-e0a9-e50e24dcca9e",
@@ -25,13 +24,13 @@ UUID_COLLECTOR = OpUuid(
 class CollectorClientListener(BleClientListener):
 
     def __init__(
-        self,
-        on_connected=None,
-        on_notify_enable=None,
-        on_characteristic_changed=None,
-        on_disconnected=None,
-        on_data=None,
-        on_discard=None,
+            self,
+            on_connected=None,
+            on_notify_enable=None,
+            on_characteristic_changed=None,
+            on_disconnected=None,
+            on_data=None,
+            on_discard=None,
     ):
         super().__init__(
             on_connected=on_connected,
@@ -46,16 +45,16 @@ class CollectorClientListener(BleClientListener):
         pass
 
     def on_data(
-        self,
-        client: CollectorClient,
-        data: list[int] | bytearray,
-        device_id: str,
-        type: PacketType,
+            self,
+            client: CollectorClient,
+            data: list[int] | bytearray,
+            device_id: str,
+            type: PacketType,
     ):
         pass
 
     def on_discard(
-        self, client: CollectorClient, device_id: str, discard: CombinePacket
+            self, client: CollectorClient, device_id: str, discard: CombinePacket
     ):
         pass
 
@@ -76,16 +75,16 @@ class CollectorClient(BleClient):
     """
 
     def __init__(
-        self,
-        address_or_ble_device: Optional[Union[BLEDevice, str]],
-        timeout: float = 5.0,
-        auto_reconnect: bool = False,
-        reconnect_interval: float = 30.0,
-        pair: bool = False,
-        winrt: WinRTClientArgs = {},
-        backend: Optional[type[BaseBleakClient]] = None,
-        listener: Optional[CollectorClientListener] = None,
-        **kwargs,
+            self,
+            address_or_ble_device: Optional[Union[BLEDevice, str]],
+            timeout: float = 5.0,
+            auto_reconnect: bool = False,
+            reconnect_interval: float = 30.0,
+            pair: bool = False,
+            winrt: WinRTClientArgs = {},
+            backend: Optional[type[BaseBleakClient]] = None,
+            listener: Optional[CollectorClientListener] = None,
+            **kwargs,
     ):
         super().__init__(
             uuid=UUID_COLLECTOR,
@@ -111,7 +110,7 @@ class CollectorClient(BleClient):
 
     @override
     def on_characteristic_changed(
-        self, characteristic: BleakGATTCharacteristic, value: bytearray
+            self, characteristic: BleakGATTCharacteristic, value: bytearray
     ):
         """设备数据改变"""
         super().on_characteristic_changed(characteristic, value)

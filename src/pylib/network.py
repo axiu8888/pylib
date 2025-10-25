@@ -40,11 +40,11 @@ class AutoConnector:
     """
 
     def __init__(
-        self,
-        target: Connector,
-        interval: float = 30,
-        unit=looper.TimeUnit.SECONDS,
-        my_looper: looper.Looper = None,
+            self,
+            target: Connector,
+            interval: float = 30,
+            unit=looper.TimeUnit.SECONDS,
+            my_looper: looper.Looper = None,
     ):
         self.target = target
         self.interval = unit.to_second(interval)
@@ -68,7 +68,7 @@ class AutoConnector:
         pass
 
     def start(
-        self, auto: bool = None, interval: float = None, unit=looper.TimeUnit.SECONDS
+            self, auto: bool = None, interval: float = None, unit=looper.TimeUnit.SECONDS
     ):
         """
         开始自动连接
@@ -193,13 +193,10 @@ class TcpServerListener(object):
         pass
 
     def on_message(
-        self, client: asyncio.StreamWriter, address: Optional[(str, int)], data: bytes
+            self, client: asyncio.StreamWriter, address: Optional[(str, int)], data: bytes
     ):
         if log.checkLevel(self.log_level):
-            log.print(
-                self.log_level,
-                f"[TcpServer] on_message, remote: {address}, data[{len(data)}]: {data}",
-            )
+            log.print(self.log_level, f"[TcpServer] on_message, remote: {address}, data[{len(data)}]: {data}")
         pass
 
     def on_inactive(self, client: asyncio.StreamWriter, address: Optional[(str, int)]):
@@ -217,14 +214,13 @@ class TcpServer(object):
     :param rcv_buf_size: 接收的缓冲区大小
     """
 
-    def __init__(
-        self,
-        local_addr="0.0.0.0",
-        port: int = 0,
-        name: str = None,
-        listener: TcpServerListener = None,
-        rcv_buf_size: int = 1024 << 4,
-    ):
+    def __init__(self,
+                 local_addr="0.0.0.0",
+                 port: int = 0,
+                 name: str = None,
+                 listener: TcpServerListener = None,
+                 rcv_buf_size: int = 1024 << 4,
+                 ):
         self.name = name
         self.listener = (
             listener
@@ -246,49 +242,39 @@ class TcpServer(object):
         log.exception(e)
         pass
 
-    async def __receiver__(
-        self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
-    ):
+    async def __receiver__(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
         address = writer.get_extra_info("peername")
         self.__clients__[address] = writer
         try:
-            utils.try_catch(
-                self.listener.on_active, self.__exp__, client=writer, address=address
-            )
+            utils.try_catch(self.listener.on_active, self.__exp__, client=writer, address=address)
             await writer.drain()
             while self.__active__:
                 data = await reader.read(self.rcv_buf_size)
                 if not data or len(data) == 0:
                     break  # 客户端结束
-                utils.try_catch(
-                    self.listener.on_message,
-                    self.__exp__,
-                    client=writer,
-                    address=address,
-                    data=data,
-                )
+                utils.try_catch(self.listener.on_message,
+                                self.__exp__,
+                                client=writer,
+                                address=address,
+                                data=data,
+                                )
         except Exception as e:
             log.warning(f"TCP客户端 {address} 错误: {e}")
         finally:
             del self.__clients__[address]
             writer.close()
             await writer.wait_closed()
-            utils.try_catch(
-                self.listener.on_inactive, self.__exp__, client=writer, address=address
-            )
+            utils.try_catch(self.listener.on_inactive, self.__exp__, client=writer, address=address)
         pass
 
     async def __start__(self):
         """启动服务器"""
         try:
-            server = await asyncio.start_server(
-                self.__receiver__, self.address[0], self.address[1]
-            )
+            server = await asyncio.start_server(self.__receiver__, self.address[0], self.address[1])
             self.server = server
 
             address = server.sockets[0].getsockname()
-            if log.isDebug():
-                log.debug(f"TCP服务端启动, {address}")
+            log.debug(f"TCP服务端启动, {address}")
             if self.listener:
                 utils.try_catch(self.listener.on_start, self.__exp__)
             async with server:
@@ -296,8 +282,7 @@ class TcpServer(object):
         except Exception as e:
             self.__exp__(e)
         finally:
-            if log.isDebug():
-                log.debug(f"TCP服务端关闭: {self.address}")
+            log.debug(f"TCP服务端关闭: {self.address}")
             self.server.close()
             self.server = None
             self.__thread__ = None

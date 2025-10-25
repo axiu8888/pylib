@@ -1,9 +1,8 @@
 """
 模拟程序
 """
-import json
 
-from src.pylib import get_logger, dateutils, binary
+from src.pylib import get_logger, binary
 from src.pylib.hsrg import ZCenterClient, types, AlarmStatus
 
 log = get_logger()
@@ -11,8 +10,8 @@ log = get_logger()
 if __name__ == '__main__':
     print("\n")
 
-
     prev_sn = [-1]
+
 
     def on_message(zp, address, data):
         if zp:
@@ -46,6 +45,6 @@ if __name__ == '__main__':
 
     log.info("start...")
     # threading.Thread(target=zcenter.send_at_time, name='simulator').start() # 异步发送
-    zcenter.send_at_time() # 同步发送
+    zcenter.send_at_time()  # 同步发送
 
     pass

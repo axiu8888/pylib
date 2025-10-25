@@ -1,8 +1,7 @@
 from typing import Any
 
-import pymysql
 import psycopg2
-
+import pymysql
 from psycopg2 import sql
 
 from .core import singleton
@@ -31,14 +30,13 @@ def connect_mysql(conf: dict, **kwargs: Any):
     连接 mysql 数据库
     :param conf: 配置： host、port、username、password、db
     """
-    return pymysql.connect(
-        host=conf["host"],
-        port=conf["port"],
-        user=conf["username"],
-        password=conf["password"],
-        database=conf["db"],
-        **kwargs,
-    )
+    return pymysql.connect(host=conf["host"],
+                           port=conf["port"],
+                           user=conf["username"],
+                           password=conf["password"],
+                           database=conf["db"],
+                           **kwargs,
+                           )
     # import mysql.connector
     # return mysql.connector.connect(
     #     host=conf['host'],
@@ -91,14 +89,13 @@ def count(conn, command: str):
     return arr[0] if len(arr) == 1 else arr
 
 
-def insert_or_update(
-    conn,
-    table: str,
-    records: [],
-    primary_key: str = "id",
-    auto_commit=True,
-    auto_close=True,
-):
+def insert_or_update(conn,
+                     table: str,
+                     records: [],
+                     primary_key: str = "id",
+                     auto_commit=True,
+                     auto_close=True,
+                     ):
     """
     数据库插入或更新
     :param conn: 连接（MySQL 或 PostgreSQL）
@@ -145,9 +142,7 @@ def insert_or_update(
     pass
 
 
-def execute(
-    conn, command: str, handle=None, fetchall=False, auto_commit=False, auto_close=True
-):
+def execute(conn, command: str, handle=None, fetchall=False, auto_commit=False, auto_close=True):
     """
     执行SQL
     :param conn: 连接（MySQL 或 PostgreSQL）
@@ -191,9 +186,7 @@ def execute_sql(conn, command: str):
     :return: 返回结果
     """
     try:
-        return execute(
-            conn=conn, command=command, auto_commit=True, handle=None, fetchall=False
-        )
+        return execute(conn=conn, command=command, auto_commit=True, handle=None, fetchall=False)
     except Exception as e:
         log.warn(f"exec error, sql: {command}")
         raise e
@@ -256,7 +249,8 @@ class DbUtils(object):
     数据库操作
     """
 
-    def __init__(self): ...
+    def __init__(self):
+        ...
 
     def connect_postgresql(self, conf: dict, **kwargs: Any):
         """
@@ -290,15 +284,14 @@ class DbUtils(object):
         """
         return count(conn=conn, command=command)
 
-    def insert_or_update(
-        self,
-        conn,
-        table: str,
-        records: [],
-        primary_key: str = "id",
-        auto_commit=True,
-        auto_close=True,
-    ):
+    def insert_or_update(self,
+                         conn,
+                         table: str,
+                         records: [],
+                         primary_key: str = "id",
+                         auto_commit=True,
+                         auto_close=True,
+                         ):
         """
         数据库插入或更新
         :param conn: 连接（MySQL 或 PostgreSQL）
@@ -308,25 +301,23 @@ class DbUtils(object):
         :param auto_commit: 是否自动提交
         :param auto_close: 是否自动关闭
         """
-        insert_or_update(
-            conn=conn,
-            table=table,
-            records=records,
-            primary_key=primary_key,
-            auto_commit=auto_commit,
-            auto_close=auto_close,
-        )
+        insert_or_update(conn=conn,
+                         table=table,
+                         records=records,
+                         primary_key=primary_key,
+                         auto_commit=auto_commit,
+                         auto_close=auto_close,
+                         )
         ...
 
-    def execute(
-        self,
-        conn,
-        command: str,
-        handle=None,
-        fetchall=False,
-        auto_commit=False,
-        auto_close=True,
-    ):
+    def execute(self,
+                conn,
+                command: str,
+                handle=None,
+                fetchall=False,
+                auto_commit=False,
+                auto_close=True,
+                ):
         """
         执行SQL
         :param conn: 连接（MySQL 或 PostgreSQL）
@@ -335,14 +326,13 @@ class DbUtils(object):
         :param auto_close: 是否自动关闭
         :param handle: 结果处理
         """
-        execute(
-            conn=conn,
-            command=command,
-            handle=handle,
-            fetchall=fetchall,
-            auto_commit=auto_commit,
-            auto_close=auto_close,
-        )
+        execute(conn=conn,
+                command=command,
+                handle=handle,
+                fetchall=fetchall,
+                auto_commit=auto_commit,
+                auto_close=auto_close,
+                )
 
     def execute_sql(self, conn, command: str):
         """

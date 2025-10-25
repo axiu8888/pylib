@@ -1,5 +1,4 @@
 from collections.abc import Callable
-from typing import Optional
 
 
 class FieldExplorer:
@@ -26,7 +25,8 @@ class FieldExplorer:
                 try:
                     attr_value = getattr(obj, attr_name)
                     if not callable(attr_value):  # 过滤方法
-                        results[attr_name] = self._process_value(attr_value, current_depth + 1, value_processor=value_processor)
+                        results[attr_name] = self._process_value(attr_value, current_depth + 1,
+                                                                 value_processor=value_processor)
                 except Exception:
                     results[attr_name] = "<无法访问>"
 
@@ -64,7 +64,8 @@ def map_field_values(obj, path="", separator=":", visited=None):
         if isinstance(obj, dict):
             for key, value in obj.items():
                 current_path = f"{path}{separator}{key}" if path else key
-                if isinstance(value, (dict, list, tuple)) or (hasattr(value, '__dict__') and not isinstance(value, type)):
+                if isinstance(value, (dict, list, tuple)) or (
+                        hasattr(value, '__dict__') and not isinstance(value, type)):
                     fields.update(map_field_values(value, current_path, separator, visited))
                 else:
                     fields[current_path] = value
@@ -81,7 +82,8 @@ def map_field_values(obj, path="", separator=":", visited=None):
             for key, value in obj.__dict__.items():
                 if not key.startswith('_'):  # 过滤私有属性
                     current_path = f"{path}{separator}{key}" if path else key
-                    if isinstance(value, (dict, list, tuple)) or (hasattr(value, '__dict__') and not isinstance(value, type)):
+                    if isinstance(value, (dict, list, tuple)) or (
+                            hasattr(value, '__dict__') and not isinstance(value, type)):
                         fields.update(map_field_values(value, current_path, separator, visited))
                     else:
                         fields[current_path] = value

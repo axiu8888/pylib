@@ -1,5 +1,6 @@
-from openpyxl import load_workbook
 from copy import copy
+
+from openpyxl import load_workbook
 
 from .core import singleton
 
@@ -10,7 +11,8 @@ class ExcelUtils(object):
     excel
     """
 
-    def __init__(self): ...
+    def __init__(self):
+        ...
 
     def read(self, path: str, sheetName: str = None):
         """
@@ -70,7 +72,7 @@ class ExcelUtils(object):
                 startAt = v.find("${")
                 endAt = v.find("}", startAt + 2)
                 if startAt >= 0 and endAt > 2:
-                    field = v[startAt + 2 : endAt].strip()
+                    field = v[startAt + 2: endAt].strip()
                     placeholder = "${" + field + "}"
                     if len(field) > 0:
                         try:
@@ -78,7 +80,7 @@ class ExcelUtils(object):
                                 lindex = field.index("[", 2, None)
                                 rindex = field.rindex("]", 0, None)
                                 arr_field = field[:lindex]
-                                arr_pos = int(field[lindex + 1 : rindex])
+                                arr_pos = int(field[lindex + 1: rindex])
                                 v2 = (
                                     data[arr_field][arr_pos]
                                     if arr_field in data

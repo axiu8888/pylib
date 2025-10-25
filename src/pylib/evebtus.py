@@ -1,5 +1,6 @@
-from pymitter import EventEmitter
 from typing import Any, Callable, TypeVar
+
+from pymitter import EventEmitter
 
 Fun = TypeVar("Fun", bound=Callable[..., Any])
 T = TypeVar("T")

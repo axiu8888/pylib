@@ -17,7 +17,6 @@ import traceback
 import uuid
 import warnings
 from functools import wraps
-from socket import socket, AF_INET, SOCK_DGRAM
 from uuid import UUID
 
 from .logger import get_logger
@@ -182,7 +181,7 @@ class Utils(object):
         if file_path is None:
             return ""
         file_path = self.get_filepath(file_path)
-        return file_path[max(file_path.rfind("/") + 1, 0) :]
+        return file_path[max(file_path.rfind("/") + 1, 0):]
 
     def get_parentdir(self, file_path: str):
         """
@@ -237,7 +236,7 @@ class Utils(object):
             return None
         filename = self.get_filename(file_path)
         return (
-            filename[filename.rindex(suffix) :]
+            filename[filename.rindex(suffix):]
             if filename.rindex(suffix) >= 0
             else None
         )
@@ -260,7 +259,7 @@ class Utils(object):
         else:
             file_path = self.get_filepath(file_path)
             if file_path.rfind("/") > 0:
-                parent_dir = file_path[0 : file_path.rfind("/")]
+                parent_dir = file_path[0: file_path.rfind("/")]
                 if not os.path.exists(parent_dir):
                     os.makedirs(parent_dir)
         if not dir:
@@ -288,7 +287,7 @@ class Utils(object):
         return [sf.replace("\\", "/").replace("//", "/") for sf in sub_files]
 
     def open_utf8(
-        self, file: str, auto_create: bool = False, mode="a+", encoding="utf-8"
+            self, file: str, auto_create: bool = False, mode="a+", encoding="utf-8"
     ):
         """
         打开文件
@@ -430,13 +429,12 @@ class Utils(object):
                 self.createIfNotExist(self.get_parentdir(dest), dir=True)
                 shutil.move(src, dest)
 
-    def file_split(
-        self,
-        file_path: str,
-        encoding="utf-8",
-        max_size: int = 100 * (1024 << 10),
-        dest_dir: str = None,
-    ):
+    def file_split(self,
+                   file_path: str,
+                   encoding="utf-8",
+                   max_size: int = 100 * (1024 << 10),
+                   dest_dir: str = None,
+                   ):
         """
         文件分隔板
         :param file_path: 文件全路径
@@ -519,15 +517,14 @@ class Utils(object):
             lines.append("\n")  # 添加空行分隔不同 Section
         return lines
 
-    def get_option(
-        self,
-        cfg: configparser.ConfigParser,
-        section: str,
-        option: str,
-        default_value: any = None,
-        global_option: any = None,
-        allow_empty: bool = True,
-    ) -> any:
+    def get_option(self,
+                   cfg: configparser.ConfigParser,
+                   section: str,
+                   option: str,
+                   default_value: any = None,
+                   global_option: any = None,
+                   allow_empty: bool = True,
+                   ) -> any:
         """
         获取配置
         :param cfg: 配置对象
@@ -557,9 +554,7 @@ class Utils(object):
         """
         return f"Basic {self.str_to_base64(f'{username}:{password}')}"
 
-    def gzip_file(
-        self, src: str = None, dest_name: str = None, dest_dir: str = None, gzip_level=9
-    ):
+    def gzip_file(self, src: str = None, dest_name: str = None, dest_dir: str = None, gzip_level=9):
         """
         对文件压缩
         :param src: 文件地址
@@ -612,7 +607,7 @@ class Utils(object):
                 return gzip_io
             else:
                 with gzip.GzipFile(
-                    fileobj=gzip_io, mode="wb", compresslevel=gzip_level
+                        fileobj=gzip_io, mode="wb", compresslevel=gzip_level
                 ) as gw:
                     gw.write(data.encode("utf-8"))
                 return gzip_io
@@ -660,68 +655,6 @@ class ShutdownHook(object):
     def register(self, hook):
         """注册"""
         self.hooks.append(hook)
-
-
-class Udp(object):
-    """
-    UDP服务端
-    已过时，建议使用 network.Udp
-    """
-
-    def __init__(self, local_addr="", port=0, on_message=None, rcv_buf_size=1024 << 4):
-        """
-        UDP
-        :param local_addr: 本地地址
-        :param port: 端口
-        :param on_message: 处理函数
-        :param rcv_buf_size: 接收的缓冲区大小
-        """
-        if on_message is not None:
-            self.on_message = on_message
-        self.__active__ = True
-        self.local_addr = (local_addr, port)
-        self.rcv_buf_size = rcv_buf_size
-        # self.__socket__ = None
-        # self.__thread__ = None
-
-        self.__socket__ = socket(AF_INET, SOCK_DGRAM)
-        self.__socket__.bind(self.local_addr)
-        self.address = self.__socket__.getsockname()
-        self.__thread__ = utils.start_thread(
-            name="udp-" + str(self.port()), daemon=True, target=self._receiver
-        )
-
-    def port(self) -> int:
-        """本地监听中的端口"""
-        return self.address[1]
-
-    def _receiver(self):
-        """接收UDP数据"""
-        while self.__active__:
-            try:
-                packet = self.__socket__.recvfrom(self.rcv_buf_size)
-                data = packet[0]  # 存储接收的数据
-                addr = packet[1]  # 远程地址
-                if self.on_message is None:
-                    log.debug(f"{addr} ==>: {data}")
-                    pass  # ignored
-                else:
-                    self.on_message(data, addr)
-            except Exception as e:
-                logging.exception(e)
-
-    def send(self, data, address):
-        """
-        发送消息
-        :param data: 数据
-        :param address: 地址
-        """
-        self.__socket__.sendto(data, address)
-
-    def close(self):
-        """关闭"""
-        self.__active__ = False
-        self.__socket__.close()
 
 
 class DatePreprocessor:
@@ -877,10 +810,10 @@ class DateUtils:
         return self.fmt(date, self.YmdHMSF, None)
 
     def fmt(
-        self,
-        date: datetime.datetime | float | int,
-        pattern=YmdHMS,
-        tz: str | datetime.tzinfo = None,
+            self,
+            date: datetime.datetime | float | int,
+            pattern=YmdHMS,
+            tz: str | datetime.tzinfo = None,
     ) -> str:
         """
         格式化时间，默认为：yyyy-MM-dd HH:mm:ss
@@ -1028,20 +961,17 @@ class DateUtils:
         :param day: 天
         :returns 返回时间戳
         """
-        return self.get_specific_time(
-            year=year, month=month, day=day, hour=0, minute=0, second=0, microsecond=0
-        )
+        return self.get_specific_time(year=year, month=month, day=day, hour=0, minute=0, second=0, microsecond=0)
 
-    def get_specific_time(
-        self,
-        year=None,
-        month=None,
-        day=None,
-        hour=None,
-        minute=None,
-        second=None,
-        microsecond=None,
-    ):
+    def get_specific_time(self,
+                          year=None,
+                          month=None,
+                          day=None,
+                          hour=None,
+                          minute=None,
+                          second=None,
+                          microsecond=None,
+                          ):
         """
         获取具体时间
         :param year: 年
@@ -1074,9 +1004,7 @@ class DateUtils:
         :param microsecond: 毫秒
         :returns 返回时间戳
         """
-        return self.get_after(
-            days=-1, hour=hour, minute=minute, second=second, microsecond=microsecond
-        )
+        return self.get_after(days=-1, hour=hour, minute=minute, second=second, microsecond=microsecond)
 
     def get_tomorrow(self, hour=None, minute=None, second=None, microsecond=None):
         """
@@ -1087,13 +1015,9 @@ class DateUtils:
         :param microsecond: 毫秒
         :returns 返回时间戳
         """
-        return self.get_after(
-            days=1, hour=hour, minute=minute, second=second, microsecond=microsecond
-        )
+        return self.get_after(days=1, hour=hour, minute=minute, second=second, microsecond=microsecond)
 
-    def get_after(
-        self, days=None, hour=None, minute=None, second=None, microsecond=None
-    ):
+    def get_after(self, days=None, hour=None, minute=None, second=None, microsecond=None):
         """
         获取某个天数后的时间
         :param days: 天，如3天前就是days=-3，3天后就是days=3
@@ -1121,29 +1045,27 @@ dateutils = DateUtils()
 
 # 自定义 JSON 编码器处理 datetime 类型的对象
 class JsonEncoder(json.JSONEncoder):
-    def __init__(
-        self,
-        *,
-        skipkeys=False,
-        ensure_ascii=True,
-        check_circular=True,
-        allow_nan=True,
-        sort_keys=False,
-        indent=None,
-        separators=None,
-        default=None,
-        pattern="%Y-%m-%d %H:%M:%S",
-    ):
-        super().__init__(
-            skipkeys=skipkeys,
-            ensure_ascii=ensure_ascii,
-            check_circular=check_circular,
-            allow_nan=allow_nan,
-            sort_keys=sort_keys,
-            indent=indent,
-            separators=separators,
-            default=default,
-        )
+    def __init__(self,
+                 *,
+                 skipkeys=False,
+                 ensure_ascii=True,
+                 check_circular=True,
+                 allow_nan=True,
+                 sort_keys=False,
+                 indent=None,
+                 separators=None,
+                 default=None,
+                 pattern="%Y-%m-%d %H:%M:%S",
+                 ):
+        super().__init__(skipkeys=skipkeys,
+                         ensure_ascii=ensure_ascii,
+                         check_circular=check_circular,
+                         allow_nan=allow_nan,
+                         sort_keys=sort_keys,
+                         indent=indent,
+                         separators=separators,
+                         default=default,
+                         )
         self.pattern = pattern
 
     def default(self, obj):
@@ -1162,63 +1084,59 @@ class JsonEncoder(json.JSONEncoder):
             raise e
 
     @staticmethod
-    def dumps(
-        obj,
-        *,
-        skipkeys=False,
-        ensure_ascii=False,
-        check_circular=True,
-        allow_nan=True,
-        cls=None,
-        indent=4,
-        separators=(", ", ": "),
-        default=None,
-        sort_keys=False,
-        **kw,
-    ):
+    def dumps(obj,
+              *,
+              skipkeys=False,
+              ensure_ascii=False,
+              check_circular=True,
+              allow_nan=True,
+              cls=None,
+              indent=4,
+              separators=(", ", ": "),
+              default=None,
+              sort_keys=False,
+              **kw,
+              ):
         cls = JsonEncoder if cls is None else cls
-        return json.dumps(
-            obj,
-            skipkeys=skipkeys,
-            ensure_ascii=ensure_ascii,
-            check_circular=check_circular,
-            allow_nan=allow_nan,
-            cls=cls,
-            indent=indent,
-            separators=separators,
-            default=default,
-            sort_keys=sort_keys,
-            **kw,
-        )
+        return json.dumps(obj,
+                          skipkeys=skipkeys,
+                          ensure_ascii=ensure_ascii,
+                          check_circular=check_circular,
+                          allow_nan=allow_nan,
+                          cls=cls,
+                          indent=indent,
+                          separators=separators,
+                          default=default,
+                          sort_keys=sort_keys,
+                          **kw,
+                          )
 
     @staticmethod
-    def dumps2(
-        obj,
-        *,
-        skipkeys=False,
-        ensure_ascii=False,
-        check_circular=True,
-        allow_nan=True,
-        cls=None,
-        indent=None,
-        separators=(",", ":"),
-        default=None,
-        sort_keys=False,
-        **kw,
-    ):
-        return JsonEncoder.dumps(
-            obj,
-            skipkeys=skipkeys,
-            ensure_ascii=ensure_ascii,
-            check_circular=check_circular,
-            allow_nan=allow_nan,
-            cls=cls,
-            indent=indent,
-            separators=separators,
-            default=default,
-            sort_keys=sort_keys,
-            **kw,
-        )
+    def dumps2(obj,
+               *,
+               skipkeys=False,
+               ensure_ascii=False,
+               check_circular=True,
+               allow_nan=True,
+               cls=None,
+               indent=None,
+               separators=(",", ":"),
+               default=None,
+               sort_keys=False,
+               **kw,
+               ):
+        return JsonEncoder.dumps(obj,
+                                 skipkeys=skipkeys,
+                                 ensure_ascii=ensure_ascii,
+                                 check_circular=check_circular,
+                                 allow_nan=allow_nan,
+                                 cls=cls,
+                                 indent=indent,
+                                 separators=separators,
+                                 default=default,
+                                 sort_keys=sort_keys,
+                                 **kw,
+                                 )
 
     @staticmethod
     def load(file: str, mode="r", encoding="UTF-8", remove_comments: bool = False):
@@ -1276,16 +1194,16 @@ class JsonEncoder(json.JSONEncoder):
                 escape = True
                 result.append(char)
             # 处理注释（不在字符串中时）
-            elif not in_string and i + 1 < n and json_str[i : i + 2] == "//":
+            elif not in_string and i + 1 < n and json_str[i: i + 2] == "//":
                 # 找到行尾
                 while i < n and json_str[i] != "\n":
                     i += 1
                 # 保留换行符
                 if i < n and json_str[i] == "\n":
                     result.append("\n")
-            elif not in_string and i + 1 < n and json_str[i : i + 2] == "/*":
+            elif not in_string and i + 1 < n and json_str[i: i + 2] == "/*":
                 # 找到注释结束
-                while i + 1 < n and json_str[i : i + 2] != "*/":
+                while i + 1 < n and json_str[i: i + 2] != "*/":
                     i += 1
                 i += 2  # 跳过 '*/'
                 continue

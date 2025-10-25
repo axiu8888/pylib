@@ -16,11 +16,11 @@ __loggers__ = {}
 
 
 def basicConfig(
-    level: int = global_level,
-    format: str = global_fmt,
-    datefmt: str = global_datefmt,
-    filename: str = None,
-    encoding: str = "utf-8",
+        level: int = global_level,
+        format: str = global_fmt,
+        datefmt: str = global_datefmt,
+        filename: str = None,
+        encoding: str = "utf-8",
 ):
     logging.basicConfig(
         level=level,
@@ -42,9 +42,7 @@ class CustomHandler(logging.StreamHandler):
         if not os.path.exists(os.path.dirname(filename)):
             os.makedirs(os.path.dirname(filename))
         handler = logging.FileHandler(filename, mode, encoding, delay)
-        handler.setFormatter(
-            CustomFormatter(global_fmt, datefmt=global_datefmt)
-        )  # 使用自定义 Formatter
+        handler.setFormatter(CustomFormatter(global_fmt, datefmt=global_datefmt))  # 使用自定义 Formatter
         self.handler = handler
 
     def emit(self, record):
@@ -68,9 +66,7 @@ class CustomFormatter(logging.Formatter):
         if datefmt:
             s = datetime.datetime.fromtimestamp(record.created).strftime(datefmt)
         else:
-            t = datetime.datetime.fromtimestamp(record.created).strftime(
-                "%Y-%m-%d %H:%M:%S"
-            )
+            t = datetime.datetime.fromtimestamp(record.created).strftime("%Y-%m-%d %H:%M:%S")
             s = f"{t}.{int(record.msecs):03d}"
         return s
 
@@ -100,7 +96,7 @@ def __add_handler__(log: logging.Logger, filename: str, timed_rotating: bool):
 
 
 def __new__(
-    name: str = None, level: int = global_level, filename=None, timed_rotating=False
+        name: str = None, level: int = global_level, filename=None, timed_rotating=False
 ) -> logging.Logger:
     log = logging.getLogger(name)
     log.setLevel(level)
@@ -170,7 +166,7 @@ def print(log: logging.Logger, level: int, msg: str) -> None:
 
 # 获取日志记录器
 def get_logger(
-    name: str = "root", level: int = global_level, filename=None, timed_rotating=False
+        name: str = "root", level: int = global_level, filename=None, timed_rotating=False
 ) -> logging.Logger | ILogger:
     if name in __loggers__:
         log = __loggers__[name]
@@ -213,7 +209,6 @@ def setLogLevel(level: str, log: logging.Logger):
         log.setLevel(logging.CRITICAL)
     else:
         log.setLevel(logging.INFO)
-
 
 # 测试日志记录
 # log.info('start....')

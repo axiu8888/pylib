@@ -5,7 +5,6 @@ from ..core import utils
 from ..influx import LineProtocol
 from ..logger import get_logger
 
-
 log = get_logger()
 
 
@@ -208,8 +207,8 @@ def copy_high_low(src, src_pos, dest, dest_pos, length):
         low[i] = src[src_pos + i] & 0xFF
 
     # 将高位和低位数据写入目标数组的指定位置
-    dest[dest_pos : dest_pos + high_size] = high
-    dest[dest_pos + high_size : dest_pos + high_size + length] = low
+    dest[dest_pos: dest_pos + high_size] = high
+    dest[dest_pos + high_size: dest_pos + high_size + length] = low
 
 
 def create_header(deviceId: str, is1A: bool):
