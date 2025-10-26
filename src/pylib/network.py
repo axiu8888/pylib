@@ -29,6 +29,10 @@ class Connector(object):
         """是否已连接"""
         pass
 
+    def connector_on_failure(self, e: Exception):
+        """ 连接失败 """
+        ...
+
 
 class AutoConnector:
     """
@@ -39,37 +43,34 @@ class AutoConnector:
     :param unit: 间隔的时间单位，默认秒
     """
 
-    def __init__(
-            self,
-            target: Connector,
-            interval: float = 30,
-            unit=looper.TimeUnit.SECONDS,
-            my_looper: looper.Looper = None,
-    ):
+    def __init__(self,
+                 target: Connector,
+                 interval: float = 30,
+                 unit=looper.TimeUnit.SECONDS,
+                 my_looper: looper.Looper = None,
+                 ):
         self.target = target
         self.interval = unit.to_second(interval)
         self.__future__: looper.ScheduledFuture[object] = None
-        self.__trying__ = False
+        self.__lock__ = False
         self.my_looper = my_looper or __network_looper__
         self.in_loop = __network_looper__.run
         pass
 
     def __connect__(self):
         try:
-            if self.target.connector_is_connected() or self.__trying__:
+            if self.target.connector_is_connected() or self.__lock__:
                 return  # 正在尝试，不做处理
-            self.__trying__ = True
+            self.__lock__ = True
             if not self.target.connector_is_connected():
                 self.target.connector_connect()
         except Exception as e:
-            log.warn("auto reconnect error: {}".format(e))
+            self.target.connector_on_failure(e)
         finally:
-            self.__trying__ = False
+            self.__lock__ = False
         pass
 
-    def start(
-            self, auto: bool = None, interval: float = None, unit=looper.TimeUnit.SECONDS
-    ):
+    def start(self, auto: bool = None, interval: float = None, unit=looper.TimeUnit.SECONDS):
         """
         开始自动连接
         :param auto: 是否自动连接
