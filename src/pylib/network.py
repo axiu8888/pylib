@@ -54,7 +54,7 @@ class AutoConnector:
         self.__future__: looper.ScheduledFuture[object] = None
         self.__lock__ = False
         self.my_looper = my_looper or __network_looper__
-        self.in_loop = __network_looper__.run
+        self.in_loop = self.my_looper.run
         pass
 
     def __connect__(self):
@@ -311,8 +311,119 @@ class TcpServer(object):
         pass
 
 
+class TcpClientConnector(Connector):
+
+    def __init__(self, target: TcpClient):
+        self.target = target
+        pass
+
+    def connector_connect(self):
+        self.target.in_loop(self.target.__connect__(False))
+
+    def connector_is_connected(self) -> bool:
+        return self.target.is_connected()
+
+
 class TcpClient(object):
 
-    def __init__(self, address: Tuple[str, int]):
+    def __init__(self,
+                 address: Tuple[str, int],
+                 limit: int = 1024 << 10,
+                 ssl=None,
+                 buffer_size: int = 4 * (1024 << 10),
+                 auto_connect=False,
+                 reconnect_interval=30,
+                 my_looper: looper.Looper = None, ):
         self.address = address
+        self.limit = limit
+        self.ssl = ssl
+        self.buffer_size = buffer_size
+        self.auto_connect = auto_connect
+        self.reconnect_interval = reconnect_interval
+        self.my_looper = my_looper or __network_looper__
+        self.in_loop = self.my_looper.run
+
+        self.__reader__: asyncio.StreamReader = None
+        self.__writer__: asyncio.StreamWriter = None
+
+        connector = TcpClientConnector(target=self)
+        self.auto_connector = AutoConnector(target=connector,
+                                            interval=self.reconnect_interval,
+                                            my_looper=self.my_looper)
+
+        self.__connected__ = False
+        self.__disconnected__ = False
         pass
+
+    def on_exp(self, e: Exception):
+        logging.exception(e)
+
+    async def __connect__(self, throw=True):
+        try:
+            reader, writer = await asyncio.open_connection(host=self.address[0],
+                                                           port=self.address[1],
+                                                           limit=self.limit,
+                                                           ssl=self.ssl)
+            self.__reader__ = reader
+            self.__writer__ = writer
+            self.__connected__ = True
+
+            async def do_read():
+                while self.is_connected():
+                    try:
+                        data = await reader.read(self.buffer_size)
+                        if data:
+                            log.info(f"[{self.address}] data[{len(data)}] -->: {data.decode('utf-8')}")
+                        else:
+                            self.__reader__ = None
+                            self.__writer__ = None
+                            self.__connected__ = False
+                            writer.close()
+                            await writer.wait_closed()
+                            log.info(f"[{self.address}] 客户端连接断开...")
+                    except Exception as e:
+                        self.on_exp(e)
+
+            self.in_loop(do_read())
+        except (ConnectionRefusedError, OSError) as e:
+            self.__connected__ = False
+            if throw:
+                raise e
+            self.on_exp(e)
+        except asyncio.CancelledError:
+            pass
+
+    def is_connected(self):
+        return self.__writer__ is not None and self.__connected__
+
+    def connect(self, auto_connect: bool = None):
+        if self.__connected__:
+            return
+        if auto_connect is not None:
+            self.auto_connect = auto_connect
+        self.__disconnected__ = False
+        if self.auto_connect:
+            self.auto_connector.start(auto=self.auto_connect, interval=self.reconnect_interval)
+        else:
+            self.in_loop(self.__connect__()).result()
+
+    def disconnect(self):
+        try:
+            if self.__writer__ is not None:
+                self.__writer__.close()
+                self.in_loop(self.__writer__.wait_closed()).result()
+        finally:
+            self.__disconnected__ = True
+            self.__connected__ = False
+            self.__reader__ = None
+            self.__writer__ = None
+        pass
+
+    def send(self, msg: str | bytes | bytearray):
+        if self.is_connected():
+            if isinstance(msg, str):
+                self.__writer__.write(msg.encode("UTF-8"))
+            else:
+                self.__writer__.write(msg)
+        else:
+            raise Exception("客户端未连接")

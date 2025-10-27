@@ -96,8 +96,6 @@ class Connector(network.Connector):
     def connector_is_connected(self) -> bool:
         return self.target.is_connected()
 
-    ...
-
 
 class MQTTClient:
     """MQTT 客户端，支持自动重连"""
