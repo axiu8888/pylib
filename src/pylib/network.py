@@ -221,6 +221,7 @@ class TcpServer(object):
                  name: str = None,
                  listener: TcpServerListener = None,
                  rcv_buf_size: int = 1024 << 4,
+                 my_looper: looper.Looper = None,
                  ):
         self.name = name
         self.listener = (
@@ -235,8 +236,8 @@ class TcpServer(object):
         self.server = None
         self.__thread__ = None
         self.__clients__ = dict()
-        self.looper = __network_looper__
-        self.looper_run = __network_looper__.run
+        self.my_looper = my_looper or __network_looper__
+        self.in_loop = self.my_looper.run
         ...
 
     def __exp__(self, e: Exception):
@@ -307,21 +308,31 @@ class TcpServer(object):
             await self.server.close()
             self.server = None
 
-        self.looper_run(async_close())
+        self.in_loop(async_close())
         pass
 
 
-class TcpClientConnector(Connector):
+class TcpClientListener(object):
+    """TCP客户端监听"""
 
-    def __init__(self, target: TcpClient):
-        self.target = target
+    def __init__(self, log_level=logging.DEBUG):
+        self.log_level = log_level
         pass
 
-    def connector_connect(self):
-        self.target.in_loop(self.target.__connect__(False))
+    def on_connected(self, client: TcpClient):
+        if log.checkLevel(self.log_level):
+            log.print(self.log_level, f"[TcpClient][{client.address}] on_connected")
+        pass
 
-    def connector_is_connected(self) -> bool:
-        return self.target.is_connected()
+    def on_disconnected(self, client: TcpClient, auto: bool = False):
+        if log.checkLevel(self.log_level):
+            log.print(self.log_level, f"[TcpClient][{client.address}] on_disconnected")
+        pass
+
+    def on_message(self, client: TcpClient, data: bytes):
+        if log.checkLevel(self.log_level):
+            log.print(self.log_level, f"[TcpClient][{client.address}] on_message: {data}")
+        pass
 
 
 class TcpClient(object):
@@ -333,6 +344,7 @@ class TcpClient(object):
                  buffer_size: int = 4 * (1024 << 10),
                  auto_connect=False,
                  reconnect_interval=30,
+                 listener: TcpClientListener = None,
                  my_looper: looper.Looper = None, ):
         self.address = address
         self.limit = limit
@@ -340,13 +352,16 @@ class TcpClient(object):
         self.buffer_size = buffer_size
         self.auto_connect = auto_connect
         self.reconnect_interval = reconnect_interval
+        self.listener = listener
         self.my_looper = my_looper or __network_looper__
         self.in_loop = self.my_looper.run
 
         self.__reader__: asyncio.StreamReader = None
         self.__writer__: asyncio.StreamWriter = None
 
-        connector = TcpClientConnector(target=self)
+        connector = Connector()
+        connector.connector_connect = lambda: self.in_loop(self.__connect__(False))
+        connector.connector_is_connected = lambda: self.is_connected()
         self.auto_connector = AutoConnector(target=connector,
                                             interval=self.reconnect_interval,
                                             my_looper=self.my_looper)
@@ -373,18 +388,19 @@ class TcpClient(object):
                     try:
                         data = await reader.read(self.buffer_size)
                         if data:
-                            log.info(f"[{self.address}] data[{len(data)}] -->: {data.decode('utf-8')}")
+                            self.listener.on_message(client=self, data=data)
                         else:
                             self.__reader__ = None
                             self.__writer__ = None
                             self.__connected__ = False
                             writer.close()
                             await writer.wait_closed()
-                            log.info(f"[{self.address}] 客户端连接断开...")
+                            self.listener.on_disconnected(client=self, auto=not self.__disconnected__)
                     except Exception as e:
                         self.on_exp(e)
 
             self.in_loop(do_read())
+            self.listener.on_connected(client=self)
         except (ConnectionRefusedError, OSError) as e:
             self.__connected__ = False
             if throw:
@@ -412,6 +428,7 @@ class TcpClient(object):
             if self.__writer__ is not None:
                 self.__writer__.close()
                 self.in_loop(self.__writer__.wait_closed()).result()
+                self.listener.on_disconnected(client=self, auto=False)
         finally:
             self.__disconnected__ = True
             self.__connected__ = False
@@ -425,5 +442,6 @@ class TcpClient(object):
                 self.__writer__.write(msg.encode("UTF-8"))
             else:
                 self.__writer__.write(msg)
+            self.in_loop(self.__writer__.drain()).result()
         else:
-            raise Exception("客户端未连接")
+            raise Exception(f"TCP客户端未连接，address: {self.address}")
