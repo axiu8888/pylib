@@ -1,7 +1,7 @@
 import logging
 import time
 
-from src.pylib import get_logger, network
+from src.pylib import get_logger, network, dateutils
 
 log = get_logger()
 log.setLevel(logging.DEBUG)
@@ -18,12 +18,24 @@ def test_tcpserver():
     ...
 
 
+def test_tcpclient():
+    tl = network.TcpClientListener(log_level=logging.INFO)
+    client = network.TcpClient(address=('127.0.0.1', 80),
+                               auto_connect=True,
+                               reconnect_interval=10,
+                               listener=tl)
+    client.connect()
+    while True:
+        if client.is_connected():
+            client.send(f'date: {dateutils.fmtnow()}')
+        time.sleep(1)
+    ...
+
 if __name__ == '__main__':
     print("\n")
 
-
     # 启动TCP服务端
-    test_tcpserver()
-    # test_asyncio_tcpserver()
+    # test_tcpserver()
+    test_tcpclient()
 
     ...

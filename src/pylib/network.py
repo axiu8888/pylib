@@ -4,6 +4,7 @@ import abc
 import asyncio
 import logging
 import socket
+from abc import ABC
 from typing import Optional, Tuple
 
 from . import looper, utils
@@ -14,7 +15,7 @@ log = get_logger()
 __network_looper__: looper.Looper = looper.Looper("NetworkLooper")
 
 
-class Connector(object):
+class Connector(object, ABC):
     """
     连接器
     """
