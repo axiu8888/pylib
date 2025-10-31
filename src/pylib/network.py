@@ -15,7 +15,7 @@ log = get_logger()
 __network_looper__: looper.Looper = looper.Looper("NetworkLooper")
 
 
-class Connector(object, ABC):
+class Connector(ABC):
     """
     连接器
     """
@@ -23,16 +23,16 @@ class Connector(object, ABC):
     @abc.abstractmethod
     def connector_connect(self):
         """连接"""
-        pass
+        raise IOError("请实现[ connector_connect ]函数")
 
     @abc.abstractmethod
     def connector_is_connected(self) -> bool:
         """是否已连接"""
-        pass
+        raise IOError("请实现[ connector_is_connected ]函数")
 
     def connector_on_failure(self, e: Exception):
         """ 连接失败 """
-        ...
+        pass
 
 
 class AutoConnector:
@@ -71,7 +71,7 @@ class AutoConnector:
             self.__lock__ = False
         pass
 
-    def start(self, auto: bool = None, interval: float = None, unit=looper.TimeUnit.SECONDS):
+    def start(self, auto: bool = None, delay: int = None, interval: float = None, unit=looper.TimeUnit.SECONDS):
         """
         开始自动连接
         :param auto: 是否自动连接
@@ -80,15 +80,16 @@ class AutoConnector:
         """
         if interval is not None and self.interval != unit.to_second(interval):
             self.interval = unit.to_second(interval)
+        if delay is None:
+            delay = self.interval
         if auto:
             if self.__future__:
                 self.__future__.cancel(True)
-            self.__future__ = looper.executor.schedule_at_fixed_rate(
-                self.__connect__,
-                initial_delay=0,
-                period=max(self.interval, 1),
-                unit=looper.TimeUnit.SECONDS,
-            )
+            self.__future__ = looper.executor.schedule_at_fixed_rate(self.__connect__,
+                                                                     initial_delay=delay,
+                                                                     period=max(self.interval, 1),
+                                                                     unit=looper.TimeUnit.SECONDS,
+                                                                     )
         else:
             self.stop()
         pass
@@ -420,7 +421,7 @@ class TcpClient(object):
             self.auto_connect = auto_connect
         self.__disconnected__ = False
         if self.auto_connect:
-            self.auto_connector.start(auto=self.auto_connect, interval=self.reconnect_interval)
+            self.auto_connector.start(auto=self.auto_connect, delay=0, interval=self.reconnect_interval)
         else:
             self.in_loop(self.__connect__()).result()
 
