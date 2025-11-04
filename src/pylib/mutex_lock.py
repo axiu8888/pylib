@@ -11,12 +11,12 @@ from winerror import ERROR_ALREADY_EXISTS
 # windows单体应用
 
 
-def lock(mutex_name: str, target):
+def lock(mutex_name: str, target, error_msg: str = "另一个实例已经在运行。"):
     # 创建互斥体
     mutex = win32event.CreateMutex(None, False, mutex_name)
     last_error = win32api.GetLastError()
     if last_error == ERROR_ALREADY_EXISTS:
-        logging.warning("另一个实例已经在运行。")
+        logging.warning(error_msg)
         win32api.CloseHandle(mutex)
         sys.exit(1)
     else:
