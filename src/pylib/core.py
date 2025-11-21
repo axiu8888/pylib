@@ -43,6 +43,27 @@ class singleton(object):
         return self.instance
 
 
+class PlatformUtils:
+
+    @classmethod
+    def isWindows(cls):
+        return platform.system().lower() == "windows"
+
+    @classmethod
+    def isLinux(cls):
+        return platform.system().lower() == "linux"
+
+    @classmethod
+    def isMac(cls):
+        return platform.system().lower() == "darwin"
+
+    @classmethod
+    def isArm(cls):
+        import platform
+        machine = platform.machine().lower()
+        return machine.startswith(("arm", "aarch64")) or machine == "arm64"
+
+
 @singleton
 class Utils(object):
     def __init__(self):
