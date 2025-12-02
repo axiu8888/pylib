@@ -1443,7 +1443,7 @@ class CombinePacket(object):
         if pkg0 is None:
             return None
 
-        realtime: bool = cp.type.is_realtime()
+        realtime: bool = cp.type.is_realtime
         packet = bytearray([0] * (670 if realtime and pkg3 else 545))
         # 包头(2) + 长度(2) + 设备ID(4) + 包类型(1) + 包序号(4) ==>: 13
         binary.arraycopy(pkg0, 0, packet, 0, 13)  # total(0, 13]
