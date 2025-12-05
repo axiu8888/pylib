@@ -21,6 +21,7 @@ setup(
         "influxdb>=5.3.2",
         "msgpack>=1.1.0",
         "paho-mqtt>=2.1.0",  # mqtt
+        "watchdog>=3.0.0",  # 文件监听
         "bleak>=0.22.3",  # 蓝牙
         "openpyxl>=3.1.5",  # excel
         "pymitter>=1.1.3",  # eventbus
