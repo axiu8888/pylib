@@ -14,11 +14,12 @@ class ExcelUtils(object):
     def __init__(self):
         ...
 
-    def read(self, path: str, sheetName: str = None):
+    def read(self, path: str, sheetName: str = None, useName: bool = True, useHead: bool = True) -> list:
         """
         读取excel
         :param path: xlsx 文件地址
         :param sheetName:  读取的sheet名称
+        :param useName: 是否使用 key:value 的方式
         :return: 返回
         """
         # 加载工作簿
@@ -31,7 +32,7 @@ class ExcelUtils(object):
         items = []
         i = 0
         for row in sheet.iter_rows():
-            if i == 0:
+            if useHead and i == 0:
                 for cell in row:
                     while len(heads) < cell.column:
                         heads.append(None)
@@ -39,13 +40,17 @@ class ExcelUtils(object):
             else:
                 item = dict({})
                 for cell in row:
-                    head = heads[cell.column - 1]
-                    name = (
-                        head.value
-                        if head.value is not None
-                        else f"[{head.row},{head.column}]"
-                    )
-                    item[name] = cell.value
+                    head = heads[cell.column - 1] if useHead else cell
+                    if useName:
+                        name = (
+                            head.value
+                            if head.value is not None
+                            else f"[{head.row},{head.column}]"
+                        )
+                        item[name] = cell.value
+                    else:
+                        name = f"[{head.row},{head.column}]"
+                        item[name] = [None, cell.value, head.row, head.column]
                 items.append(item)
                 ...
             i = i + 1

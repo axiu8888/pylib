@@ -195,14 +195,15 @@ class Utils(object):
             "" if file_path is None else file_path.replace("\\", "/").replace("//", "/")
         )
 
-    def get_filename(self, file_path: str):
+    def get_filename(self, file_path: str, trim_suffix: bool = False):
         """
         获取文件名
         """
         if file_path is None:
             return ""
         file_path = self.get_filepath(file_path)
-        return file_path[max(file_path.rfind("/") + 1, 0):]
+        name = file_path[max(file_path.rfind("/") + 1, 0):]
+        return name[0:name.rindex('.')] if trim_suffix else name
 
     def get_parentdir(self, file_path: str):
         """
@@ -634,6 +635,15 @@ class Utils(object):
                 return gzip_io
         finally:
             gzip_io.seek(0)
+
+    def itr_symbol(self, symbol: str = '-', count: int = 150) -> str:
+        """
+        迭代符号
+        :param symbol: 符号，默认 -
+        :param count: 数量，默认150
+        :return: 返回字符
+        """
+        return f"\n{''.join([symbol for i in range(count)])}\n"
 
 
 utils = Utils()
@@ -1096,6 +1106,8 @@ class JsonEncoder(json.JSONEncoder):
             return obj.strftime(self.pattern)
         elif isinstance(obj, datetime.date):
             return obj.strftime("%Y-%m-%d")
+        elif isinstance(obj, datetime.time):
+            return obj.strftime("%H:%M:%S")
         elif isinstance(obj, decimal.Decimal):
             return float(obj)
         try:
