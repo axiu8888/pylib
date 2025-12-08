@@ -187,32 +187,32 @@ class Utils(object):
                 del target[k]
         return target
 
-    def get_filepath(self, file_path: str):
+    def filepath(self, filepath: str, ifNone: str = ''):
         """
         格式化文件路径
         """
-        return (
-            "" if file_path is None else file_path.replace("\\", "/").replace("//", "/")
-        )
+        if filepath is None:
+            return ifNone
+        return filepath.replace("\\", "/").replace("//", "/")
 
-    def get_filename(self, file_path: str, trim_suffix: bool = False):
+    def get_filename(self, filepath: str, trim_suffix: bool = False):
         """
         获取文件名
         """
-        if file_path is None:
+        if filepath is None:
             return ""
-        file_path = self.get_filepath(file_path)
-        name = file_path[max(file_path.rfind("/") + 1, 0):]
+        filepath = self.filepath(filepath)
+        name = filepath[max(filepath.rfind("/") + 1, 0):]
         return name[0:name.rindex('.')] if trim_suffix else name
 
-    def get_parentdir(self, file_path: str):
+    def get_parentdir(self, filepath: str):
         """
         获取父目录
         """
-        if file_path is None:
+        if filepath is None:
             return ""
-        file_path = self.get_filepath(file_path)
-        return file_path[: max(file_path.rfind("/"), 0)]
+        filepath = self.filepath(filepath)
+        return filepath[: max(filepath.rfind("/"), 0)]
 
     def get_tmpdir(self):
         """
@@ -220,74 +220,74 @@ class Utils(object):
         """
         return tempfile.gettempdir()
 
-    def delete_if_empty(self, file_path: str | list):
+    def delete_if_empty(self, filepath: str | list):
         """
         删除文件或目录
         """
-        if isinstance(file_path, list):
-            for file in file_path:
+        if isinstance(filepath, list):
+            for file in filepath:
                 self.delete_if_empty(file)
             return
-        if os.path.isdir(file_path):
-            if len(os.listdir(file_path)) > 0:
+        if os.path.isdir(filepath):
+            if len(os.listdir(filepath)) > 0:
                 return
-            self.delete_file(file_path)
+            self.delete_file(filepath)
 
-    def delete_file(self, file_path: str | list):
+    def delete_file(self, filepath: str | list):
         """
         删除文件或目录
         """
-        if isinstance(file_path, list):
-            for file in file_path:
+        if isinstance(filepath, list):
+            for file in filepath:
                 self.delete_file(file)
             return
-        if os.path.isdir(file_path):
-            subfiles = self.list_files(file_path, multi_level=False, only_file=False)
+        if os.path.isdir(filepath):
+            subfiles = self.list_files(filepath, multi_level=False, only_file=False)
             for subfile in subfiles:
                 self.delete_file(subfile)
-            os.removedirs(file_path)
+            os.removedirs(filepath)
         else:
-            if os.path.exists(file_path):
-                os.remove(path=file_path)
+            if os.path.exists(filepath):
+                os.remove(path=filepath)
 
-    def get_file_suffix(self, file_path: str, suffix="."):
+    def get_file_suffix(self, filepath: str, suffix="."):
         """
         获取文件名
         """
-        if file_path is None:
+        if filepath is None:
             return None
-        filename = self.get_filename(file_path)
+        filename = self.get_filename(filepath)
         return (
             filename[filename.rindex(suffix):]
             if filename.rindex(suffix) >= 0
             else None
         )
 
-    def mkdirs(self, file_path: str):
+    def mkdirs(self, filepath: str):
         """
         创建目录
         """
-        return self.createIfNotExist(file_path=file_path, dir=True)
+        return self.createIfNotExist(filepath=filepath, dir=True)
 
-    def createIfNotExist(self, file_path: str, dir=False):
+    def createIfNotExist(self, filepath: str, dir=False):
         """
         创建文件或目录，如果不存在，就创建
         """
-        file_path = file_path.replace("\\", "/").replace("//", "/")
-        if os.path.exists(file_path):
-            return file_path
+        filepath = self.filepath(filepath)
+        if os.path.exists(filepath):
+            return filepath
         elif dir:
-            os.makedirs(file_path)
+            os.makedirs(filepath)
         else:
-            file_path = self.get_filepath(file_path)
-            if file_path.rfind("/") > 0:
-                parent_dir = file_path[0: file_path.rfind("/")]
+            filepath = self.filepath(filepath)
+            if filepath.rfind("/") > 0:
+                parent_dir = filepath[0: filepath.rfind("/")]
                 if not os.path.exists(parent_dir):
                     os.makedirs(parent_dir)
         if not dir:
-            with open(file_path, "w") as f:
+            with open(filepath, "w") as f:
                 pass
-        return file_path
+        return filepath
 
     def list_files(self, dir: str, multi_level: bool = False, only_file: bool = False):
         """
@@ -452,23 +452,23 @@ class Utils(object):
                 shutil.move(src, dest)
 
     def file_split(self,
-                   file_path: str,
+                   filepath: str,
                    encoding="utf-8",
                    max_size: int = 100 * (1024 << 10),
                    dest_dir: str = None,
                    ):
         """
         文件分隔板
-        :param file_path: 文件全路径
+        :param filepath: 文件全路径
         :param encoding: 文件编码
         :param max_size: 最大长度
         :param dest_dir: 目标目录
         :return: 返回分割的文件地址
         """
-        if os.path.exists(file_path) and os.path.getsize(file_path) > max_size:
-            dest_dir = os.path.dirname(file_path) if dest_dir is None else dest_dir
+        if os.path.exists(filepath) and os.path.getsize(filepath) > max_size:
+            dest_dir = os.path.dirname(filepath) if dest_dir is None else dest_dir
             out_files = []
-            with open(file_path, mode="r+", encoding=encoding) as fr:
+            with open(filepath, mode="r+", encoding=encoding) as fr:
                 fw = None
                 index = 1
                 while True:
@@ -476,12 +476,12 @@ class Utils(object):
                     if line is None or line == "":
                         break
                     if fw is None:
-                        filename = self.get_filename(file_path)
+                        filename = self.get_filename(filepath)
                         suffix = self.get_file_suffix(filename)
                         line_file = f"{dest_dir}/{filename.replace(suffix, '')}__{index}{suffix}"
                         index = index + 1
                         out_files.append(line_file)
-                        self.createIfNotExist(file_path=line_file, dir=False)
+                        self.createIfNotExist(filepath=line_file, dir=False)
                         fw = open(line_file, mode="w+", encoding=encoding, newline="\n")
                     fw.write(line)
                     fw.flush()
@@ -612,19 +612,19 @@ class Utils(object):
                     shutil.copyfileobj(f_in, f_out)
                 return dest
 
-    def gzip(self, file_path: str = None, data: str = None, gzip_level=9):
+    def gzip(self, filepath: str = None, data: str = None, gzip_level=9):
         """
         gzip压缩数据
-        :param file_path: 文件地址
+        :param filepath: 文件地址
         :param gzip_level: 压缩等级
         :return: 返回压缩后的字节流
         """
-        if data is None and file_path is None:
+        if data is None and filepath is None:
             raise Exception("数据或文件不能全都空")
         gzip_io = io.BytesIO()
         try:
-            if file_path is not None:
-                with open(file_path, "rb+") as f_in:
+            if filepath is not None:
+                with open(filepath, "rb+") as f_in:
                     shutil.copyfileobj(f_in, gzip_io)
                 return gzip_io
             else:

@@ -432,7 +432,7 @@ class InfluxDBClient(Client):
         file = file.replace("\\", "/").replace("//", "/") if file else None
         if gzip:
             data = (
-                utils.gzip(file_path=file)
+                utils.gzip(filepath=file)
                 if os.path.exists(file)
                 else utils.gzip(data=lines)
             ).getvalue()
