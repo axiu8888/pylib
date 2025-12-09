@@ -249,12 +249,8 @@ def parse_cpet(filepath: str, cacheDir: str = None):
         path=filepath, sheetName="结果", useName=False, useHead=False
     )
     result = {
-        "pfTest": find_result(result_items, "肺功能测试"),
-        "scheme": find_result(result_items, "方案"),
         "metabolism": find_result(result_items, "代谢"),
-        "ventilate": find_result(result_items, "通气"),
-        "angiocarpy": find_result(result_items, "心血管"),
-        "gasExchange": find_result(result_items, "气体交换"),
+        "breathingCondition": find_result(result_items, "呼吸状态"),
         "nutrientConsumption": find_result(result_items, "营养物质消耗"),
     }
     if cacheDir is not None:

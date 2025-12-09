@@ -5,6 +5,7 @@ import configparser
 import datetime
 import decimal
 import gzip
+import hashlib
 import io
 import json
 import logging
@@ -136,7 +137,7 @@ class Utils(object):
         @param input 输入的字符串
         """
         # 创建一个 MD5 对象
-        md5_hash = hashmd5()
+        md5_hash = hashlib.md5()
         # 更新 MD5 对象的内容为输入字符串的 UTF-8 编码
         md5_hash.update(input.encode("utf-8"))
         # 获取生成的 MD5 值
@@ -148,7 +149,7 @@ class Utils(object):
         @param input 输入的字符串
         """
         # 创建一个 MD5 对象
-        md5_hash = hashmd5()
+        md5_hash = hashlib.md5()
         with open(file, "rb") as f:
             while f.readable():
                 data = f.read(1024 << 2)
