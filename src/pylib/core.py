@@ -507,16 +507,27 @@ class Utils(object):
             base64_str = base64.b64encode(fr.read())  # base64类型
             return base64_str.decode("utf-8")
 
-    def load_config(self, filename: str, encoding="UTF-8"):
+    def load_config(self, name: str, dev=False, encoding="UTF-8"):
         """
-        加载配置
-        :param filename: ini配置文件
-        :param encoding:编码，默认UTF-8
-        :return: 返回配置
+        加载配置文件
+        :param name: 配置文件
+        :param dev: 是否开启开发者模式
+        :param encoding: 编码格式
+        :return: 返回配置对象
         """
-        config = configparser.ConfigParser()
-        config.read(filename, encoding=encoding)
-        return config
+        conf_name = name
+        if dev:
+            suffix_idx = name.rindex(".")
+            suffix = name[suffix_idx:] if suffix_idx > 0 else ""
+            conf_name = f"{name[0:suffix_idx] if suffix_idx > 0 else name}-dev{suffix}"
+            if not os.path.exists(conf_name):
+                conf_name = name #如果不存在，默认使用主配置
+        if not os.path.exists(conf_name):
+            raise Exception(f"缺少 {conf_name} 配置文件")
+        # 实例化configParser对象
+        cfg = configparser.ConfigParser()
+        cfg.read(conf_name, encoding=encoding)
+        return cfg
 
     def get_config_lines(self, config: configparser.ConfigParser):
         """
@@ -535,10 +546,10 @@ class Utils(object):
                    cfg: configparser.ConfigParser,
                    section: str,
                    option: str,
-                   default_value: any = None,
-                   global_option: any = None,
+                   default_value = None,
+                   global_option = None,
                    allow_empty: bool = True,
-                   ) -> any:
+                   ):
         """
         获取配置
         :param cfg: 配置对象
