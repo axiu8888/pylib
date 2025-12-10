@@ -1,5 +1,4 @@
-__version__ = "0.2.9"
-
+__version__ = "0.2.10"
 
 
 from .logger import *
@@ -11,9 +10,12 @@ from .db import *
 from .network import *
 from .mqtt import *
 from .influx import *
-from .ble import *
 from .excel import *
 from .xml_parser import *
-from .mutex_lock import *
 from .file_listen import *
+from .ble import *
+
+if sys.platform == 'win32':
+    from .mutex_lock import *
+
 # from .fields import *

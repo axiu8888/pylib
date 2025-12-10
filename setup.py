@@ -2,7 +2,7 @@ from setuptools import setup, find_packages
 
 setup(
     name="pylib",  # 包名
-    version="0.2.9",  # 版本号
+    version="0.2.10",  # 版本号
     # dynamic = ["version"]
     author="dingxiuan",
     author_email="dingxiuan@163.com",
@@ -26,6 +26,7 @@ setup(
         "openpyxl>=3.1.5",  # excel
         "pymitter>=1.1.3",  # eventbus
     ],
+    extras_require={':sys_platform == "win32"': ["pywin32"]},
     classifiers=[
         "Programming Language :: Python :: 3",
         "License :: OSI Approved :: MIT License",
