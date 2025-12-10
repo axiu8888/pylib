@@ -167,15 +167,6 @@ class Utils(object):
         """获取UUID"""
         return str(self.raw_uuid()).replace("-", "")
 
-    def md5(self, input: str):
-        """生成MD5值"""
-        # 创建一个 MD5 对象
-        md5_hash = hashmd5()
-        # 更新 MD5 对象的内容为输入字符串的 UTF-8 编码
-        md5_hash.update(input.encode("utf-8"))
-        # 获取生成的 MD5 值
-        return md5_hash.hexdigest()
-
     def delete_if_value_none(self, target: any):
         """
         删除值为None的键
