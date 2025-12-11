@@ -2,9 +2,9 @@ import time
 
 from bleak import BLEDevice, AdvertisementData
 
-from src.pylib import get_logger, BleScanner
+from src.pylib import logger, ble
 
-log = get_logger()
+log = logger.get_logger()
 
 
 if __name__ == "__main__":
@@ -29,13 +29,13 @@ if __name__ == "__main__":
         running = False
         ...
 
-    scanner = BleScanner(
+    scanner = ble.BleScanner(
         on_scan=on_scan,
         on_error=on_error,
         on_cancel=on_cancel,
-        # name_filers=['HSRG_'],
-        name_filers=["YM"],
-        scan_duration=20,
+        name_filers=['HSRG_'],
+        # name_filers=["YM"],
+        scan_duration=-1,
     )
 
     scanner.start()

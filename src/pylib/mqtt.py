@@ -10,9 +10,9 @@ from paho.mqtt.enums import CallbackAPIVersion
 
 from . import looper, network
 from .core import utils
-from .logger import get_logger
+from . import logger
 
-log = get_logger()
+log = logger.get_logger()
 
 __mqtt_looper__ = looper.Looper("MQTT-Looper")
 

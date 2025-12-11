@@ -3,20 +3,20 @@ import os
 
 from matplotlib import pyplot as plt
 
-from src.pylib import xml_parser, utils, JsonEncoder, fields
+from src.pylib import xml_parser, utils, JsonEncoder, IO, fields
 
 
 def parse():
 
     src_file = f'{os.getcwd()}/data/陈经理3 .  _20251014101845.xml'
     # 使用示例
-    xml_content = utils.read_as_utf8(src_file)
+    xml_content = IO.read_as_utf8(src_file)
     # 探索XML结构
     xml_parser.explore_xml_structure(xml_content)
     # 通用解析
     data = xml_parser.parse(xml_content, attr_flag=False)
     # 保存为JSON
-    utils.writefile(src_file.replace(".xml", ".json"), JsonEncoder.dumps(data))
+    IO.write_file(src_file.replace(".xml", ".json"), JsonEncoder.dumps(data))
 
     COSMED_OMNIA_EXPORT = data['COSMED_OMNIA_EXPORT']
     result = {}
@@ -33,7 +33,7 @@ def parse():
             pass
         pass
     fields.itr_fields(COSMED_OMNIA_EXPORT, callback)
-    utils.writefile(src_file.replace(".xml", "__fields.json"), JsonEncoder.dumps(result))
+    IO.write_file(src_file.replace(".xml", "__fields.json"), JsonEncoder.dumps(result))
 
     print("通用解析完成！")
     pass
@@ -41,7 +41,7 @@ def parse():
 
 def show():
 
-    data = utils.read_as_json(f'{os.getcwd()}/data/陈经理3 .  _20251014101845__fields.json')
+    data = IO.read_as_json(f'{os.getcwd()}/data/陈经理3 .  _20251014101845__fields.json')
     points = [JsonEncoder.loads(p) for p in data.values()]
 
     only = 17

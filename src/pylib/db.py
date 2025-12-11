@@ -5,9 +5,9 @@ import pymysql
 from psycopg2 import sql
 
 from .core import singleton
-from .logger import get_logger
+from . import logger
 
-log = get_logger()
+log = logger.get_logger()
 
 
 def connect_postgresql(conf: dict, **kwargs: Any):

@@ -1,9 +1,9 @@
 import logging
 import time
 
-from src.pylib import get_logger, network, dateutils
+from src.pylib import logger, network, dateutils
 
-log = get_logger()
+log = logger.get_logger()
 log.setLevel(logging.DEBUG)
 
 
@@ -34,8 +34,10 @@ def test_tcpclient():
 if __name__ == '__main__':
     print("\n")
 
-    # 启动TCP服务端
-    # test_tcpserver()
-    test_tcpclient()
+    # TCP服务端
+    test_tcpserver()
+
+    # tcp客户端
+    # test_tcpclient()
 
     ...

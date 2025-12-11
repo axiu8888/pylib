@@ -1,6 +1,6 @@
-from src.pylib import get_logger
+from src.pylib import logger
 
-log = get_logger()
+log = logger.get_logger()
 
 
 def testTransparent():

@@ -12,12 +12,12 @@ import time
 from watchdog.events import FileSystemEventHandler
 from watchdog.observers import Observer
 
-from . import get_logger, utils, looper, TimeUnit
+from . import logger, utils, looper, IO
 
-log = get_logger()
+log = logger.get_logger()
 
 
-class FileEventHandler(FileSystemEventHandler):
+class EventHandler(FileSystemEventHandler):
 
     def process(self, path: str):
         pass
@@ -48,8 +48,7 @@ class FileEventHandler(FileSystemEventHandler):
         ...
 
 
-
-def start(listenDir: str, handler: FileEventHandler, interval: int = 5, multiLevel: bool = True):
+def start(listenDir: str, handler: EventHandler, interval: int = 5, multiLevel: bool = True):
     alive = [True]
     observer = Observer()
 
@@ -64,7 +63,7 @@ def start(listenDir: str, handler: FileEventHandler, interval: int = 5, multiLev
     signal.signal(signal.SIGINT, signal_handler)
 
     # 监听文件
-    utils.createIfNotExist(listenDir, dir=True)
+    IO.mkdirs(listenDir)
     observer.schedule(handler, listenDir, recursive=multiLevel)
     observer.start()
 
@@ -76,7 +75,7 @@ def start(listenDir: str, handler: FileEventHandler, interval: int = 5, multiLev
     looper.executor.schedule_at_fixed_rate(command=job_list_file,
                                            initial_delay=0,
                                            period=interval,
-                                           unit=TimeUnit.MINUTE)
+                                           unit=looper.TimeUnit.MINUTE)
 
     try:
         while alive[0]:

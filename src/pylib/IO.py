@@ -1,0 +1,344 @@
+import hashlib
+import json
+import os
+import shutil
+import tempfile
+from typing import Any
+
+
+def md5_file(file: str):
+    """
+    生成MD5值
+    @param input 输入的字符串
+    """
+    # 创建一个 MD5 对象
+    md5_hash = hashlib.md5()
+    with open(file, "rb") as f:
+        while f.readable():
+            data = f.read(1024 << 2)
+            if len(data) == 0:
+                break
+            # 更新 MD5 对象的内容为输入字符串的 utf-8 编码
+            md5_hash.update(data)
+    # 获取生成的 MD5 值
+    return md5_hash.hexdigest()
+
+
+def decode(data: bytes, encoding: str = "utf-8", strip=False):
+    """
+    对数据解码
+    :param encoding: 编码格式
+    :return: 返回解码后的数据
+    """
+    for encoding in [encoding, "utf-8", "gbk", "ISO-8859-1", "latin1", "cp1252"]:
+        try:
+            content = data.decode(encoding)
+            return content.strip() if strip else content
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"无法识别的编码格式[{encoding}]: {data}")
+
+
+def filepath(path: str, ifNone: str = ''):
+    """
+    格式化文件路径
+    """
+    if path is None:
+        return ifNone
+    return path.replace("\\", "/").replace("//", "/").replace("/./", "/")
+
+
+def get_filename(path: str, trim_suffix: bool = False):
+    """
+    获取文件名
+    """
+    if path is None:
+        return ""
+    path = filepath(path)
+    name = path[max(path.rfind("/") + 1, 0) :]
+    return name[0 : name.rindex(".")] if trim_suffix else name
+
+
+def get_parentdir(path: str):
+    """
+    获取父目录
+    """
+    if path is None:
+        return ""
+    path = filepath(path)
+    return path[: max(path.rfind("/"), 0)]
+
+
+def get_tmpdir():
+    """
+    获取临时目录
+    """
+    return tempfile.gettempdir()
+
+
+def delete_if_empty(path: str | list):
+    """
+    删除文件或目录
+    """
+    if isinstance(path, list):
+        for file in path:
+            delete_if_empty(file)
+        return
+    if os.path.isdir(path):
+        if len(os.listdir(path)) > 0:
+            return
+        delete(path)
+
+
+def delete(path: str | list):
+    """
+    删除文件或目录
+    """
+    if isinstance(path, list):
+        for file in path:
+            delete(file)
+        return
+    if os.path.isdir(path):
+        subfiles = list_files(path, multi_level=False, only_file=False)
+        for subfile in subfiles:
+            delete(subfile)
+        os.removedirs(path)
+    else:
+        if os.path.exists(path):
+            os.remove(path=path)
+
+
+def get_suffix(path: str, seperator="."):
+    """
+    获取文件后缀
+    :param path: 文件路径
+    :param seperator: 后缀分隔符
+    :return:
+    """
+    if path is None:
+        return None
+    name = get_filename(path)
+    return name[name.rindex(seperator):] if name.rindex(seperator) >= 0 else None
+
+
+def mkdirs(path: str):
+    """
+    创建目录
+    """
+    return create_if_not_exist(path, True)
+
+
+def newfile(path: str):
+    """
+    创建文件
+    """
+    return create_if_not_exist(path, False)
+
+
+def create_if_not_exist(path: str, dir=False):
+    """
+    创建文件或目录，如果不存在，就创建
+    """
+    path = filepath(path)
+    if os.path.exists(path):
+        return path
+    elif dir:
+        os.makedirs(path)
+    else:
+        path = filepath(path)
+        if path.rfind("/") > 0:
+            parent_dir = path[0 : path.rfind("/")]
+            if not os.path.exists(parent_dir):
+                os.makedirs(parent_dir)
+    if not dir:
+        with open(path, "w") as f:
+            pass
+    return path
+
+
+def list_files(dir: str, multi_level: bool = False, only_file: bool = False):
+    """
+    列出全部的子文件或目录
+    :param dir: 目录
+    :param multi_level: 多层级
+    :param only_file: 仅文件
+    :return: 返回列出的子文件
+    """
+    if not os.path.isdir(dir):
+        return []
+    dir = dir.replace("\\", "/").replace("//", "/")
+    sub_files = []
+    for file in [f"{dir}/{name}" for name in os.listdir(dir)]:
+        if not only_file or os.path.isfile(file):
+            sub_files.append(file)
+        if multi_level and os.path.isdir(file):
+            sub_files.extend(list_files(dir=file, multi_level=multi_level))
+    return [sf.replace("\\", "/").replace("//", "/") for sf in sub_files]
+
+
+def open_utf8(file: str, auto_create: bool = False, mode="a+", encoding="utf-8"):
+    """
+    打开文件
+    :param file: 文件
+    :return: 返回文件流
+    """
+    if auto_create:
+        create_if_not_exist(file)
+    return open(file=file, mode=mode, encoding=encoding, newline="\n")
+
+
+def write_file(filename: str, data, mode=None, encoding="utf-8"):
+    """
+    写入文件
+    :param filename: 文件
+    :param data:  文件
+    :param mode:  模式 r、w、x、a、b、t、+
+    :param encoding: 编码格式
+    """
+    newfile(filename)
+    if isinstance(data, str):
+        mode = ("w" if isinstance(data, str) else "w+") if mode is None else mode
+        with open(filename, mode=mode, encoding=encoding) as f:
+            f.write(data)
+            f.flush()
+    else:
+        with open(filename, mode="w+b") as f:
+            f.write(data)
+            f.flush()
+
+
+def read_file(path: str, mode="rb+", encoding=None):
+    """
+    读取文件
+    :param path: 文件路径
+    :param mode: 模式
+        'r'       open for reading (default)
+        'w'       open for writing, truncating the file first
+        'x'       create a new file and open it for writing
+        'a'       open for writing, appending to the end of the file if it exists
+        'b'       binary mode
+        't'       text mode (default)
+        '+'       open a disk file for updating (reading and writing)
+    :return: 返回读取的结果
+    """
+    with open(path, mode=mode, encoding=encoding) as f:
+        return f.read()
+
+
+def read_as_encode(path: str, encoding="utf-8") -> str:
+    """
+    读取文件
+    :param path: 文件路径
+    :param mode: 模式
+        'r'       open for reading (default)
+        'w'       open for writing, truncating the file first
+        'x'       create a new file and open it for writing
+        'a'       open for writing, appending to the end of the file if it exists
+        'b'       binary mode
+        't'       text mode (default)
+        '+'       open a disk file for updating (reading and writing)
+    :return: 返回读取的结果
+    """
+    data = read_file(path=path)
+    return decode(data, encoding=encoding)
+
+
+def read_as_utf8(path: str) -> str:
+    """读取文件"""
+    return read_as_encode(path=path, encoding="utf-8")
+
+
+def read_as_json(filename: str, encoding="utf-8") -> Any:
+    """读取文件为json"""
+    return json.loads(read_as_encode(path=filename, encoding=encoding))
+
+
+def read_lines(path: str, encoding="utf-8", strip=False) -> list[str]:
+    """
+    读取文件行
+    :param path: 文件路径
+    :param encoding: 编码格式
+    :param strip: 是否移除换行符
+    :return: 返回读取的行
+    """
+    lines = []
+    with open(path, mode="rb+") as f:
+        while True:
+            line = f.readline()
+            if line is None:
+                break
+            lines.append(line.strip() if strip else line)
+    return lines
+
+def read_lines_handle(filename: str, encoding="utf-8", handle=None):
+    """读取文件行"""
+    with open(filename, mode="r", encoding=encoding) as f:
+        index = 0
+        while True:
+            line = f.readline()
+            if not line:
+                break
+            handle(line, index)
+            index += 1
+
+
+def copy(src: str, dest: str):
+    """
+    拷贝文件或目录
+    """
+    if os.path.exists(src):
+        if os.path.isdir(src):
+            shutil.copytree(src, dest, dirs_exist_ok=os.path.exists(dest))
+        else:
+            mkdirs(get_parentdir(dest))
+            shutil.copy2(src, dest)
+
+
+def move(src: str, dest: str):
+    """
+    拷贝文件或目录
+    """
+    if os.path.exists(src):
+        if os.path.isdir(src):
+            shutil.copytree(src, dest, dirs_exist_ok=os.path.exists(dest))
+        else:
+            mkdirs(get_parentdir(dest))
+            shutil.move(src, dest)
+
+
+def split_file(path: str, encoding="utf-8", max_size: int = 100 * (1024 << 10), dest_dir: str = None):
+    """
+    文件分隔板
+    :param path: 文件全路径
+    :param encoding: 文件编码
+    :param max_size: 最大长度
+    :param dest_dir: 目标目录
+    :return: 返回分割的文件地址
+    """
+    if os.path.exists(path) and os.path.getsize(path) > max_size:
+        dest_dir = os.path.dirname(path) if dest_dir is None else dest_dir
+        out_files = []
+        with open(path, mode="r+", encoding=encoding) as fr:
+            fw = None
+            index = 1
+            while True:
+                line = fr.readline()
+                if line is None or line == "":
+                    break
+                if fw is None:
+                    filename = get_filename(path)
+                    suffix = get_suffix(filename)
+                    line_file = f"{dest_dir}/{filename.replace(suffix, '')}__{index}{suffix}"
+                    index = index + 1
+                    out_files.append(line_file)
+                    newfile(line_file)
+                    fw = open(line_file, mode="w+", encoding=encoding, newline="\n")
+                fw.write(line)
+                fw.flush()
+                if os.path.getsize(fw.name) >= max_size:
+                    fw.close()
+                    fw = None
+        if fw is not None:
+            fw.close()
+        return out_files
+    return []

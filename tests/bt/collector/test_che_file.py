@@ -1,9 +1,7 @@
-import io
 import os
+import struct
 
 from src.pylib import binary
-import struct
-import os
 
 
 def read_packet_size(file_path, raise_exception=False):

@@ -5,7 +5,7 @@
 from src.pylib import get_logger, binary
 from src.pylib.hsrg import ZCenterClient, types, AlarmStatus
 
-log = get_logger()
+log = logger.get_logger()
 
 if __name__ == '__main__':
     print("\n")

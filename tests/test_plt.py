@@ -1,21 +1,19 @@
 import json
-import os
 
-from matplotlib import pyplot as plt
-import pandas as pd
 import numpy as np
+import pandas as pd
+from matplotlib import pyplot as plt
 
-from src.pylib import get_logger, utils, JsonEncoder
-from src.pylib.hsrg import parser
+from src.pylib import logger, JsonEncoder, IO
+from src.pylib.hsrg import collector
 
-
-log = get_logger()
+log = logger.get_logger()
 
 
 def show_xiaofei_che():
     che = 'E:/.tmp/cache/优呼吸/小肺/0417/2.CHE'
     with open(che, 'rb+') as f:
-        file_head = parser.parse_header(f.read(576))
+        file_head = collector.parser.parse_header(f.read(576))
         log.info(f"{che},  {json.dumps(file_head)}")
         device_id = file_head['deviceId'] if 'deviceId' in file_head else '11001234'
         points = [[]]
@@ -23,7 +21,7 @@ def show_xiaofei_che():
             data = f.read(576)
             if len(data) < 576 or not data:
                 break
-            hp = parser.parse_packet(data=data, device_id=device_id)
+            hp = collector.parser.parse_packet(data=data, device_id=device_id)
             points[0].extend(hp.rawRespList)
 
         plt.plot(points[0])
@@ -32,10 +30,9 @@ def show_xiaofei_che():
     ...
 
 
-
 def show_naodian():
     dta_file = 'E:/.tmp/cache/znsx/umind-sleep__0cf3ee4a9fc1.txt'
-    lines = utils.read_lines(dta_file)
+    lines = IO.read_lines(dta_file)
 
     points = []
     for line in lines:
@@ -49,7 +46,6 @@ def show_naodian():
     # plt.plot(x, y, 'o--')
     plt.show()
     ...
-
 
 
 def show_echPatch_cache():
@@ -71,7 +67,6 @@ def show_echPatch_cache():
         # plt.plot(x, y, 'o--')
         plt.show()
     ...
-
 
 
 def show_xy():
@@ -179,9 +174,9 @@ def show_multiPlt2():
 if __name__ == '__main__':
     print("\n")
 
-    # show_naodian()
+    show_naodian()
     # show_xy()
     # show_subPlt()
-    show_multiPlt2()
+    # show_multiPlt2()
 
     ...

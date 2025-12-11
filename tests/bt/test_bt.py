@@ -3,13 +3,13 @@ import time
 from bleak import BleakScanner, BleakGATTCharacteristic
 from paho.mqtt import client as paho_mqtt_client
 
-from src.pylib import get_logger, binary, looper, MQTTClient
-from src.pylib.hsrg import parser, PacketType, CollectorClient
+from src.pylib import logger, binary, looper, mqtt
+from src.pylib.hsrg import collector, collector_client, influx_to_che
 
-log = get_logger()
+log = logger.get_logger()
 
-# mqtt_client = MQTTClient(host="192.168.1.198", port=1883)
-mqtt_client = MQTTClient(host="127.0.0.1", port=1883)
+mqtt_client = mqtt.MQTTClient(host="192.168.1.198", port=1883)
+# mqtt_client = mqtt.MQTTClient(host="127.0.0.1", port=1883)
 
 
 def test_collector():
@@ -33,11 +33,11 @@ def test_collector():
             ...
 
         def on_data_callback(
-            client: CollectorClient,
+            client: collector_client.Client,
             ch: BleakGATTCharacteristic,
             data: list[int] | bytearray,
             device_id: str,
-            type: PacketType,
+            type: collector.PacketType,
         ):
             log.info(
                 f"on_data_callback, ch: {ch}, deviceId: {device_id}, data: {binary.bytes_to_hex(data)}"
@@ -45,7 +45,7 @@ def test_collector():
             mqtt_client.send(device_id=device_id, data=data)
             ...
 
-        client = CollectorClient(
+        client = collector_client.Client(
             device=device,
             timeout=3.0,
             auto_reconnect=True,
@@ -55,8 +55,8 @@ def test_collector():
         )
 
         def feedback(msg: paho_mqtt_client.MQTTMessage):
-            type = parser.get_packet_type(msg.payload)
-            if type != PacketType.feedback_realtime:
+            type = collector.parser.get_packet_type(msg.payload)
+            if type != collector.PacketType.feedback_realtime:
                 client.send(msg.payload)
                 log.info(f"feedback [{type}] ->: {binary.bytes_to_hex(msg.payload)}")
             ...

@@ -5,14 +5,12 @@ from typing import Union, Optional, override
 
 from bleak import BleakGATTCharacteristic, BLEDevice, WinRTClientArgs, BaseBleakClient
 
-from .collector import PacketType, CollectorDecoder, CombinePacket
-from .. import utils, BleClientListener
-from ..ble import OpUuid, BleClient
-from ..logger import get_logger
+from .collector import PacketType, Decoder, CombinePacket
+from .. import logger, utils, ble
 
-log = get_logger()
+log = logger.get_logger()
 
-UUID_COLLECTOR = OpUuid(
+UUID_COLLECTOR = ble.OpUuid(
     service="6e400001-b5a3-f393-e0a9-e50e24dcca9e",
     read="6e400003-b5a3-f393-e0a9-e50e24dcca9e",
     write="6e400002-b5a3-f393-e0a9-e50e24dcca9e",
@@ -21,7 +19,7 @@ UUID_COLLECTOR = OpUuid(
 """ 采集器的UUID """
 
 
-class CollectorClientListener(BleClientListener):
+class Listener(ble.BleClientListener):
 
     def __init__(
             self,
@@ -46,7 +44,7 @@ class CollectorClientListener(BleClientListener):
 
     def on_data(
             self,
-            client: CollectorClient,
+            client: Client,
             data: list[int] | bytearray,
             device_id: str,
             type: PacketType,
@@ -54,12 +52,12 @@ class CollectorClientListener(BleClientListener):
         pass
 
     def on_discard(
-            self, client: CollectorClient, device_id: str, discard: CombinePacket
+            self, client: Client, device_id: str, discard: CombinePacket
     ):
         pass
 
 
-class CollectorClient(BleClient):
+class Client(ble.BleClient):
     """
     创建蓝牙客户端
     :param address_or_ble_device: BLEDevice or str
@@ -83,7 +81,7 @@ class CollectorClient(BleClient):
             pair: bool = False,
             winrt: WinRTClientArgs = {},
             backend: Optional[type[BaseBleakClient]] = None,
-            listener: Optional[CollectorClientListener] = None,
+            listener: Optional[Listener] = None,
             **kwargs,
     ):
         super().__init__(
@@ -98,7 +96,7 @@ class CollectorClient(BleClient):
             listener=listener,
             **kwargs,
         )
-        self.decoder = CollectorDecoder()
+        self.decoder = Decoder()
         self.decoder.on_data = self.on_data
         self.decoder.on_discard = self.on_discard
         ...

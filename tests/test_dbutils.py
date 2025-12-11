@@ -3,9 +3,9 @@ from configparser import ConfigParser
 
 import psycopg2
 
-from src.pylib import get_logger, dbutils, utils, pg_utils, JsonEncoder
+from src.pylib import logger, db, utils, IO
 
-log = get_logger()
+log = logger.get_logger()
 
 #  实例化configParser对象
 cfg: ConfigParser = utils.load_config(f'{os.getcwd()}/conf.ini', encoding='utf-8')
@@ -37,13 +37,12 @@ def test_create_table():
         ('create_time', 'TIMESTAMP DEFAULT CURRENT_TIMESTAMP', '创建时间'),  # 创建时间
         ('update_time', 'TIMESTAMP DEFAULT CURRENT_TIMESTAMP', '更新时间'),  # 更新时间
     ]
-    sqls = pg_utils.create_table_sql(table_name, columns)
+    sqls = db.pg_utils.create_table_sql(table_name, columns)
 
     log.info(f"\n{sqls[0]}")
     log.info(f"\n{sqls[1]}")
 
     ...
-
 
 
 def test_query_role():
@@ -58,8 +57,8 @@ FROM sys_role
 WHERE 1=1
 	AND role_name LIKE '{pattern}%'
 """
-    role_records = dbutils.select(conn=psql_conn, command=sql_role)
-    insert_roles = '\n'.join(dbutils.convert_to_insert_sql("sys_role", role_records))
+    role_records = db.dbutils.select(conn=psql_conn, command=sql_role)
+    insert_roles = '\n'.join(db.dbutils.convert_to_insert_sql("sys_role", role_records))
     log.info(f"insert_roles: \n{insert_roles}")
     insert_sqls.append(insert_roles)
 
@@ -73,8 +72,8 @@ FROM sys_role_permission AS srp
 WHERE 1=1
 	AND sr.id = srp.role_id
 """
-    role_permission_records = dbutils.select(conn=psql_conn, command=sql_role_permission)
-    insert_role_permissions = '\n'.join(dbutils.convert_to_insert_sql("sys_role_permission", role_permission_records))
+    role_permission_records = db.dbutils.select(conn=psql_conn, command=sql_role_permission)
+    insert_role_permissions = '\n'.join(db.dbutils.convert_to_insert_sql("sys_role_permission", role_permission_records))
     log.info(f"insert_role_permissions: \n{insert_role_permissions}")
     insert_sqls.append(insert_role_permissions)
 
@@ -88,12 +87,12 @@ FROM sys_business_type_permission AS sbtp
 WHERE 1=1
 	AND sr.id = sbtp.target_id
 """
-    business_type_permission_records = dbutils.select(conn=psql_conn, command=sql_business_type_permission)
-    insert_business_type_permissions = '\n'.join(dbutils.convert_to_insert_sql("sys_business_type_permission", business_type_permission_records))
+    business_type_permission_records = db.dbutils.select(conn=psql_conn, command=sql_business_type_permission)
+    insert_business_type_permissions = '\n'.join(db.dbutils.convert_to_insert_sql("sys_business_type_permission", business_type_permission_records))
     log.info(f"insert_business_type_permissions: \n{insert_business_type_permissions}")
     insert_sqls.append(insert_business_type_permissions)
 
-    utils.writefile(f'{os.getcwd()}/tmp/insert.sql', '\n'.join(insert_sqls))
+    IO.write_file(f'{os.getcwd()}/tmp/insert.sql', '\n'.join(insert_sqls))
 
     pass
 
@@ -106,16 +105,16 @@ FROM {table}
 WHERE id IN ( SELECT id FROM {table} GROUP BY id HAVING COUNT(*) > 1 )
 ORDER BY id
 """
-    records = dbutils.select(conn=psql_conn, command=sql)
+    records = db.dbutils.select(conn=psql_conn, command=sql)
     records2 = {}
     ids = []
     for r in records:
         records2[r['id']] = r
         ids.append(r['id'])
-    insert_sqls = '\n'.join(dbutils.convert_to_insert_sql(table, records2.values()))
+    insert_sqls = '\n'.join(db.dbutils.convert_to_insert_sql(table, records2.values()))
     log.info(f"insert_sqls: \n{insert_sqls}")
 
-    utils.writefile(f'{os.getcwd()}/tmp/insert__{table}.sql', insert_sqls)
+    IO.write_file(f'{os.getcwd()}/tmp/insert__{table}.sql', insert_sqls)
 
     delete_sql = f"DELETE FROM {table} WHERE id IN ('{'\', \''.join(ids)}')"
     log.info(f"delete_sql -> {delete_sql}")
@@ -128,8 +127,8 @@ def test_main():
     print("\n")
 
     # test_create_table()
-    # test_query_role()
-    test_unique()
+    test_query_role()
+    # test_unique()
 
     assert 1 == 1  # 直接使用 assert
 

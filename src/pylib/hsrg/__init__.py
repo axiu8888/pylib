@@ -1,3 +1,3 @@
-from .collector import *
-from .collector_client import *
-from .influx_to_che import *
+from . import collector
+from . import collector_client
+from . import influx_to_che

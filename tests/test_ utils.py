@@ -1,6 +1,6 @@
-from src.pylib import utils, get_logger, dateutils
+from src.pylib import utils, logger, dateutils
 
-log = get_logger()
+log = logger.get_logger()
 
 
 def test_exec_fun():

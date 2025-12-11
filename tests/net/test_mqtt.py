@@ -3,7 +3,7 @@ import time
 
 from src.pylib import get_logger, MQTTClient, MQTTListener, utils
 
-log = get_logger()
+log = logger.get_logger()
 # log.setLevel(logging.DEBUG)
 
 

@@ -10,9 +10,9 @@ from PyQt6.QtWidgets import QApplication, QMainWindow
 
 import qtlib
 
-from src.pylib import get_logger
+from src.pylib import logger
 
-log = get_logger()
+log = logger.get_logger()
 
 
 # 定义与 JavaScript 交互的对象
@@ -38,7 +38,7 @@ class Browser(QMainWindow):
         self.browser = QWebEngineView()
 
         # 加载一个简单的 HTML 页面
-        # self.browser.setHtml(Utils.read_as_utf8(f"{os.getcwd()}/webview.html"))
+        # self.browser.setHtml(IO.read_as_utf8(f"{os.getcwd()}/webview.html"))
         self.browser.load(QUrl(f"file:///{os.getcwd().replace("\\", "/")}/webview.html"))
         # self.browser.load(QUrl("http://baidu.com"))
 

@@ -7,10 +7,9 @@ import socket
 from abc import ABC
 from typing import Optional, Tuple
 
-from . import looper, utils
-from .logger import get_logger
+from . import logger, utils, looper
 
-log = get_logger()
+log = logger.get_logger()
 
 __network_looper__: looper.Looper = looper.Looper("NetworkLooper")
 
@@ -32,6 +31,24 @@ class Connector(ABC):
 
     def connector_on_failure(self, e: Exception):
         """ 连接失败 """
+        pass
+
+
+class ProxyConnector(Connector):
+
+    def __init__(self, is_connected, connect, on_failure=None):
+        self.connector_is_connected = is_connected
+        self.connector_connect = connect
+        self.connector_on_failure = lambda e: ... if on_failure is None else on_failure
+        pass
+
+    def connector_connect(self):
+        pass
+
+    def connector_is_connected(self) -> bool:
+        pass
+
+    def connector_on_failure(self, e: Exception):
         pass
 
 
@@ -361,9 +378,11 @@ class TcpClient(object):
         self.__reader__: asyncio.StreamReader = None
         self.__writer__: asyncio.StreamWriter = None
 
-        connector = Connector()
-        connector.connector_connect = lambda: self.in_loop(self.__connect__(False))
-        connector.connector_is_connected = lambda: self.is_connected()
+        connector = ProxyConnector(
+            is_connected=lambda: self.is_connected(),
+            connect=lambda: self.in_loop(self.__connect__(False)),
+            on_failure=None,
+        )
         self.auto_connector = AutoConnector(target=connector,
                                             interval=self.reconnect_interval,
                                             my_looper=self.my_looper)

@@ -5,7 +5,7 @@ from bleak import BLEDevice, AdvertisementData, BleakGATTCharacteristic
 from src.pylib import BleScanner, get_logger, binary, BC, dateutils
 from src.pylib.hsrg import CollectorClient, CollectorClientListener, PacketType, CombinePacket, parser, cmdGenerator
 
-log = get_logger()
+log = logger.get_logger()
 
 
 class Listener(CollectorClientListener):

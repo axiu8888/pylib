@@ -1,11 +1,11 @@
 import time
 
-from src.pylib import TimeUnit
-from src.pylib.core import dateutils
-from src.pylib.logger import get_logger
-from src.pylib.looper import executor
+from src.pylib import logger, looper, dateutils
 
-log = get_logger()
+log = logger.get_logger()
+
+
+executor = looper.executor
 
 
 def test_main():
@@ -80,12 +80,12 @@ def test_main():
 
 
 def test_TimeUnit():
-    log.info(f"TimeUnit.SECONDS.to_second(60) -->: {TimeUnit.MILLISECONDS.to_second(1)}")
-    log.info(f"TimeUnit.SECONDS.to_second(60) -->: {TimeUnit.SECONDS.to_second(1)}")
-    log.info(f"TimeUnit.MINUTE.to_second(60) -->: {TimeUnit.MINUTE.to_second(1)}")
-    log.info(f"TimeUnit.HOURS.to_second(60) -->: {TimeUnit.HOURS.to_second(1)}")
-    log.info(f"TimeUnit.DAYS.to_second(60) -->: {TimeUnit.DAYS.to_second(1)}")
-    log.info(f"TimeUnit.WEEKS.to_second(60) -->: {TimeUnit.WEEKS.to_second(1)}")
+    log.info(f"TimeUnit.SECONDS.to_second(60) -->: {looper.TimeUnit.MILLISECONDS.to_second(1)}")
+    log.info(f"TimeUnit.SECONDS.to_second(60) -->: {looper.TimeUnit.SECONDS.to_second(1)}")
+    log.info(f"TimeUnit.MINUTE.to_second(60) -->: {looper.TimeUnit.MINUTE.to_second(1)}")
+    log.info(f"TimeUnit.HOURS.to_second(60) -->: {looper.TimeUnit.HOURS.to_second(1)}")
+    log.info(f"TimeUnit.DAYS.to_second(60) -->: {looper.TimeUnit.DAYS.to_second(1)}")
+    log.info(f"TimeUnit.WEEKS.to_second(60) -->: {looper.TimeUnit.WEEKS.to_second(1)}")
     ...
 
 

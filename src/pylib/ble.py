@@ -14,9 +14,9 @@ from bleak import (
     BleakGATTCharacteristic,
 )
 
-from . import get_logger, looper, utils, dateutils, binary
+from . import logger, looper, utils, dateutils, binary
 
-log = get_logger()
+log = logger.get_logger()
 
 
 def is_debug():

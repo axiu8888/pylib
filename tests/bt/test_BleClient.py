@@ -4,7 +4,7 @@ from bleak import BLEDevice, AdvertisementData, BleakGATTCharacteristic
 
 from src.pylib import BleScanner, get_logger, BleClient, BleClientListener, binary, OpUuid
 
-log = get_logger()
+log = logger.get_logger()
 
 UUID_COLLECTOR = OpUuid(
     service="6e400001-b5a3-f393-e0a9-e50e24dcca9e",

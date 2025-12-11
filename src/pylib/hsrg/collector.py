@@ -12,13 +12,14 @@ import math
 import os
 from enum import Enum
 
+from .. import dateutils
 from .. import looper
 from .. import network
-from ..binary import binary
-from ..core import singleton, dateutils
-from ..logger import get_logger
+from .. import binary
+from ..core import singleton
+from .. import logger
 
-log = get_logger()
+log = logger.get_logger()
 
 
 class PacketType(Enum):
@@ -468,7 +469,7 @@ class BatteryLevel(Enum):
 
 
 @singleton
-class CollectorParser:
+class Parser:
     def is_head(self, data: list[int] | bytearray | bytes, start: int = 0):
         """是否为数据头"""
         return data[start] == _HEAD[0] and data[start + 1] == _HEAD[1]
@@ -1234,7 +1235,7 @@ class AlarmStatus:
 #         self.active_time = datetime.datetime.now()
 
 
-parser = CollectorParser()
+parser = Parser()
 """采集器解析器"""
 
 
@@ -1313,7 +1314,7 @@ cmdGenerator = CmdGenerator()
 ########################################################################################################################
 
 
-class CollectorDecoder:
+class Decoder:
 
     def __init__(self):
         self.buf: list[int] = []

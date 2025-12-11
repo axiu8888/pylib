@@ -1,11 +1,11 @@
 import json
 
-from ..binary import binary
+from .. import binary
 from ..core import utils
 from ..influx import LineProtocol
-from ..logger import get_logger
+from .. import logger
 
-log = get_logger()
+log = logger.get_logger()
 
 
 class ChePacket(object):

@@ -6,27 +6,19 @@ import requests
 from typing_extensions import override
 
 from src.pylib import (
-    get_logger,
+    logger,
     utils,
     looper,
-    TimeUnit,
     JsonEncoder,
     file_listen,
-    FileEventHandler,
+    IO,
 )
 
-log = get_logger()
+log = logger.get_logger()
 
-cfg_path = f"{os.getcwd()}/conf.ini"
-if os.path.exists(f"{os.getcwd()}/conf-dev.ini"):
-    cfg_path = f"{os.getcwd()}/conf-dev.ini"
-if not os.path.exists(cfg_path):
-    log.warning("缺少 conf.ini 配置文件")
-    raise Exception("缺少 conf.ini 配置文件")
 
 #  实例化configParser对象
-cfg = ConfigParser()
-cfg.read(cfg_path, encoding="utf-8")
+cfg = utils.load_config(f"{os.getcwd()}/conf.ini", dev=True)
 
 
 def get_conf(section: str, option: str, global_option: str = None, default_value=None):
@@ -63,7 +55,7 @@ log.setLevel(logLevel.upper())
 
 
 # 文件监听
-class SimpleHandler(FileEventHandler):
+class SimpleHandler(file_listen.EventHandler):
 
     timers = {}
 
@@ -139,7 +131,7 @@ class SimpleHandler(FileEventHandler):
                             move(path)  # 移动文件
                     except Exception as e:
                         log.exception(f"{path} 移动文件失败", e)
-                        utils.writefile(filename=f"{path}.del", data=f"{path}")
+                        IO.write_file(filename=f"{path}.del", data=f"{path}")
 
                     if path in self.timers:
                         self.timers[path].cancel()
@@ -147,7 +139,7 @@ class SimpleHandler(FileEventHandler):
 
             # 延迟2秒读取文件
             self.timers[path] = looper.executor.schedule(
-                command=run, delay=delay, unit=TimeUnit.SECONDS
+                command=run, delay=delay, unit=looper.TimeUnit.SECONDS
             )
         except Exception as e:
             log.exception(f"on_created error --->\n", e)
@@ -166,8 +158,8 @@ def move(path: str):
     dir = listenDir.replace("\\", "/").replace("//", "/")
     dest = f'{dir}__备份_勿删/{path.replace(dir, "")}'
     log.info(f"move [{path}] -> {dest}")
-    utils.move_file(path, dest)
-    utils.delete_file(f"{path}.del")
+    IO.move(path, dest)
+    IO.delete(f"{path}.del")
     log.info(f"移动已上传的文件: {path}")
     ...
 

@@ -1,7 +1,7 @@
 
-from src.pylib import get_logger, evebtus
+from src.pylib import logger, eventbus
 
-log = get_logger()
+log = logger.get_logger()
 
 
 def on_event1(evt):
@@ -20,19 +20,19 @@ if __name__ == '__main__':
     # pip install pymitter
 
     # 订阅事件
-    evebtus.on("event1", on_event1)
-    evebtus.on("event2", on_event2)
+    eventbus.on("event1", on_event1)
+    eventbus.on("event2", on_event2)
 
     # 发布事件
-    evebtus.emit("event1", "Hello, World!")
-    evebtus.emit("event2", {"key": "value"})
+    eventbus.emit("event1", "Hello, World!")
+    eventbus.emit("event2", {"key": "value"})
 
     # 取消订阅
-    evebtus.off("event1", on_event1)
+    eventbus.off("event1", on_event1)
 
     # 发布事件
-    evebtus.emit("event1", "Hello, World!")
-    evebtus.emit("event2", {"key": "value"})
+    eventbus.emit("event1", "Hello, World!")
+    eventbus.emit("event2", {"key": "value"})
 
     ...
 

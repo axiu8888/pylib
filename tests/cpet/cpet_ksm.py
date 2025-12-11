@@ -1,6 +1,6 @@
-from src.pylib import get_logger, excel_utils, JsonEncoder, utils
+from src.pylib import logger, JsonEncoder, utils, IO, excel
 
-log = get_logger()
+log = logger.get_logger()
 
 
 def find_data(items: list, key: str, next_column=1):
@@ -204,23 +204,21 @@ def parse_cpet(filepath: str, cacheDir: str = None):
         "CO e",
     ]
     patient_info = {}
-    data_items1 = excel_utils.read(
-        path=filepath, sheetName="数据", useName=False, useHead=False
-    )
+    data_items1 = excel.read(path=filepath, sheetName="数据", useName=False, useHead=False)
     for key in patient_info_keys:
         value = find_data(data_items1, key[0])
         patient_info[key[1]] = value[1][1] if value is not None else None
     # log.info(f"患者信息 --->>: \n{JsonEncoder.dumps2(patient_info)}\n")
     if cacheDir is not None:
-        utils.writefile(
+        IO.write_file(
             f"{cacheDir}/patient_info_keys.json", JsonEncoder.dumps(patient_info_keys)
         )
-        utils.writefile(
+        IO.write_file(
             f"{cacheDir}/patient_info.json", JsonEncoder.dumps(patient_info)
         )
 
     # print(f'{filepath}, {utils.itr_symbol('-', 150)}')
-    data_items2 = excel_utils.read(path=filepath, sheetName="数据")
+    data_items2 = excel.read(path=filepath, sheetName="数据")
     units = None
     test_details = []
     for i in range(len(data_items2)):
@@ -238,23 +236,21 @@ def parse_cpet(filepath: str, cacheDir: str = None):
     # log.info(f"units --->>: \n{JsonEncoder.dumps2(units)}\n")
     # log.info(f"details --->>: \n{JsonEncoder.dumps2(test_details)}\n")
     if cacheDir is not None:
-        utils.writefile(
+        IO.write_file(
             f"{cacheDir}/details_keys.json",
             JsonEncoder.dumps({"keys": details_keys, "units": units}),
         )
-        utils.writefile(f"{cacheDir}/details.json", JsonEncoder.dumps(test_details))
+        IO.write_file(f"{cacheDir}/details.json", JsonEncoder.dumps(test_details))
 
     # print(f'{filepath}, {utils.itr_symbol('-', 150)}')
-    result_items = excel_utils.read(
-        path=filepath, sheetName="结果", useName=False, useHead=False
-    )
+    result_items = excel.read(path=filepath, sheetName="结果", useName=False, useHead=False)
     result = {
         "metabolism": find_result(result_items, "代谢"),
         "breathingCondition": find_result(result_items, "呼吸状态"),
         "nutrientConsumption": find_result(result_items, "营养物质消耗"),
     }
     if cacheDir is not None:
-        utils.writefile(f"{cacheDir}/result.json", JsonEncoder.dumps(result))
+        IO.write_file(f"{cacheDir}/result.json", JsonEncoder.dumps(result))
     # log.info(f"result --> {result}")
 
     # print(f'{filepath}, {utils.itr_symbol('-', 150)}')
@@ -371,7 +367,7 @@ def parse_ree(filepath: str, cacheDir: str = None):
         "PaCO2_e",
     ]
     patient_info = {}
-    data_items1 = excel_utils.read(
+    data_items1 = excel.read(
         path=filepath, sheetName="数据", useName=False, useHead=False
     )
     for key in patient_info_keys:
@@ -379,15 +375,15 @@ def parse_ree(filepath: str, cacheDir: str = None):
         patient_info[key[1]] = value[1][1] if value is not None else None
     # log.info(f"患者信息 --->>: \n{JsonEncoder.dumps2(patient_info)}\n")
     if cacheDir is not None:
-        utils.writefile(
+        IO.write_file(
             f"{cacheDir}/patient_info_keys.json", JsonEncoder.dumps(patient_info_keys)
         )
-        utils.writefile(
+        IO.write_file(
             f"{cacheDir}/patient_info.json", JsonEncoder.dumps(patient_info)
         )
 
     # print(f'{filepath}, {utils.itr_symbol('-', 150)}')
-    data_items2 = excel_utils.read(path=filepath, sheetName="数据")
+    data_items2 = excel.read(path=filepath, sheetName="数据")
     units = None
     test_details = []
     for i in range(len(data_items2)):
@@ -405,16 +401,14 @@ def parse_ree(filepath: str, cacheDir: str = None):
     # log.info(f"units --->>: \n{JsonEncoder.dumps2(units)}\n")
     # log.info(f"details --->>: \n{JsonEncoder.dumps2(test_details)}\n")
     if cacheDir is not None:
-        utils.writefile(
+        IO.write_file(
             f"{cacheDir}/details_keys.json",
             JsonEncoder.dumps({"keys": details_keys, "units": units}),
         )
-        utils.writefile(f"{cacheDir}/details.json", JsonEncoder.dumps(test_details))
+        IO.write_file(f"{cacheDir}/details.json", JsonEncoder.dumps(test_details))
 
     # print(f'{filepath}, {utils.itr_symbol('-', 150)}')
-    result_items = excel_utils.read(
-        path=filepath, sheetName="结果", useName=False, useHead=False
-    )
+    result_items = excel.read(path=filepath, sheetName="结果", useName=False, useHead=False)
     result = {
         "pfTest": find_result(result_items, "肺功能测试"),
         "scheme": find_result(result_items, "方案"),
@@ -425,7 +419,7 @@ def parse_ree(filepath: str, cacheDir: str = None):
         "nutrientConsumption": find_result(result_items, "营养物质消耗"),
     }
     if cacheDir is not None:
-        utils.writefile(f"{cacheDir}/result.json", JsonEncoder.dumps(result))
+        IO.write_file(f"{cacheDir}/result.json", JsonEncoder.dumps(result))
     # log.info(f"result --> {result}")
 
     # print(f'{filepath}, {utils.itr_symbol('-', 150)}')
@@ -444,10 +438,10 @@ if __name__ == '__main__':
 
     CPET_file = "E:/.tmp/对接/cept对接/科时迈/导出数据/8__佘老师 . 20251010 CPET BxB_20251205190524.xlsx"
     CPET = parse_cpet(CPET_file, cacheDir=f"{cacheDir}/CPET")
-    utils.writefile(f'{cacheDir}/CPET_{utils.get_filename(CPET_file, True)}.json', JsonEncoder.dumps(CPET))
+    IO.write_file(f'{cacheDir}/CPET_{IO.get_filename(CPET_file, True)}.json', JsonEncoder.dumps(CPET))
 
     REE_file = "E:/.tmp/对接/cept对接/科时迈/导出数据/10__佘老师 . 20251010 REE面罩_20251205190622.xlsx"
     REE = parse_ree(REE_file, cacheDir=f"{cacheDir}/REE")
-    utils.writefile(f'{cacheDir}/REE_{utils.get_filename(REE_file, True)}.json', JsonEncoder.dumps(REE))
+    IO.write_file(f'{cacheDir}/REE_{IO.get_filename(REE_file, True)}.json', JsonEncoder.dumps(REE))
 
     pass

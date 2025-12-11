@@ -20,10 +20,11 @@ from influxdb import InfluxDBClient as Client
 from influxdb.exceptions import InfluxDBServerError, InfluxDBClientError
 from influxdb.resultset import ResultSet
 
-from .core import utils, dateutils
-from .logger import get_logger
+from .core import utils
+from . import dateutils
+from . import logger
 
-log = get_logger()
+log = logger.get_logger()
 
 
 class Consistency(Enum):
@@ -432,7 +433,7 @@ class InfluxDBClient(Client):
         file = file.replace("\\", "/").replace("//", "/") if file else None
         if gzip:
             data = (
-                utils.gzip(filepath=file)
+                utils.gzip(file)
                 if os.path.exists(file)
                 else utils.gzip(data=lines)
             ).getvalue()
