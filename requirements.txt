@@ -12,13 +12,13 @@ psycopg2~=2.9.10
 requests~=2.32.5
 # influxdb
 influxdb~=5.3.2
-msgpack~=1.1.1
+msgpack~=1.1.2
 # mqtt客户端
 paho-mqtt~=2.1.0
 # 文件监听
-watchdog~=3.0.0
+watchdog~=6.0.0
 # 蓝牙
-bleak~=1.1.1
+bleak~=2.0.0
 
 #django-scheduler~=0.10.1
 openpyxl~=3.1.5
@@ -31,12 +31,12 @@ pywin32
 
 # PYQT
 pyserial~=3.5
-PyQt6-WebEngine~=6.9.0
-PyQt6~=6.9.1
-pywebview~=6.0
+PyQt6-WebEngine~=6.10.0
+PyQt6~=6.10.1
+pywebview~=6.1
 
 # test
-matplotlib~=3.9.4
+matplotlib~=3.10.8
 
 #########################################################################################################
 # 不要轻易升级版本，可能会有兼容性问题(打成exe可能需要python3.8的版本)

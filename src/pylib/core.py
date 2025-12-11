@@ -340,14 +340,16 @@ class Utils(object):
         finally:
             gzip_io.seek(0)
 
-    def itr_symbol(self, symbol: str = '-', count: int = 150) -> str:
+    def itr_symbol(self, symbol: str = '-', count: int = 150, newline = True) -> str:
         """
         迭代符号
         :param symbol: 符号，默认 -
         :param count: 数量，默认150
+        :param newline: 是否前后换行
         :return: 返回字符
         """
-        return f"\n{''.join([symbol for i in range(count)])}\n"
+        nl = '\n' if newline else ''
+        return f"{nl}{''.join([symbol for i in range(count)])}{nl}"
 
 
 utils = Utils()

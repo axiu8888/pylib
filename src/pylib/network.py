@@ -460,7 +460,7 @@ class TcpClient(object):
     def send(self, msg: str | bytes | bytearray):
         if self.is_connected():
             if isinstance(msg, str):
-                self.__writer__.write(msg.encode("UTF-8"))
+                self.__writer__.write(msg.encode("utf-8"))
             else:
                 self.__writer__.write(msg)
             self.in_loop(self.__writer__.drain()).result()

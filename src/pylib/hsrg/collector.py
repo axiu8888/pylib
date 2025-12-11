@@ -525,7 +525,7 @@ class Parser:
         :return: 返回解析的对象
         """
         try:
-            head_str = data.decode("UTF-8") if isinstance(data, bytes) else data
+            head_str = data.decode("utf-8") if isinstance(data, bytes) else data
         except:
             head_str = data.decode("ISO-8859-1")
         if "SensEcho" in head_str:

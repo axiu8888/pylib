@@ -133,8 +133,8 @@ class InfluxDBClient(Client):
         self.consistency = consistency
         self._headers.update(
             {
-                "Content-Type": "application/json;charset=UTF-8",
-                "Accept": "application/x-msgpack;charset=UTF-8",
+                "Content-Type": "application/json;charset=utf-8",
+                "Accept": "application/x-msgpack;charset=utf-8",
             }
         )
         username_password = f"{username}:{password}"
@@ -302,9 +302,9 @@ class InfluxDBClient(Client):
 
         headers.update(
             {
-                "Content-Type": "application/json;charset=UTF-8",
-                # 'Accept': 'application/x-msgpack;charset=UTF-8',
-                "Accept": "application/json;charset=UTF-8",
+                "Content-Type": "application/json;charset=utf-8",
+                # 'Accept': 'application/x-msgpack;charset=utf-8',
+                "Accept": "application/json;charset=utf-8",
             }
         )
 
@@ -400,7 +400,7 @@ class InfluxDBClient(Client):
             data=payload,
         )
         if int(resp.status_code / 200) == 1:
-            return resp.content.decode("UTF-8").replace("\n", "")
+            return resp.content.decode("utf-8").replace("\n", "")
         raise Exception(f"{resp.status_code}: {resp.text}")
 
     def write_lines(
@@ -468,7 +468,7 @@ class InfluxDBClient(Client):
             )
             if int(resp.status_code / 200) == 1:
                 return True
-            raise Exception(resp.content.decode("UTF-8"))
+            raise Exception(resp.content.decode("utf-8"))
         except Exception as e:
             raise e
         finally:
@@ -986,7 +986,7 @@ def write_file(client: InfluxDBClient, file, db: str):
     """
     写入文件
     """
-    with open(file=file, mode="r+", encoding="UTF-8") as f:
+    with open(file=file, mode="r+", encoding="utf-8") as f:
         # 上传最后的数据
         client.write_lines(file=file)
 
@@ -1153,7 +1153,7 @@ def export(
         method="POST",
     )
     line_file = f"{dir}/{measurement}.line"
-    with open(line_file, mode="w+", encoding="UTF-8", newline="\n") as f:
+    with open(line_file, mode="w+", encoding="utf-8", newline="\n") as f:
 
         def handle(point, *args):
             lp = LineProtocol.parse_point(point, keys)

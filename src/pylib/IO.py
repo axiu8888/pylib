@@ -5,6 +5,72 @@ import shutil
 import tempfile
 from typing import Any
 
+B = (1, 'B')
+KB = (1024 * B[0], 'KB')
+MB = (1024 * KB[0], 'MB')
+GB = (1024 * MB[0], 'GB')
+TB = (1024 * GB[0], 'TB')
+PB = (1024 * TB[0], 'PB')
+UNITS = [B, KB, MB, GB, TB, PB]
+
+
+def get_size(path: str, multi_level=True):
+    """
+    获取文件大小
+    :param path: 路径
+    :param multi_level: 如果是目录，是否递归所有文件
+    :return: 返回文件大小
+    """
+    if os.path.exists(path):
+        if os.path.isdir(path):
+            files = list_files(path, multi_level=multi_level, only_file=True)
+            size = 0
+            for f in files:
+                size = size + os.path.getsize(f)
+            return size
+        else:
+            return os.path.getsize(path)
+    return 0
+
+
+def split_size(path: str, multi_level = True):
+    """
+    格式化文件大小
+    :param path: 路徑
+    :param multi_level: 如果是目录，是否递归多层级
+    :return: 返回文件大小的长度数组
+    """
+    size = get_size(path, multi_level)
+    units = UNITS[:]
+    units.reverse()
+
+    available = size
+    arr = []
+    for u in units:
+        u_size = u[0]
+        if available > u_size:
+            v = int(available / u_size)
+            available = available % u_size
+            arr.append([v, u[1]])
+    return arr
+
+
+def fmt_size(size: int, ndigits=3):
+    """
+    格式化文件大小
+    :param size: 大小
+    :param ndigits: 保留的小数位
+    :return: 返回格式化的大小
+    """
+    units = UNITS[:]
+    units.reverse()
+
+    available = size
+    for u in units:
+        if available > u[0]:
+            return f"{round(available / u[0], ndigits)}{u[1]}"
+    return ""
+
 
 def md5_file(file: str):
     """
@@ -46,7 +112,6 @@ def filepath(path: str, ifNone: str = ''):
     if path is None:
         return ifNone
     return path.replace("\\", "/").replace("//", "/").replace("/./", "/")
-
 
 def get_filename(path: str, trim_suffix: bool = False):
     """
