@@ -3,13 +3,12 @@
 文件监听
 
 """
-
-import os
+import logging
 import signal
 import sys
 import time
 
-from watchdog.events import FileSystemEventHandler
+from watchdog.events import FileSystemEventHandler, FileSystemEvent
 from watchdog.observers import Observer
 
 from . import logger, utils, looper, IO
@@ -17,40 +16,39 @@ from . import logger, utils, looper, IO
 log = logger.get_logger()
 
 
+# class Type(Enum):
+#      create = 'create',
+#      modified = 'modified',
+#      delete = 'deleted',
+#      moved = 'moved',
+
+
 class EventHandler(FileSystemEventHandler):
 
-    def process(self, path: str):
+    def __init__(self, base_dir: str = None):
+        self._base_dir = base_dir
+
+    def process(self, type: str, base_dir: str, path: str):
         pass
 
-    def on_created(self, event):
+    def on_any_event(self, event: FileSystemEvent) -> None:
+        type = event.event_type
+        path = event.src_path
         try:
-            path = event.src_path.replace("\\", "/")
-            log.debug(f"File created: {path}, size: {os.path.getsize(path)}")
-            self.process(path)
+            if log.isEnabledFor(logging.DEBUG): log.debug(f"FileEvent [ {type} ], path: {path}")
+            self.process(type, self._base_dir, path)
         except Exception as e:
-            log.exception(f"on_created error --->\n", e)
-        ...
-
-    def on_modified(self, event):
-        try:
-            path = event.src_path.replace("\\", "/")
-            log.debug(f"File modified: {path}, size: {os.path.getsize(path)}")
-        except Exception as e:
-            log.exception(f"on_modified error --->\n", e)
-        ...
-
-    def on_deleted(self, event):
-        log.debug(f"File deleted: {event.src_path}")
-        ...
-
-    def on_moved(self, event):
-        log.debug(f"File moved: {event.src_path}")
+            log.warning(f"{utils.itr_symbol()}FileEvent [ {type} ], path: {path}")
+            log.exception(e)
+            log.warning(f"FileEvent [ {type} ], path: {path}{utils.itr_symbol()}")
         ...
 
 
-def start(listenDir: str, handler: EventHandler, interval: int = 5, multiLevel: bool = True):
+def start(dirs: str | list[str], handler: EventHandler, interval: int = 5, multiLevel: bool = True):
     alive = [True]
     observer = Observer()
+
+    listen_dirs = dirs if isinstance(dirs, list) else [dirs]
 
     # 监听 Ctrl + C
     def signal_handler(signal, frame):
@@ -62,17 +60,28 @@ def start(listenDir: str, handler: EventHandler, interval: int = 5, multiLevel: 
 
     signal.signal(signal.SIGINT, signal_handler)
 
+    class EventHandlerProxy(EventHandler):
+
+        def __init__(self, base_dir: str, target: EventHandler):
+            super().__init__(base_dir)
+            self._target = target
+
+        def process(self, type: str, base_dir: str, path: str):
+            self._target.process(type, self._base_dir, path)
+            pass
+
     # 监听文件
-    IO.mkdirs(listenDir)
-    observer.schedule(handler, listenDir, recursive=multiLevel)
+    for sub_dir in listen_dirs:
+        IO.mkdirs(sub_dir)
+        observer.schedule(EventHandlerProxy(sub_dir, handler), sub_dir, recursive=multiLevel)
     observer.start()
 
-    def job_list_file():
-        files = utils.list_files(listenDir, only_file=True, multi_level=multiLevel)
-        for file in files:
-            path = file.replace("\\", "/").replace("//", "/")
-            handler.process(path)
-    looper.executor.schedule_at_fixed_rate(command=job_list_file,
+    def list_files_job():
+        for base_dir in listen_dirs:
+            files = utils.list_files(base_dir, only_file=True, multi_level=multiLevel)
+            for file in files:
+                handler.process('job', base_dir, IO.filepath(file))
+    looper.executor.schedule_at_fixed_rate(command=list_files_job,
                                            initial_delay=0,
                                            period=interval,
                                            unit=looper.TimeUnit.MINUTE)

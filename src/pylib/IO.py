@@ -231,7 +231,7 @@ def list_files(dir: str, multi_level: bool = False, only_file: bool = False):
     """
     if not os.path.isdir(dir):
         return []
-    dir = dir.replace("\\", "/").replace("//", "/")
+    dir = filepath(dir)
     sub_files = []
     for file in [f"{dir}/{name}" for name in os.listdir(dir)]:
         if not only_file or os.path.isfile(file):
