@@ -330,7 +330,7 @@ def read_lines(path: str, encoding="utf-8", strip=False) -> list[str]:
     with open(path, mode="rb+") as f:
         while True:
             line = f.readline()
-            if line is None:
+            if line is None or len(line) == 0:
                 break
             lines.append(line.strip() if strip else line)
     return lines
@@ -388,7 +388,7 @@ def split_file(path: str, encoding="utf-8", max_size: int = 100 * (1024 << 10), 
             index = 1
             while True:
                 line = fr.readline()
-                if line is None or line == "":
+                if line is None or line == "" or len(line) == 0:
                     break
                 if fw is None:
                     filename = get_filename(path)
