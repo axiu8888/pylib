@@ -1,8 +1,11 @@
+import gzip
 import hashlib
+import io
 import json
 import os
 import shutil
 import tempfile
+import zipfile
 from typing import Any
 
 B = (1, 'B')
@@ -121,7 +124,9 @@ def get_filename(path: str, trim_suffix: bool = False):
         return ""
     path = filepath(path)
     name = path[max(path.rfind("/") + 1, 0) :]
-    return name[0 : name.rindex(".")] if trim_suffix else name
+    if trim_suffix and '.' in name:
+        return name[0 : name.rindex(".")]
+    return name
 
 
 def get_parentdir(path: str):
@@ -407,3 +412,102 @@ def split_file(path: str, encoding="utf-8", max_size: int = 100 * (1024 << 10), 
             fw.close()
         return out_files
     return []
+
+
+def gzip_file(src: str = None, dest_name: str = None, dest_dir: str = None, gzip_level=9):
+    """
+    对文件压缩
+    :param src: 文件地址
+    :param dest_dir: 目标目录
+    :param gzip_level: 压缩等级
+    :return: 返回压缩后的字节流
+    """
+    dest_dir = get_parentdir(src) if dest_dir is None else dest_dir
+    # 使用 gzip 压缩文件
+    with open(src, "rb") as f_in:
+        filename = get_filename(src) if dest_name is None else dest_name
+        new_filename = f"{filename}.gz"
+        output_file = newfile(f"{dest_dir}/{new_filename}")
+        with gzip.open(output_file, "wb", compresslevel=gzip_level) as f_out:
+            shutil.copyfileobj(f_in, f_out)
+        return output_file
+
+
+def ungzip_file(src: str = None, dest_dir: str = None, gzip_level=9):
+    """
+    对文件解压缩
+    :param src: 文件地址
+    :param dest_dir: 目标目录
+    :param gzip_level: 压缩等级
+    :return: 返回压缩后的字节流
+    """
+    if not os.path.exists(src):
+        raise Exception(f"{src} 文件不存在")
+    dest_dir = get_parentdir(src) if dest_dir is None else dest_dir
+    with gzip.open(src, "rb", compresslevel=gzip_level) as f_in:
+        filename = get_filename(src)
+        dest = newfile(f'{dest_dir}/{filename.replace(".gz", "")}')
+        with open(dest, "wb") as f_out:
+            shutil.copyfileobj(f_in, f_out)
+        return dest
+
+
+def gzip(path: str = None, data: str = None, gzip_level=9):
+    """
+    gzip压缩数据
+    :param path: 文件地址
+    :param gzip_level: 压缩等级
+    :return: 返回压缩后的字节流
+    """
+    if data is None and path is None:
+        raise Exception("数据或文件不能全都空")
+    gzip_io = io.BytesIO()
+    try:
+        if path is not None:
+            with open(path, "rb+") as f_in:
+                shutil.copyfileobj(f_in, gzip_io)
+            return gzip_io
+        else:
+            with gzip.GzipFile(fileobj=gzip_io, mode="wb", compresslevel=gzip_level) as gw:
+                gw.write(data.encode("utf-8"))
+            return gzip_io
+    finally:
+        gzip_io.seek(0)
+
+
+def zip(path: str, zip_name: str = None):
+    """
+    压缩文件或目录
+    :param path: 文件或目录的地址
+    :param zip_name: 被压缩的文件名 xxx.zip
+    :return: 返回压缩后的文件
+    """
+    if os.path.isfile(path):
+        suffix = get_suffix(path)
+        zip_name = (
+            filepath(f"{get_parentdir(path)}/{get_filename(path).replace(suffix, '.zip')}")
+            if zip_name is None
+            else zip_name
+        )
+        with zipfile.ZipFile(zip_name, 'w') as zipf:
+            zipf.write(path)
+            return zip_name
+    else:
+        zip_name = newfile(filepath(f"{get_parentdir(path)}/{get_filename(path)}.zip") if zip_name is None else zip_name)
+        with zipfile.ZipFile(zip_name, 'w', zipfile.ZIP_DEFLATED) as zipf:
+            for root, dirs, files in os.walk(path):
+                for file in files:
+                    file_path = os.path.join(root, file)
+                    # 在zip文件中保持相对路径
+                    arcname = os.path.relpath(file_path, os.path.dirname(path))
+                    zipf.write(file_path, arcname)
+        return zip_name
+
+
+def unzip(path: str, new_path: str = None):
+    if not os.path.isfile(path):
+        raise Exception(f"压缩包不存在: {path}")
+    new_path = f'{mkdirs(get_parentdir(path))}' if new_path is None else new_path
+    with zipfile.ZipFile(path, "r") as zipf:
+        zipf.extractall(new_path)
+        return new_path

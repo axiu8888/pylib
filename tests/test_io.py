@@ -10,9 +10,28 @@ def test_fmtSize():
     pass
 
 
+def test_gzip():
+    src = 'E:/.tmp/cache/CHE'
+    dest = IO.gzip(src)
+    pass
+
+
+def test_zip():
+    # dest = IO.zip('E:/.tmp/cache/test/CHE')
+    dest = IO.zip('E:/.tmp/cache/test/CHE/hrv_11001430-2025_11_19-22_02_58-003.CHE')
+    pass
+
+def test_unzip():
+    dest = IO.unzip('E:/.tmp/cache/test/CHE.zip')
+    # dest = IO.unzip('E:/.tmp/cache/test/CHE.zip', 'E:/.tmp/cache/test/CHE2')
+    pass
+
 if __name__ == '__main__':
     print("\n")
 
-    test_fmtSize()
+    # test_fmtSize()
+    # test_gzip()
+    test_zip()
+    # test_unzip()
 
     pass

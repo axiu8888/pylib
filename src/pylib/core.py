@@ -280,66 +280,6 @@ class Utils(object):
         """
         return f"Basic {self.str_to_base64(f'{username}:{password}')}"
 
-    def gzip_file(self, src: str = None, dest_name: str = None, dest_dir: str = None, gzip_level=9):
-        """
-        对文件压缩
-        :param src: 文件地址
-        :param dest_dir: 目标目录
-        :param gzip_level: 压缩等级
-        :return: 返回压缩后的字节流
-        """
-        dest_dir = self.get_parentdir(src) if dest_dir is None else dest_dir
-        # 使用 gzip 压缩文件
-        with open(src, "rb") as f_in:
-            filename = self.get_filename(src) if dest_name is None else dest_name
-            new_filename = f"{filename}.gz"
-            output_file = f"{dest_dir}/{new_filename}"
-            with gzip.open(output_file, "wb", compresslevel=gzip_level) as f_out:
-                shutil.copyfileobj(f_in, f_out)
-            return output_file
-
-    def ungzip_file(self, src: str = None, dest_dir: str = None, gzip_level=9):
-        """
-        对文件解压缩
-        :param src: 文件地址
-        :param dest_dir: 目标目录
-        :param gzip_level: 压缩等级
-        :return: 返回压缩后的字节流
-        """
-        if os.path.exists(src):
-            dest_dir = self.get_parentdir(src) if dest_dir is None else dest_dir
-            with gzip.open(src, "rb", compresslevel=gzip_level) as f_in:
-                filename = self.get_filename(src)
-                dest = f'{dest_dir}/{filename.replace(".gz", "")}'
-                self.create_if_not_exist(dest_dir, dir=True)
-                with open(dest, "wb") as f_out:
-                    shutil.copyfileobj(f_in, f_out)
-                return dest
-
-    def gzip(self, path: str = None, data: str = None, gzip_level=9):
-        """
-        gzip压缩数据
-        :param path: 文件地址
-        :param gzip_level: 压缩等级
-        :return: 返回压缩后的字节流
-        """
-        if data is None and path is None:
-            raise Exception("数据或文件不能全都空")
-        gzip_io = io.BytesIO()
-        try:
-            if path is not None:
-                with open(path, "rb+") as f_in:
-                    shutil.copyfileobj(f_in, gzip_io)
-                return gzip_io
-            else:
-                with gzip.GzipFile(
-                        fileobj=gzip_io, mode="wb", compresslevel=gzip_level
-                ) as gw:
-                    gw.write(data.encode("utf-8"))
-                return gzip_io
-        finally:
-            gzip_io.seek(0)
-
     def itr_symbol(self, symbol: str = '-', count: int = 150, newline = True) -> str:
         """
         迭代符号

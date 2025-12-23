@@ -26,9 +26,19 @@ def test():
     ...
 
 
+def test_smwt():
+    dir = 'E:/.tmp/__报告导出的程序/报告/data/'
+    accsteps_path = f'{dir}张老师__51ad542a8b53419aaf01598dfbd84e56-2025-12-19-smwt/smwt_51ad542a8b53419aaf01598dfbd84e56_accsteps.json'
+    lines = IO.read_as_json(accsteps_path)
+    for line in lines:
+        log.info(line)
+    pass
+
+
 if __name__ == '__main__':
     print("\n")
 
-    test()
+    # test()
+    test_smwt()
 
     ...

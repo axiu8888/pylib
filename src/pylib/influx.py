@@ -478,7 +478,7 @@ class InfluxDBClient(Client):
             except Exception as ignored:
                 ...
 
-    def get_points(self, result, tag_keys: [] = None, tag_value_none=False):
+    def get_points(self, result, tag_keys: list[str] = None, tag_value_none=False):
         """
         解析成point
         {
@@ -493,7 +493,7 @@ class InfluxDBClient(Client):
         """
         return get_points(result, tag_keys, tag_value_none)
 
-    def parse_points(self, result, tag_keys=None, tag_value_none=True, handle=None):
+    def parse_points(self, result, tag_keys: list[str] = None, tag_value_none=True, handle=None):
         """
         解析数据
         :param result: 结果集, ResultSet
@@ -910,7 +910,7 @@ class LineProtocol:
         return lp
 
 
-def parse_points(result, tag_keys=None, tag_value_none=True, handle=None):
+def parse_points(result, tag_keys: list[str]=None, tag_value_none=True, handle=None):
     """
     解析数据
     :param result: 结果集, ResultSet
@@ -921,31 +921,30 @@ def parse_points(result, tag_keys=None, tag_value_none=True, handle=None):
     if tag_keys is None:
         tag_keys = []
     if isinstance(result, ResultSet):
-        _handle(handle, result, tag_keys, tag_value_none)
+        _point_handle(handle, result, tag_keys, tag_value_none)
     else:
         for r in result:
             if isinstance(r, ResultSet):
-                _handle(handle, r, tag_keys, tag_value_none)
+                _point_handle(handle, r, tag_keys, tag_value_none)
             else:
                 raise Exception(f"不是 ResultSet 对象: {json.dumps(r)}")
 
 
-def get_points(result, tag_keys: [] = None, tag_value_none=False):
+def get_points(result, tag_keys: list[str] = None, tag_value_none=False):
     """
     解析成 points
     """
     points = []
-
-    def _handle(point, series, columns, values):
-        points.append(point)
-
-    parse_points(
-        result=result, tag_keys=tag_keys, tag_value_none=tag_value_none, handle=_handle
-    )
+    _handle = lambda point, series, columns, values: points.append(point)
+    parse_points(result=result,
+                 tag_keys=tag_keys,
+                 tag_value_none=tag_value_none,
+                 handle=_handle,
+                 )
     return points
 
 
-def _handle(handle, r, tag_keys: [], tag_value_none=True):
+def _point_handle(handle, r, tag_keys: list[str], tag_value_none=True):
     try:
         if len(r) == 0:
             return
@@ -988,7 +987,7 @@ def write_file(client: InfluxDBClient, file, db: str):
     """
     with open(file=file, mode="r+", encoding="utf-8") as f:
         # 上传最后的数据
-        client.write_lines(file=file)
+        client.write_lines(file=file, db=db)
 
 
 def show_retention_policies(client: InfluxDBClient, db: str = None):
