@@ -12,12 +12,7 @@ import math
 import os
 from enum import Enum
 
-from .. import dateutils
-from .. import looper
-from .. import network
-from .. import binary
-from ..core import singleton
-from .. import logger
+from .. import logger, binary, dateutils, network, looper, singleton
 
 log = logger.get_logger()
 

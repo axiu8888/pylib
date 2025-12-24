@@ -1,9 +1,6 @@
 import json
 
-from .. import binary
-from ..core import utils
-from ..influx import LineProtocol
-from .. import logger
+from .. import logger, binary, IO, influx
 
 log = logger.get_logger()
 
@@ -15,25 +12,25 @@ class ChePacket(object):
     """ 包序号 """
     ecg_conn_state: int
     """ 心电导联状态 """
-    ecg_points: []
+    ecg_points: list[int]
     """ 心电 """
     ecg_conn_state: int
     """ 心电导联状态 """
     resp_conn_state: int
     """ 胸呼吸导联状态 """
-    resp_points: []
+    resp_points: list[int]
     """ 胸呼吸 """
     abdomina_conn_state: int
     """ 腹呼吸导联状态 """
-    abdominal_resp_points: []
+    abdominal_resp_points: list[int]
     """ 腹呼吸 """
-    x_points: []
+    x_points: list[int]
     """ x轴 """
-    y_points: []
+    y_points: list[int]
     """ y轴 """
-    z_points: []
+    z_points: list[int]
     """ Z轴 """
-    spo2_points: []
+    spo2_points: list[int]
     """ 血氧波形 """
     spo2: int
     """ 血氧值 """
@@ -65,25 +62,25 @@ class ChePacket(object):
         """ 包序号 """
         self.ecg_conn_state: int = 0
         """ 心电导联状态 """
-        self.ecg_points: [] = []
+        self.ecg_points: list[int] = []
         """ 心电 """
         self.ecg_conn_state: int = 0
         """ 心电导联状态 """
         self.resp_conn_state: int = 0
         """ 胸呼吸导联状态 """
-        self.resp_points: [] = []
+        self.resp_points: list[int] = []
         """ 胸呼吸 """
         self.abdomina_conn_state: int = 0
         """ 腹呼吸导联状态 """
-        self.abdominal_resp_points: [] = []
+        self.abdominal_resp_points: list[int] = []
         """ 腹呼吸 """
-        self.x_points: [] = []
+        self.x_points: list[int] = []
         """ x轴 """
-        self.y_points: [] = []
+        self.y_points: list[int] = []
         """ y轴 """
-        self.z_points: [] = []
+        self.z_points: list[int] = []
         """ Z轴 """
-        self.spo2_points: [] = []
+        self.spo2_points: list[int] = []
         """ 血氧波形 """
         self.spo2: int = 0
         """ 血氧值 """
@@ -109,7 +106,7 @@ class ChePacket(object):
         """ WiFi信号 """
 
 
-def to_bytes(cp: ChePacket) -> []:
+def to_bytes(cp: ChePacket) -> list[int] | bytes | bytearray:
     data = [0] * 576
 
     binary.arraycopy(
@@ -224,18 +221,18 @@ def to_che(dir: str, deviceId: str, che: str):
     hs_base_package = dict()
 
     def bp_handle(line, index):
-        lp = LineProtocol.parse(line)
+        lp = influx.LineProtocol.parse(line)
         hs_base_package[int(lp.time)] = lp.fields
         ...
 
-    utils.read_lines_handle(f"{dir}/hs_base_package.line", handle=bp_handle)
+    IO.read_lines_handle(f"{dir}/hs_base_package.line", handle=bp_handle)
 
     fw = open(f"{che}", "wb+")
     fw.write(create_header(deviceId, is1A=deviceId.startswith("1")))
 
     def wp_handle(line, index):
         try:
-            lp = LineProtocol.parse(line)
+            lp = influx.LineProtocol.parse(line)
             bp = hs_base_package[int(lp.time)] if lp.time in hs_base_package else None
             if bp:
                 lp.fields.update(bp)
@@ -254,7 +251,7 @@ def to_che(dir: str, deviceId: str, che: str):
             raise e
         ...
 
-    utils.read_lines_handle(f"{dir}/hs_wave_package.line", handle=wp_handle)
+    IO.read_lines_handle(f"{dir}/hs_wave_package.line", handle=wp_handle)
 
     fw.flush()
     fw.close()

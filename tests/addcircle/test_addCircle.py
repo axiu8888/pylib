@@ -2,7 +2,7 @@ import json
 import os
 import matplotlib.pyplot as plt
 
-from src.pylib import logger, IO
+from src.pylib import logger, IO, JsonEncoder
 
 log = logger.get_logger()
 
@@ -34,11 +34,36 @@ def test_smwt():
         log.info(line)
     pass
 
+def test_show():
+
+    # path = "E:/.tmp/对接/采集箱3/手表/DATA-20251223/data_1766111753.txt"
+    # path = "E:/.tmp/对接/采集箱3/手表/DATA-20251223/data_1766208688.txt"
+    # path = "E:/.tmp/对接/采集箱3/手表/DATA-20251223/data_1766210773.txt"
+    # path = "E:/.tmp/对接/采集箱3/手表/DATA-20251223/data_1766212862.txt"
+    path = "E:/.tmp/对接/采集箱3/手表/DATA-20251223/data_1766214949.txt"
+    lines = IO.read_lines(path)
+    points  = [[], [], [], []]
+    for line in lines:
+        data = JsonEncoder.loads(line)
+        points[0].extend(data['x'])
+        points[1].extend(data['y'])
+        points[2].extend(data['z'])
+        points[3].extend(data['xyz'])
+
+    # plt.plot(points[0])
+    # plt.plot(points[1])
+    # plt.plot(points[2])
+    plt.plot(points[3])
+    plt.show()
+
+    pass
+
 
 if __name__ == '__main__':
     print("\n")
 
     # test()
-    test_smwt()
+    # test_smwt()
+    test_show()
 
     ...

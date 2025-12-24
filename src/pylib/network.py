@@ -65,10 +65,14 @@ class AutoConnector:
                  target: Connector,
                  interval: float = 30,
                  unit=looper.TimeUnit.SECONDS,
+                 factor: float = 3,
+                 max_interval: float = 5 * 60,
                  my_looper: looper.Looper = None,
                  ):
         self.target = target
         self.interval = unit.to_second(interval)
+        self.factor = unit.to_second(factor)
+        self.max_interval = min(max(unit.to_second(max_interval), self.interval), unit.to_second(30 * 60))
         self.__future__: looper.ScheduledFuture[object] = None
         self.__lock__ = False
         self.my_looper = my_looper or __network_looper__
