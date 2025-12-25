@@ -20,7 +20,7 @@ from influxdb import InfluxDBClient as Client
 from influxdb.exceptions import InfluxDBServerError, InfluxDBClientError
 from influxdb.resultset import ResultSet
 
-from . import dateutils, IO, utils, logger
+from . import dateutils, IO, logger
 
 log = logger.get_logger()
 
@@ -431,9 +431,9 @@ class InfluxDBClient(Client):
         file = file.replace("\\", "/").replace("//", "/") if file else None
         if gzip:
             data = (
-                utils.gzip(file)
+                IO.gzip(file)
                 if os.path.exists(file)
-                else utils.gzip(data=lines)
+                else IO.gzip(data=lines)
             ).getvalue()
         else:
             data = (

@@ -78,7 +78,7 @@ def start(dirs: str | list[str], handler: EventHandler, interval: int = 5, multi
 
     def list_files_job():
         for base_dir in listen_dirs:
-            files = utils.list_files(base_dir, only_file=True, multi_level=multiLevel)
+            files = IO.list_files(base_dir, only_file=True, multi_level=multiLevel)
             for file in files:
                 handler.process('job', base_dir, IO.filepath(file))
     looper.executor.schedule_at_fixed_rate(command=list_files_job,
