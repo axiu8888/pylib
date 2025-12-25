@@ -108,6 +108,15 @@ def decode(data: bytes, encoding: str = "utf-8", strip=False):
     raise ValueError(f"无法识别的编码格式[{encoding}]: {data}")
 
 
+def exist(path: str):
+    return os.path.exists(path)
+
+def isfile(path: str):
+    return os.path.isfile(path)
+
+def isdir(path: str):
+    return os.path.isdir(path)
+
 def filepath(path: str, ifNone: str = ''):
     """
     格式化文件路径
@@ -291,6 +300,8 @@ def read_file(path: str, mode="rb+", encoding=None):
         '+'       open a disk file for updating (reading and writing)
     :return: 返回读取的结果
     """
+    if not exist(path):
+        raise Exception(f"文件不存在: {path}")
     with open(path, mode=mode, encoding=encoding) as f:
         return f.read()
 

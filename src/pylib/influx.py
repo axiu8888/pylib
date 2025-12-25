@@ -20,9 +20,7 @@ from influxdb import InfluxDBClient as Client
 from influxdb.exceptions import InfluxDBServerError, InfluxDBClientError
 from influxdb.resultset import ResultSet
 
-from .core import utils
-from . import dateutils
-from . import logger
+from . import dateutils, IO, utils, logger
 
 log = logger.get_logger()
 
@@ -744,7 +742,7 @@ class InfluxDBClient(Client):
         :return: 返回line文件
         """
         dir = dir.replace("\\", "/").replace("//", "/")
-        files = utils.list_files(dir=dir, multi_level=multi_level)
+        files = IO.list_files(dir=dir, multi_level=multi_level)
         return [f for f in files if f.endswith(".line")]
 
 
