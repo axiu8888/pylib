@@ -4,15 +4,11 @@ import binascii
 import configparser
 import datetime
 import decimal
-import gzip
 import hashlib
-import io
 import json
 import logging
 import os
 import platform
-import shutil
-import tempfile
 import threading
 import traceback
 import uuid
@@ -20,7 +16,7 @@ import warnings
 from functools import wraps
 from uuid import UUID
 
-from . import logger, IO
+from . import logger
 
 log = logger.get_logger()
 
@@ -287,13 +283,19 @@ class Utils(object):
             else option
         )
         if isinstance(cfg, configparser.ConfigParser):
+            value = None
             if cfg.has_option(section, option):
                 value = cfg.get(section, option)
                 if global_option and not value:
                     value = cfg.get(global_section, global_option)
                 return default_value if not allow_empty and value == "" else value
-            value = cfg.get(global_section, global_option)
-            return default_value if not allow_empty and value == "" else value
+            if cfg.has_option(global_section, global_option):
+                value = cfg.get(global_section, global_option)
+            if value is not None:
+                if not allow_empty and not value == '':
+                    return value
+                return value
+            return default_value
         else:
             value = cfg[section][option] if section in cfg and option in cfg[section] else None
             if value is None:
