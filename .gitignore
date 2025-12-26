@@ -9,6 +9,9 @@
 .venv/**
 .venv
 
+**/*-dev.ini
+**/*-dev.json
+
 cmake-build-*/
 
 # File-based project format

@@ -37,10 +37,7 @@ def test_smwt():
 def test_show():
 
     # path = "E:/.tmp/对接/采集箱3/手表/DATA-20251223/data_1766111753.txt"
-    # path = "E:/.tmp/对接/采集箱3/手表/DATA-20251223/data_1766208688.txt"
-    # path = "E:/.tmp/对接/采集箱3/手表/DATA-20251223/data_1766210773.txt"
-    # path = "E:/.tmp/对接/采集箱3/手表/DATA-20251223/data_1766212862.txt"
-    path = "E:/.tmp/对接/采集箱3/手表/DATA-20251223/data_1766214949.txt"
+    path = "E:/.tmp/对接/采集箱3/手表/DATA-20251226/data_1766721209.txt"
     lines = IO.read_lines(path)
     points  = [[], [], [], []]
     for line in lines:

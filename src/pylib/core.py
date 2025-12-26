@@ -208,14 +208,7 @@ class Utils(object):
             base64_str = base64.b64encode(fr.read())  # base64类型
             return base64_str.decode("utf-8")
 
-    def load_config(self, name: str, encoding="utf-8", dev=False):
-        """
-        加载配置文件
-        :param name: 配置文件
-        :param dev: 是否开启开发者模式
-        :param encoding: 编码格式
-        :return: 返回配置对象
-        """
+    def get_config_name(self, name: str, dev=False):
         conf_name = name
         if dev:
             suffix_idx = name.rindex(".")
@@ -223,12 +216,37 @@ class Utils(object):
             conf_name = f"{name[0:suffix_idx] if suffix_idx > 0 else name}-dev{suffix}"
             if not os.path.exists(conf_name):
                 conf_name = name #如果不存在，默认使用主配置
+        return conf_name
+
+    def get_selective_config_name(self, names: str | list[str], dev=False):
+        conf_name = False
+        if isinstance(names, list):
+            for name in names:
+                conf_name = self.get_config_name(name, dev)
+                if os.path.exists(conf_name):
+                    break
+        else:
+            conf_name = self.get_config_name(names, dev)
+        return conf_name
+
+    def load_config(self, names: str | list[str], encoding="utf-8", dev=False) -> configparser.ConfigParser | object:
+        """
+        加载配置文件
+        :param names: 配置文件
+        :param dev: 是否开启开发者模式
+        :param encoding: 编码格式
+        :return: 返回配置对象
+        """
+        conf_name = self.get_selective_config_name(names, dev)
         if not os.path.exists(conf_name):
-            raise Exception(f"缺少 {conf_name} 配置文件")
-        # 实例化configParser对象
-        cfg = configparser.ConfigParser()
-        cfg.read(conf_name, encoding=encoding)
-        return cfg
+            raise Exception(f"缺少 {conf_name if isinstance(names, list) else ', '.join(names)} 配置文件")
+        if conf_name.startswith(".json"):
+            return JsonEncoder.loads(conf_name)
+        else:
+            # 实例化configParser对象
+            cfg = configparser.ConfigParser()
+            cfg.read(conf_name, encoding=encoding)
+            return cfg
 
     def get_config_lines(self, config: configparser.ConfigParser):
         """
@@ -244,11 +262,12 @@ class Utils(object):
         return lines
 
     def get_option(self,
-                   cfg: configparser.ConfigParser,
+                   cfg: configparser.ConfigParser | object,
                    section: str,
                    option: str,
                    default_value = None,
-                   global_option = None,
+                   global_section: str = 'global',
+                   global_option: str = None,
                    allow_empty: bool = True,
                    ):
         """
@@ -257,19 +276,29 @@ class Utils(object):
         :param section: 配置片段名
         :param option:  可选项名
         :param default_value: 默认值
+        :param global_section: 全局section，默认 global
         :param global_option: 全局参数
         :param allow_empty:是否允许为
         :return: 返回读取的值或默认值
         """
-        if cfg.has_option(section, option):
-            value = cfg.get(section, option)
-            if global_option and not value:
-                value = cfg.get("global", global_option)
+        global_option = (
+            global_option
+            if global_option is not None and len(global_option.strip()) > 0
+            else option
+        )
+        if isinstance(cfg, configparser.ConfigParser):
+            if cfg.has_option(section, option):
+                value = cfg.get(section, option)
+                if global_option and not value:
+                    value = cfg.get(global_section, global_option)
+                return default_value if not allow_empty and value == "" else value
+            value = cfg.get(global_section, global_option)
             return default_value if not allow_empty and value == "" else value
-        if global_option:
-            value = cfg.get("global", global_option)
+        else:
+            value = cfg[section][option] if section in cfg and option in cfg[section] else None
+            if value is None:
+                value = cfg[global_section][global_option] if global_section in cfg and global_option in cfg[global_section] else None
             return default_value if not allow_empty and value == "" else value
-        return default_value
 
     def basic_token(self, username: str, password: str) -> str:
         """
@@ -332,7 +361,6 @@ class ShutdownHook(object):
     def register(self, hook):
         """注册"""
         self.hooks.append(hook)
-
 
 
 # 自定义 JSON 编码器处理 datetime 类型的对象

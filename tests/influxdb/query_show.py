@@ -1,4 +1,4 @@
-from src.pylib import utils, logger
+from src.pylib import utils, logger, JsonEncoder
 from src.pylib.influx import InfluxDBClient
 
 
@@ -6,23 +6,16 @@ log = logger.get_logger()
 
 
 cfg = utils.load_config('conf.ini', dev=True)
+influxdb_conf = {
+    'host': utils.get_option(cfg, 'influxdb', 'host'),
+    'port': utils.get_option(cfg, 'influxdb', 'port'),
+    'username': utils.get_option(cfg, 'influxdb', 'username'),
+    'password': utils.get_option(cfg, 'influxdb', 'password'),
+    'db': utils.get_option(cfg, 'influxdb', 'db'),
+}
+log.info(f"influxdb_conf -->: {JsonEncoder.dumps(influxdb_conf)}")
 
-def get_conf(section: str, option: str, global_option: str = None, default_value=None):
-    value = None
-    if cfg.has_section(section) and cfg.has_option(section, option):
-        value = cfg.get(section=section, option=option, raw=True)
-    if global_option is not None and (value is None or value == ''):
-        if cfg.has_section('global') and cfg.has_option('global', global_option):
-            value = cfg.get(section='global', option=global_option, raw=True)
-    return value if value is not None else default_value
-
-influxdb_client = InfluxDBClient.connect({
-    'host': get_conf('influxdb', 'host'),
-    'port': get_conf('influxdb', 'port'),
-    'username': get_conf('influxdb', 'username'),
-    'password': get_conf('influxdb', 'password'),
-    'db': get_conf('influxdb', 'db'),
-})
+influxdb_client = InfluxDBClient.connect(influxdb_conf)
 
 
 def test_accsteps():
@@ -36,6 +29,6 @@ def test_accsteps():
 
 if __name__ == '__main__':
 
-    test_accsteps()
+    # test_accsteps()
 
     pass
