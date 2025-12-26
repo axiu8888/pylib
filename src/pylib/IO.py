@@ -255,7 +255,7 @@ def list_files(dir: str, multi_level: bool = False, only_file: bool = False):
     return [sf.replace("\\", "/").replace("//", "/") for sf in sub_files]
 
 
-def open_utf8(file: str, auto_create: bool = False, mode="a+", encoding="utf-8"):
+def open_utf8(file: str, auto_create: bool = False, mode="a+", encoding="utf-8", newline="\n"):
     """
     打开文件
     :param file: 文件
@@ -263,10 +263,10 @@ def open_utf8(file: str, auto_create: bool = False, mode="a+", encoding="utf-8")
     """
     if auto_create:
         create_if_not_exist(file)
-    return open(file=file, mode=mode, encoding=encoding, newline="\n")
+    return open(file=file, mode=mode, encoding=encoding, newline=newline)
 
 
-def write_file(filename: str, data, mode=None, encoding="utf-8"):
+def write_file(filename: str, data, mode=None, encoding="utf-8", newline="\n"):
     """
     写入文件
     :param filename: 文件
@@ -277,7 +277,7 @@ def write_file(filename: str, data, mode=None, encoding="utf-8"):
     newfile(filename)
     if isinstance(data, str):
         mode = ("w" if isinstance(data, str) else "w+") if mode is None else mode
-        with open(filename, mode=mode, encoding=encoding) as f:
+        with open(filename, mode=mode, encoding=encoding, newline=newline) as f:
             f.write(data)
             f.flush()
     else:
@@ -387,7 +387,7 @@ def move(src: str, dest: str):
             shutil.move(src, dest)
 
 
-def split_file(path: str, encoding="utf-8", max_size: int = 100 * (1024 << 10), dest_dir: str = None):
+def split_file(path: str, encoding="utf-8", max_size: int = 100 * (1024 << 10), dest_dir: str = None, newline="\n"):
     """
     文件分隔板
     :param path: 文件全路径
@@ -413,7 +413,7 @@ def split_file(path: str, encoding="utf-8", max_size: int = 100 * (1024 << 10), 
                     index = index + 1
                     out_files.append(line_file)
                     newfile(line_file)
-                    fw = open(line_file, mode="w+", encoding=encoding, newline="\n")
+                    fw = open(line_file, mode="w+", encoding=encoding, newline=newline)
                 fw.write(line)
                 fw.flush()
                 if os.path.getsize(fw.name) >= max_size:

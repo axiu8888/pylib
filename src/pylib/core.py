@@ -20,7 +20,7 @@ import warnings
 from functools import wraps
 from uuid import UUID
 
-from . import logger
+from . import logger, IO
 
 log = logger.get_logger()
 
@@ -240,8 +240,8 @@ class Utils(object):
         conf_name = self.get_selective_config_name(names, dev)
         if not os.path.exists(conf_name):
             raise Exception(f"缺少 {conf_name if isinstance(names, list) else ', '.join(names)} 配置文件")
-        if conf_name.startswith(".json"):
-            return JsonEncoder.loads(conf_name)
+        if conf_name.endswith(".json"):
+            return JsonEncoder.load(conf_name, remove_comments=True)
         else:
             # 实例化configParser对象
             cfg = configparser.ConfigParser()
