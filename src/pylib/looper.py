@@ -446,7 +446,9 @@ class ScheduledThreadPoolExecutor:
                 # 获取下一个定时任务
                 scheduled_task = self._get_next_task()
                 if scheduled_task is None:  # 接收到关闭信号
-                    break
+                    with self.lock:
+                        self.condition.wait(0.000001)
+                    continue
 
                 # 检查任务是否被取消
                 if scheduled_task.future and scheduled_task.future.cancelled():
@@ -518,7 +520,7 @@ class ScheduledThreadPoolExecutor:
                                 return heapq.heappop(self.scheduled_tasks)
 
                         # 没有立即到期的定时任务，短暂等待后返回None让主循环处理立即任务
-                        self.condition.wait(0.01)
+                        self.condition.wait(0.000001)
                         return None
                 except:
                     pass
@@ -643,9 +645,7 @@ class __GlobalScheduledExecutor__(ScheduledThreadPoolExecutor):
 
     def __init__(self, core_pool_size: int = 1) -> None:
         super().__init__(core_pool_size=core_pool_size)
-        self.loopers: list[Looper] = [
-            Looper(name=f"gLooper-{i + 1}", daemon=True) for i in range(4)
-        ]
+        self.loopers: list[Looper] = [Looper(name=f"gLooper-{i + 1}", daemon=True) for i in range(4)]
         self.__nextLooper__: int = -1
         pass
 
@@ -680,5 +680,5 @@ class __GlobalScheduledExecutor__(ScheduledThreadPoolExecutor):
         return self.run(target).result()
 
 
-executor = __GlobalScheduledExecutor__(core_pool_size=20)
+executor = __GlobalScheduledExecutor__(core_pool_size=1)
 main_looper = Looper(name="MainLooper", daemon=True)
