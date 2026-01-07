@@ -6,6 +6,7 @@ import threading
 import time
 import uuid
 from argparse import ArgumentError
+from asyncio import AbstractEventLoop
 
 from enum import Enum
 from threading import Lock, Condition
@@ -603,6 +604,24 @@ def start_thread(target=None, name=None, daemon=True, startup=True, *args, **kwa
 def thread_name():
     return threading.current_thread().name
 
+def check_coroutine(target):
+    if not is_coroutine(target):
+        raise ArgumentError(f"target 必须是 coroutine, target: {target}")
+
+async def __nothing__():
+    pass
+
+def _interval_run(target, loop: AbstractEventLoop) -> asyncio.Future[object]:
+    check_coroutine(target)
+    return asyncio.run_coroutine_threadsafe(target, loop)
+
+def _interval_run_delay(target, delay: float, loop: AbstractEventLoop):
+    check_coroutine(target)
+    try:
+        return loop.call_at(loop.time() + delay, lambda: asyncio.create_task(target))
+    finally:
+        _interval_run(__nothing__(), loop)
+
 
 class Looper(object):
     """
@@ -636,33 +655,14 @@ class Looper(object):
         return self == threading.current_thread()
 
     def run(self, target) -> asyncio.Future[object]:
-        if not is_coroutine(target):
-            raise ArgumentError("target 必须是 coroutine")
-        return asyncio.run_coroutine_threadsafe(target, self.event_loop)
+        return _interval_run(target, self.event_loop)
 
+    def run_wait_for(self, target) -> object:
+        return self.run(target).result()
 
-class __GlobalScheduledExecutor__(ScheduledThreadPoolExecutor):
+    def run_delay(self, target, delay: float):
+        return _interval_run_delay(target, delay, self.event_loop)
 
-    def __init__(self, core_pool_size: int = 1, looper_size: int = 4) -> None:
-        super().__init__(core_pool_size=core_pool_size)
-        self.loopers: list[Looper] = [Looper(name=f"gLooper-{i + 1}", daemon=True) for i in range(looper_size)]
-        self.__nextLooper__: int = -1
-        pass
-
-    def shutdown(self, wait: bool = True):
-        raise NotImplementedError("不支持此功能")
-
-    def get_looper(self, index: int = None):
-        if index is None:
-            self.__nextLooper__ += 1
-            index = self.__nextLooper__
-        return self.loopers[int(index % len(self.loopers))]
-
-    def run(self, target) -> asyncio.Future[object]:
-        return self.get_looper().run(target)
-
-    # def run_wait_for(self, target) -> object:
-    #     return self.run(target).result()
 
 __LOOPER_ID__ = 0
 def __nextId__():
@@ -673,11 +673,11 @@ def __nextId__():
 
 class LooperGroup(object):
 
-    def __init__(self, looper_size: int = 4, name_prefix=f"looper{__nextId__()}-", daemon=True) -> None:
+    def __init__(self, size: int = 4, name_prefix=f"looper{__nextId__()}-", daemon=True) -> None:
         self.loopers: list[Looper] = [
-            Looper(name=f"{name_prefix}{i + 1}", daemon=daemon) for i in range(looper_size)
+            Looper(name=f"{name_prefix}{i + 1}", daemon=daemon) for i in range(size)
         ]
-        self.__next_index__: int = 0
+        self.__next_index__: int = 2
         pass
 
     def next(self, index: int = None):
@@ -686,15 +686,33 @@ class LooperGroup(object):
             self.__next_index__ += 1
         return self.loopers[int(index % len(self.loopers))]
 
+    def next_event_loop(self, index: int = None):
+        return self.next(index).event_loop
+
     def run(self, target, index: int = None) -> asyncio.Future[object]:
         return self.next(index=index).run(target)
 
     def run_wait_for(self, target, index: int = None) -> object:
         return self.run(target, index=index).result()
 
+    def run_delay(self, target, delay: float, index: int = None):
+        return self.next(index).run_delay(target, delay)
 
-executor = __GlobalScheduledExecutor__(core_pool_size=32, looper_size=8)
-main_looper = LooperGroup(name_prefix="MainLooper-", daemon=True)
+    ...
+
+class __GlobalScheduledExecutor__(ScheduledThreadPoolExecutor):
+
+    def __init__(self, core_pool_size: int = 1) -> None:
+        super().__init__(core_pool_size=core_pool_size)
+        pass
+
+    def shutdown(self, wait: bool = True):
+        raise NotImplementedError("不支持此功能")
+
+    ...
+
+executor = __GlobalScheduledExecutor__(core_pool_size=32)
+main_looper = LooperGroup(name_prefix="MainLooper-", daemon=True, size=8)
 
 
 def run(target, index: int = None) -> asyncio.Future[object]:
@@ -702,3 +720,6 @@ def run(target, index: int = None) -> asyncio.Future[object]:
 
 def run_wait_for(target, index: int = None) -> object:
     return main_looper.run_wait_for(target, index=index)
+
+def run_delay(target, delay: float, index: int = None):
+    return main_looper.run_delay(target, delay, index=index)

@@ -104,13 +104,36 @@ def test_run():
     # time.sleep(1000)
     pass
 
+def test_loop_call_at():
+    import asyncio
+    import time
+
+    async def test():
+        log.info(f"Test called at {time.time()}")
+        return "Hello"
+
+    async def main():
+
+        # 在 5 秒后调用
+        log.info("before run ...")
+        future = looper.run_delay(test(), 5)
+        log.info("after run ...")
+
+        # 等待任务执行
+        await asyncio.sleep(10)
+
+        log.info(f"future: {future}")
+
+    asyncio.run(main())
+
 
 # 使用示例
 if __name__ == "__main__":
 
     # test_main()
     # test_TimeUnit()
-    test_run()
+    # test_run()
+    test_loop_call_at()
 
 
     pass
