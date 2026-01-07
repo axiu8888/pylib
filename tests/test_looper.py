@@ -88,12 +88,29 @@ def test_TimeUnit():
     log.info(f"TimeUnit.WEEKS.to_second(60) -->: {looper.TimeUnit.WEEKS.to_second(1)}")
     ...
 
+def test_run():
+
+    async def say(msg: str):
+        log.info(f"from --> {msg}")
+        return f'say: {msg}'
+
+    result = looper.run(say("1你好")).result()
+    log.info(f"result: {result}")
+
+
+    result = looper.run_wait_for(say("2你好"))
+    log.info(f"result: {result}")
+
+    # time.sleep(1000)
+    pass
+
 
 # 使用示例
 if __name__ == "__main__":
 
-    test_main()
+    # test_main()
     # test_TimeUnit()
+    test_run()
 
 
     pass

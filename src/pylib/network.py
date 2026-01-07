@@ -156,7 +156,7 @@ class Udp(object):
         self.__socket__ = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.__socket__.bind(self.local_addr)
         self.address = self.__socket__.getsockname()
-        self.__thread__ = looper.executor.start_thread(
+        self.__thread__ = looper.start_thread(
             name="udp-" + str(self.port()), daemon=True, target=self._receiver
         )
 

@@ -578,12 +578,13 @@ class CancelledError(Exception):
     pass
 
 
-def start_thread(target=None, name=None, daemon=True, *args, **kwargs):
+def start_thread(target=None, name=None, daemon=True, startup=True, *args, **kwargs):
     """
     启动一个线程
     :param target: 处理程序
     :param name: 线程名
     :param daemon: 是否为守护线程
+    :param startup: 是否立即启动
     :param args: 参数
     :param kwargs: 参数
     """
@@ -594,7 +595,8 @@ def start_thread(target=None, name=None, daemon=True, *args, **kwargs):
         t.name = name
     if daemon is not None:
         t.daemon = daemon
-    t.start()
+    if startup:
+        t.start()
     return t
 
 
@@ -617,9 +619,7 @@ class Looper(object):
         self.id: int = Looper.GENERATOR
         self.event_loop: asyncio.AbstractEventLoop = asyncio.new_event_loop()
         name = f"looper-{self.id}" if name is None else name
-        self.thread: threading.Thread = start_thread(
-            target=self.__run__, name=name, daemon=daemon
-        )
+        self.thread = start_thread(target=self.__run__, name=name, daemon=daemon)
         pass
 
     def __run__(self):
@@ -643,29 +643,14 @@ class Looper(object):
 
 class __GlobalScheduledExecutor__(ScheduledThreadPoolExecutor):
 
-    def __init__(self, core_pool_size: int = 1) -> None:
+    def __init__(self, core_pool_size: int = 1, looper_size: int = 4) -> None:
         super().__init__(core_pool_size=core_pool_size)
-        self.loopers: list[Looper] = [Looper(name=f"gLooper-{i + 1}", daemon=True) for i in range(4)]
+        self.loopers: list[Looper] = [Looper(name=f"gLooper-{i + 1}", daemon=True) for i in range(looper_size)]
         self.__nextLooper__: int = -1
         pass
 
     def shutdown(self, wait: bool = True):
         raise NotImplementedError("不支持此功能")
-
-    @property
-    def thread_name(self):
-        return thread_name()
-
-    def start_thread(self, target=None, name=None, daemon=True, *args, **kwargs):
-        """
-        启动一个线程
-        :param target: 处理程序
-        :param name: 线程名
-        :param daemon: 是否为守护线程
-        :param args: 参数
-        :param kwargs: 参数
-        """
-        return start_thread(target=target, name=name, daemon=daemon, *args, **kwargs)
 
     def get_looper(self, index: int = None):
         if index is None:
@@ -676,9 +661,44 @@ class __GlobalScheduledExecutor__(ScheduledThreadPoolExecutor):
     def run(self, target) -> asyncio.Future[object]:
         return self.get_looper().run(target)
 
-    def run_wait_for(self, target) -> object:
-        return self.run(target).result()
+    # def run_wait_for(self, target) -> object:
+    #     return self.run(target).result()
+
+__LOOPER_ID__ = 0
+def __nextId__():
+    global  __LOOPER_ID__
+    __LOOPER_ID__ += 1
+    return __LOOPER_ID__
 
 
-executor = __GlobalScheduledExecutor__(core_pool_size=20)
-main_looper = Looper(name="MainLooper", daemon=True)
+class LooperGroup(object):
+
+    def __init__(self, looper_size: int = 4, name_prefix=f"looper{__nextId__()}-", daemon=True) -> None:
+        self.loopers: list[Looper] = [
+            Looper(name=f"{name_prefix}{i + 1}", daemon=daemon) for i in range(looper_size)
+        ]
+        self.__next_index__: int = 0
+        pass
+
+    def next(self, index: int = None):
+        if index is None:
+            index = self.__next_index__
+            self.__next_index__ += 1
+        return self.loopers[int(index % len(self.loopers))]
+
+    def run(self, target, index: int = None) -> asyncio.Future[object]:
+        return self.next(index=index).run(target)
+
+    def run_wait_for(self, target, index: int = None) -> object:
+        return self.run(target, index=index).result()
+
+
+executor = __GlobalScheduledExecutor__(core_pool_size=32, looper_size=8)
+main_looper = LooperGroup(name_prefix="MainLooper-", daemon=True)
+
+
+def run(target, index: int = None) -> asyncio.Future[object]:
+    return main_looper.run(target, index=index)
+
+def run_wait_for(target, index: int = None) -> object:
+    return main_looper.run_wait_for(target, index=index)

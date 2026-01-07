@@ -3,15 +3,15 @@ import time
 import looper.looper
 import requests
 
-from src.pylib import logger, utils, IO, JsonEncoder, looper
+from src.pylib import logger, IO, JsonEncoder, looper
 
 log = logger.get_logger()
 
 
-def unwrap_result(resp: requests.Response):
+def unwrap_result(resp: requests.Response, tag=''):
     if int(resp.status_code / 200) == 1:
         content = resp.content.decode("utf-8")
-        log.info(f"{resp.status_code} =>: {content}")
+        log.info(f"{tag} {resp.status_code} =>: {content}")
         result = JsonEncoder.loads(content)
         return result
         # if result['success']:
@@ -20,18 +20,19 @@ def unwrap_result(resp: requests.Response):
     raise Exception(f"请求失败：{resp.status_code}, {resp.content.decode("utf-8")}")
 
 
-def send(report: object, idx = ''):
+def send(report: object, tag =''):
     try:
-        log.info(f"{idx} 开始发送请求... ")
+        log.info(f"{tag} 开始发送请求... ")
         result = unwrap_result(
             requests.post(
                 "http://192.168.1.204/support/api/thirdparty/ubreath/reportTest",
                 json=report,
-            )
+            ),
+            tag,
         )
-        log.info(f"{idx} 请求结果: {JsonEncoder.dumps2(result)}")
+        log.info(f"{tag} 请求结果: {JsonEncoder.dumps2(result)}")
     except Exception as e:
-        log.warning(f"[{idx}] 报错: {e}")
+        log.warning(f"[{tag}] 报错: {e}")
     pass
 
 
@@ -43,8 +44,7 @@ def test():
     for line in lines:
         data = line.split(" -->: ")[1]
         report = JsonEncoder.loads(data)
-        looper.executor.execute(command=lambda: send(report, f'{idx}'))
-        # looper.start_thread(target=lambda: send(report, f'{idx}'))
+        looper.executor.execute(command=lambda *args, **kwargs: send(report, *args, **kwargs), tag=f'{idx}')
         idx = idx + 1
     pass
 
