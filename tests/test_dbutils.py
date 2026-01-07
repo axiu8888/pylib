@@ -48,7 +48,8 @@ def test_create_table():
 def test_query_role():
     insert_sqls = []
 
-    pattern = '标准角色-'
+    # pattern = '标准角色-'
+    pattern = '标准角色-优呼吸'
     # pattern = ''
 
     sql_role = f"""

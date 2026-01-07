@@ -342,13 +342,13 @@ def read_lines(path: str, encoding="utf-8", strip=False) -> list[str]:
     :param strip: 是否移除换行符
     :return: 返回读取的行
     """
-    lines = []
+    lines: list[str] = []
     with open(path, mode="rb+") as f:
         while True:
             line = f.readline()
             if line is None or len(line) == 0:
                 break
-            lines.append(line.strip() if strip else line)
+            lines.append((line.strip() if strip else line).decode(encoding))
     return lines
 
 def read_lines_handle(filename: str, encoding="utf-8", handle=None):

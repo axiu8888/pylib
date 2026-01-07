@@ -7,7 +7,7 @@ from src.pylib.hsrg.collector import parser
 
 log = logger.get_logger()
 
-def show_che():
+def show_resp():
     che = 'D:/develop/tools/simulator-windows/CHE_spo2/010004C3-2021_03_03-21_44_09.CHE'
     with open(che, 'rb+') as f:
         file_head = parser.parse_header(f.read(576))

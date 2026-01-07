@@ -680,5 +680,5 @@ class __GlobalScheduledExecutor__(ScheduledThreadPoolExecutor):
         return self.run(target).result()
 
 
-executor = __GlobalScheduledExecutor__(core_pool_size=1)
+executor = __GlobalScheduledExecutor__(core_pool_size=20)
 main_looper = Looper(name="MainLooper", daemon=True)
