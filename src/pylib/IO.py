@@ -342,6 +342,7 @@ def read_lines(path: str, encoding="utf-8", strip=False) -> list[str]:
     :param strip: 是否移除换行符
     :return: 返回读取的行
     """
+    if not exist(path): raise IOError(f"文件不存在: {path}")
     lines: list[str] = []
     with open(path, mode="rb+") as f:
         while True:

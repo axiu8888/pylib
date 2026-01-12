@@ -15,6 +15,7 @@ import uuid
 import warnings
 from functools import wraps
 from uuid import UUID
+from snowflake import SnowflakeGenerator
 
 from . import logger
 
@@ -69,6 +70,7 @@ class Utils(object):
         self.debug = __debug__
         self.flask_debug = os.getenv("FLASK_DEBUG", "false").lower() == "true"
         self.django_debug = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
+        self.__snowflakeGenerator__ = SnowflakeGenerator(1)
         pass
 
     def try_catch(self, fun, error_callback=None, throw: bool = True, *args, **kwargs):
@@ -162,6 +164,9 @@ class Utils(object):
     def uuid(self) -> str:
         """获取UUID"""
         return str(self.raw_uuid()).replace("-", "")
+
+    def snowflakeId(self):
+        return next(self.__snowflakeGenerator__)
 
     def delete_if_value_none(self, target: any):
         """

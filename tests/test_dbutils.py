@@ -1,3 +1,4 @@
+import datetime
 import os
 from configparser import ConfigParser
 
@@ -45,11 +46,10 @@ def test_create_table():
     ...
 
 
-def test_query_role():
+def test_query_role(pattern: str, new_id=False):
     insert_sqls = []
 
     # pattern = '标准角色-'
-    pattern = '标准角色-优呼吸'
     # pattern = ''
 
     sql_role = f"""
@@ -74,6 +74,9 @@ WHERE 1=1
 	AND sr.id = srp.role_id
 """
     role_permission_records = db.dbutils.select(conn=psql_conn, command=sql_role_permission)
+    if new_id:
+        for r in role_permission_records:
+            r['id'] = utils.uuid()
     insert_role_permissions = '\n'.join(db.dbutils.convert_to_insert_sql("sys_role_permission", role_permission_records))
     log.info(f"insert_role_permissions: \n{insert_role_permissions}")
     insert_sqls.append(insert_role_permissions)
@@ -89,6 +92,9 @@ WHERE 1=1
 	AND sr.id = sbtp.target_id
 """
     business_type_permission_records = db.dbutils.select(conn=psql_conn, command=sql_business_type_permission)
+    if new_id:
+        for r in business_type_permission_records:
+            r['id'] = utils.snowflakeId()
     insert_business_type_permissions = '\n'.join(db.dbutils.convert_to_insert_sql("sys_business_type_permission", business_type_permission_records))
     log.info(f"insert_business_type_permissions: \n{insert_business_type_permissions}")
     insert_sqls.append(insert_business_type_permissions)
@@ -128,12 +134,33 @@ def test_main():
     print("\n")
 
     # test_create_table()
-    test_query_role()
+    # test_query_role('标准角色-智能呼吸模式优化训练系统（请勿编辑！）',False)
+    test_query_role('标准角色-智能呼吸模式优化训练系统-采集器（请勿编辑！）',False)
+    # test_query_role('标准角色-智能呼吸模式优化训练系统-优呼吸（请勿编辑！',True)
     # test_unique()
 
     assert 1 == 1  # 直接使用 assert
 
 
+def test_del():
+    lines = IO.read_lines('./tmp/insert.sql')
+    ids = []
+    delete_sqls = []
+    for line in lines:
+        id = line.split(") VALUES (")[1].split(", ")[0].replace("'", '')
+        ids.append(id)
+        table = 'sys_business_type_permission' if len(id) == len('7416339762098737152') else 'sys_role_permission'
+        delete_sqls.append(f"delete from {table} where id = '{id}';")
+
+    # log.info(f"ids: \n{'\n'.join(ids)}")
+    print("\n")
+    print("\n".join(delete_sqls))
+    print("\n")
+
+    pass
+
+
 if __name__ == '__main__':
-    test_main()
+    # test_main()
+    test_del()
     pass

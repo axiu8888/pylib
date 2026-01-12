@@ -25,6 +25,8 @@ openpyxl~=3.1.5
 
 # eventbus
 pymitter~=1.1.3
+# id
+snowflake-id~=1.0.2
 
 # 单体程序检测
 pywin32

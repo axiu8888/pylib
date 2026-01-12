@@ -25,6 +25,7 @@ setup(
         "bleak>=0.22.3",  # 蓝牙
         "openpyxl>=3.1.5",  # excel
         "pymitter>=1.1.3",  # eventbus
+        "snowflake-id>=1.0.2",  # snowflake-id
     ],
     extras_require={':sys_platform == "win32"': ["pywin32"]},
     classifiers=[
