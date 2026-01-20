@@ -9,6 +9,7 @@ import json
 import logging
 import os
 import platform
+import subprocess
 import threading
 import traceback
 import uuid
@@ -72,6 +73,30 @@ class Utils(object):
         self.django_debug = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
         self.__snowflakeGenerator__ = SnowflakeGenerator(1)
         pass
+
+    def run_cmd(self, cmd: str | list[str], cwd=None, env=None):
+        try:
+            # 创建进程
+            process = subprocess.Popen(
+                cmd,
+                cwd=cwd,
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            # 获取输出和错误
+            stdout, stderr = process.communicate()
+            return_code = process.wait()
+            msg = stdout
+            if return_code == 0:
+                if len(stdout) > 0:
+                    msg = stdout
+                elif len(stderr) > 0:
+                    msg = stderr
+            return { "code": return_code, 'success': return_code == 0, "msg": msg, "err": stderr }
+        except Exception as e:
+            raise e
 
     def try_catch(self, fun, error_callback=None, throw: bool = True, *args, **kwargs):
         """
