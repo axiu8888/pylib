@@ -109,13 +109,13 @@ def decode(data: bytes, encoding: str = "utf-8", strip=False):
 
 
 def exist(path: str):
-    return os.path.exists(path)
+    return path is not None and os.path.exists(path)
 
 def isfile(path: str):
-    return os.path.isfile(path)
+    return path is not None and os.path.isfile(path)
 
 def isdir(path: str):
-    return os.path.isdir(path)
+    return path is not None and os.path.isdir(path)
 
 def filepath(path: str, ifNone: str = ''):
     """
