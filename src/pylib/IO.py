@@ -6,6 +6,7 @@ import os
 import shutil
 import tempfile
 import zipfile
+from inspect import isfunction
 from typing import Any
 
 B = (1, 'B')
@@ -173,10 +174,10 @@ def delete(path: str | list):
     """
     删除文件或目录
     """
+    if path is None: return
     if isinstance(path, list):
         for file in path:
             delete(file)
-        return
     if os.path.isdir(path):
         subfiles = list_files(path, multi_level=False, only_file=False)
         for subfile in subfiles:
@@ -185,7 +186,6 @@ def delete(path: str | list):
     else:
         if os.path.exists(path):
             os.remove(path=path)
-
 
 def get_suffix(path: str, seperator="."):
     """
@@ -340,28 +340,37 @@ def read_lines(path: str, encoding="utf-8", strip=False) -> list[str]:
     :param path: 文件路径
     :param encoding: 编码格式
     :param strip: 是否移除换行符
+    :param handle: 处理函数，如果有则不返回读取的行
+    :return: 返回读取的行
+    """
+    lines: list[str] = []
+    def handle(line: str, line_number: int):
+        lines.append(line)
+    read_lines_handle(path, handle, encoding, strip)
+    return lines
+
+
+def read_lines_handle(path: str, handle, encoding="utf-8", strip=False):
+    """
+    读取文件行
+    :param path: 文件路径
+    :param encoding: 编码格式
+    :param strip: 是否移除换行符
+    :param handle: 处理函数，handle(line: str, line_number: int)
     :return: 返回读取的行
     """
     if not exist(path): raise IOError(f"文件不存在: {path}")
-    lines: list[str] = []
+    if not isfunction(handle): raise BaseException("handle必须是函数，不支持其他类型")
     with open(path, mode="rb+") as f:
+        line_number = 0
         while True:
             line = f.readline()
             if line is None or len(line) == 0:
                 break
-            lines.append((line.strip() if strip else line).decode(encoding))
-    return lines
-
-def read_lines_handle(filename: str, encoding="utf-8", handle=None):
-    """读取文件行"""
-    with open(filename, mode="r", encoding=encoding) as f:
-        index = 0
-        while True:
-            line = f.readline()
-            if not line:
-                break
-            handle(line, index)
-            index += 1
+            line_str = (line.strip() if strip else line).decode(encoding)
+            line_number += 1
+            handle(line_str, line_number)
+    pass
 
 
 def copy(src: str, dest: str):

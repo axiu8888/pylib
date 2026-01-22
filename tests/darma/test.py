@@ -6,7 +6,8 @@ log = logger.get_logger()
 
 def test_data_duration():
 
-    file = "./tmp/mattress.txt"
+    # file = "./tmp/mattress.txt"
+    file = "./tmp/wave__662540000019.txt"
     lines = IO.read_lines(file)
 
     prevAt = None

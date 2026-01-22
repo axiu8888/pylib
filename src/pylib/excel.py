@@ -5,7 +5,7 @@ excel 工具
 """
 
 from copy import copy
-from openpyxl import load_workbook
+from openpyxl import load_workbook, Workbook
 
 
 def read(path: str, sheetName: str = None, useName: bool = True, useHead: bool = True) -> list:
@@ -131,3 +131,21 @@ def process_placeholder(ws, data: list):
     return [placeholders, print_txt]
 
 
+def write_file(path: str, data: list, sheet: str=None):
+    """
+    写入到文件中
+    :param path: 写入的excel路径
+    :param data: 数据
+    :param sheet: sheet名
+    :return: 返回 None
+    """
+    # 创建一个工作簿
+    wb = Workbook()
+    # 获取活动的工作表
+    ws = wb.active if sheet is None else wb[sheet]
+    # 将数据写入工作表
+    for line in data:
+        ws.append(line)
+    # 保存工作簿
+    wb.save(path)
+    return path

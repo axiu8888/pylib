@@ -154,17 +154,26 @@ class Utils(object):
         else:
             return system
 
-    def md5(self, input: str):
+    def md5(self, input: bytes | str, encoding: str = "utf-8") -> bytes:
         """
         生成MD5值
         @param input 输入的字符串
         """
+        new_input = input.encode(encoding) if isinstance(input, str) else input
         # 创建一个 MD5 对象
-        md5_hash = hashlib.md5()
+        md5 = hashlib.md5()
         # 更新 MD5 对象的内容为输入字符串的 utf-8 编码
-        md5_hash.update(input.encode("utf-8"))
+        md5.update(new_input)
         # 获取生成的 MD5 值
-        return md5_hash.hexdigest()
+        return md5.digest()
+
+    def md5_as_hex(self, input: str, encoding: str = "utf-8"):
+        """
+        生成MD5值
+        @param input 输入的字符串
+        """
+        value = self.md5(input, encoding)
+        return value.hex()
 
     def md5_file(self, file: str):
         """

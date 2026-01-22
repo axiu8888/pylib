@@ -134,8 +134,8 @@ def test_main():
     print("\n")
 
     # test_create_table()
-    # test_query_role('标准角色-智能呼吸模式优化训练系统（请勿编辑！）',False)
-    test_query_role('标准角色-智能呼吸模式优化训练系统-采集器（请勿编辑！）',False)
+    test_query_role('标准角色-',False)
+    # test_query_role('标准角色-智能呼吸模式优化训练系统-采集器（请勿编辑！）',False)
     # test_query_role('标准角色-智能呼吸模式优化训练系统-优呼吸（请勿编辑！',True)
     # test_unique()
 
@@ -161,6 +161,6 @@ def test_del():
 
 
 if __name__ == '__main__':
-    # test_main()
-    test_del()
+    test_main()
+    # test_del()
     pass

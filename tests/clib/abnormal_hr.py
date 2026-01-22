@@ -142,7 +142,7 @@ def process12(I: [], II: [], III: [], aVR: [], aVL: [], aVF: [], V1: [], V2: [],
 
 
 def process0(flags, I: [], II: [], III: [], aVR: [], aVL: [], aVF: [], V1: [], V2: [], V3: [], V4: [], V5: [], V6: []):
-    id = ctypes.c_int(int(binascii.crc32(binascii.unhexlify(utils.md5(utils.uuid())))))
+    id = ctypes.c_int(int(binascii.crc32(binascii.unhexlify(utils.md5_as_hex(utils.uuid())))))
     lib.initDevice(id)
 
     # 定义回调函数参数的结构体
