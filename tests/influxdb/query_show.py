@@ -46,7 +46,7 @@ def test_darma_influxdb():
     IO.read_lines_handle(file, handle, strip=True)
 
     # 保存工作簿
-    excel.write_file(file.replace(".line", ".xlsx"), data)
+    excel.write_file(file.replace(".line", ".xlsx"), data, sheet=('数据', 0))
 
     pass
 

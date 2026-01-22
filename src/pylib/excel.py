@@ -131,18 +131,20 @@ def process_placeholder(ws, data: list):
     return [placeholders, print_txt]
 
 
-def write_file(path: str, data: list, sheet: str=None):
+def write_file(path: str, data: list, wb: Workbook = None, sheet: tuple[str, int]=None):
     """
     写入到文件中
     :param path: 写入的excel路径
     :param data: 数据
-    :param sheet: sheet名
+    :param wb: Workbook 对象
+    :param sheet: sheet名和索引
     :return: 返回 None
     """
     # 创建一个工作簿
-    wb = Workbook()
+    if wb is None:
+        wb = Workbook()
     # 获取活动的工作表
-    ws = wb.active if sheet is None else wb[sheet]
+    ws = wb.active if sheet is None else wb.create_sheet(sheet[0], sheet[1])
     # 将数据写入工作表
     for line in data:
         ws.append(line)
