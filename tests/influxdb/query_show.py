@@ -1,6 +1,8 @@
 from src.pylib import utils, logger, JsonEncoder, IO, dateutils, excel
 from src.pylib.influx import InfluxDBClient, LineProtocol
 
+import matplotlib.pyplot as plt
+
 log = logger.get_logger()
 
 
@@ -12,7 +14,7 @@ influxdb_conf = {
     'password': utils.get_option(cfg, 'influxdb', 'password'),
     'db': utils.get_option(cfg, 'influxdb', 'db'),
 }
-log.info(f"influxdb_conf -->: {JsonEncoder.dumps(influxdb_conf)}")
+log.info(f"  influxdb_conf  \n{JsonEncoder.dumps(influxdb_conf)}")
 
 influxdb_client = InfluxDBClient.connect(influxdb_conf)
 
@@ -51,9 +53,40 @@ def test_darma_influxdb():
     pass
 
 
+def show_smwt():
+
+    st = int(dateutils.parse('2026-01-22 15:55:08').timestamp() * 1000)
+    et = int(dateutils.parse('2026-01-22 16:01:08').timestamp() * 1000)
+    sql = f"SELECT * FROM hs_teleecg_wave_package WHERE time >= {st}ms AND time <= {et}ms AND patient_id::tag = '1d83eb929c694b68aae2309e44c0d24c'"
+    log.info(f"{sql}")
+    values = influxdb_client.get_points(influxdb_client.query(sql))
+
+    leads = ['I', 'II', 'III', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'aVR', 'aVL', 'aVF']
+    wave = [[] for i in range(len(leads))]
+    for wv in values:
+        log.info(f"point -> {JsonEncoder.dumps2(wv)}")
+        pos = len(leads)
+        for i in range(len(leads)):
+            mov = 500 * pos
+            wave[i].extend([v + mov for v in JsonEncoder.loads(wv['fields'][leads[i]])])
+            pos -= 1
+
+    log.info(f"wave{[len(wave[i]) for i in range(len(wave))]}")
+
+    idx = 0
+    for wv in wave:
+        plt.plot(wv)
+        idx += 1
+        # if idx > 3: break
+    plt.show()
+
+    pass
+
+
 if __name__ == '__main__':
 
     # test_accsteps()
-    test_darma_influxdb()
+    # test_darma_influxdb()
+    show_smwt()
 
     pass
