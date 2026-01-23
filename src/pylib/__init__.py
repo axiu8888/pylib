@@ -1,4 +1,4 @@
-__version__ = "0.3.4"
+__version__ = "0.3.5"
 
 import sys
 
@@ -7,7 +7,7 @@ from . import dateutils
 from . import binary
 from .core import *
 from . import looper
-from . import network
+from . import net
 from . import mqtt
 
 from . import eventbus

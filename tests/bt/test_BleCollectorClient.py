@@ -2,49 +2,50 @@ import time
 
 from bleak import BLEDevice, AdvertisementData, BleakGATTCharacteristic
 
-from src.pylib import BleScanner, get_logger, binary, BC, dateutils
-from src.pylib.hsrg import CollectorClient, CollectorClientListener, PacketType, CombinePacket, parser, cmdGenerator
+from pylib import ble
+from src.pylib import logger, binary, dateutils
+from src.pylib.hsrg import collector, collector_client as cc
 
 log = logger.get_logger()
 
 
-class Listener(CollectorClientListener):
+class Listener(cc.Listener):
 
-    def on_connected(self, client: CollectorClient):
+    def on_connected(self, client: cc.Client):
         log.info(f"{client.address_or_ble_device}, 客户端连接成功...")
         pass
 
-    def on_notify_enable(self, client: CollectorClient):
+    def on_notify_enable(self, client: cc.Client):
         device_id = client.device_name.replace("HSRG_", "")
-        cmd = cmdGenerator.sync_time(device_id)
+        cmd = collector.cmdGenerator.sync_time(device_id)
         log.info(f"[{device_id}] 采集器发送时间校准, cmd[{len(cmd)}]: {binary.bytes_to_hex(cmd)}, syncTime: {dateutils.fmt(binary.bytes_to_number(cmd[9:13]))}")
         client.send(cmd)
         pass
 
-    def on_characteristic_changed(self, client: CollectorClient, characteristic: BleakGATTCharacteristic, value: bytearray):
+    def on_characteristic_changed(self, client: cc.Client, characteristic: BleakGATTCharacteristic, value: bytearray):
         # log.info(f"{client.address_or_ble_device}, 接收数据, value[{len(value)}]: {binary.bytes_to_hex(value)}]")
         pass
 
-    def on_disconnected(self, client: CollectorClient, auto: bool = False):
+    def on_disconnected(self, client: cc.Client, auto: bool = False):
         log.info(f"{client.address_or_ble_device}, 客户端断开, auto: {auto}...")
         pass
 
-    def on_data(self, client: CollectorClient, data: list[int] | bytearray, device_id: str, type: PacketType):
+    def on_data(self, client: cc.Client, data: list[int] | bytearray, device_id: str, type: collector.PacketType):
         if type.is_realtime:
-            sn = parser.get_sn(data)
-            timestamp = parser.get_time(data)
+            sn = collector.parser.get_sn(data)
+            timestamp = collector.parser.get_time(data)
             log.info(f"{client.address_or_ble_device}, on_data, data[{len(data)}], deviceId: {device_id}, type: {type}, sn: {sn}, time: {dateutils.fmt(timestamp)}")
         else:
             log.info(f"{client.address_or_ble_device}, on_data, data[{len(data)}], deviceId: {device_id}, type: {type}")
         pass
 
-    def on_discard(self, client: CollectorClient, device_id: str, discard: CombinePacket):
+    def on_discard(self, client: cc.Client, device_id: str, discard: collector.CombinePacket):
         status = discard.lost_status()
         log.info(f"{client.address_or_ble_device}, on_discard, device_id: {device_id}, discard[{discard.sn}]: {status}")
         pass
 
 
-collector_client = CollectorClient(address_or_ble_device=None,
+collector_client = cc.Client(address_or_ble_device=None,
                                    timeout=10,
                                    listener=Listener())
 
@@ -77,7 +78,7 @@ if __name__ == '__main__':
         ...
 
 
-    bt_scanner = BleScanner(on_scan=on_scan,
+    bt_scanner = ble.BleScanner(on_scan=on_scan,
                             on_error=on_error,
                             on_cancel=on_cancel,
                             name_filers=['HSRG_1100'],

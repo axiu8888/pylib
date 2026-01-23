@@ -12,7 +12,7 @@ import math
 import os
 from enum import Enum
 
-from .. import logger, binary, dateutils, network, looper, singleton
+from .. import logger, binary, dateutils, net, looper, singleton
 
 log = logger.get_logger()
 
@@ -1654,7 +1654,7 @@ class PacketJointer(object):
 ########################################################################################################################
 
 
-class ZCenterClient(network.Udp):
+class ZCenterClient(net.Udp):
     """中央台数据包"""
 
     def __init__(self, local_addr="", port=0, on_message=None, allowNone=False):

@@ -4,11 +4,11 @@ import json
 import logging
 from typing import Optional, Any
 
-import paho.mqtt.client as mqtt
+
 from paho.mqtt import client as PahoMqtt
 from paho.mqtt.enums import CallbackAPIVersion
 
-from . import looper, network
+from . import looper, net
 from .core import utils
 from . import logger
 
@@ -78,7 +78,7 @@ class MQTTListener(object):
         pass
 
 
-class Connector(network.Connector):
+class Connector(net.Connector):
 
     def __init__(self, target: MQTTClient):
         self.target = target
@@ -116,10 +116,10 @@ class MQTTClient:
 
         self.client_id = client_id
         # 创建客户端
-        self.client = mqtt.Client(client_id=client_id,
-                                  clean_session=False,  # 保持会话，避免重连后丢失消息
-                                  callback_api_version=CallbackAPIVersion.VERSION2,  # 版本2
-                                  )
+        self.client = PahoMqtt.Client(client_id=client_id,
+                                      clean_session=False,  # 保持会话，避免重连后丢失消息
+                                      callback_api_version=CallbackAPIVersion.VERSION2,  # 版本2
+                                      )
 
         # 设置认证信息
         if username and password:
@@ -145,9 +145,9 @@ class MQTTClient:
         self.in_loop = self.my_looper.run
 
         self.connector = Connector(target=self)
-        self.auto_connector = network.AutoConnector(target=self.connector,
-                                                    interval=reconnect_interval,
-                                                    my_looper=self.my_looper)
+        self.auto_connector = net.AutoConnector(target=self.connector,
+                                                interval=reconnect_interval,
+                                                my_looper=self.my_looper)
         pass
 
     def set_tls(self, ca_certs: str = None, certfile: str = None, keyfile: str = None):
@@ -321,7 +321,7 @@ class MQTTClient:
             if isinstance(payload, (dict, list)):
                 payload = json.dumps(payload)
             result = self.client.publish(topic, payload, qos, retain)
-            return result[0] == mqtt.MQTT_ERR_SUCCESS
+            return result[0] == PahoMqtt.MQTT_ERR_SUCCESS
         except Exception as e:
             log.error(f"[ MQTT, {self.client_id} ] 发布消息失败: {e}, topic: {topic}")
             return False
@@ -335,7 +335,7 @@ class MQTTClient:
         try:
             result = self.client.subscribe(topic, qos)
             log.debug(f"[ MQTT, {self.client_id} ] 订阅主题: {topic}, QoS: {qos}")
-            return result[0] == mqtt.MQTT_ERR_SUCCESS
+            return result[0] == PahoMqtt.MQTT_ERR_SUCCESS
         except Exception as e:
             log.error(f"[ MQTT, {self.client_id} ] 订阅主题失败: {e}")
             return False

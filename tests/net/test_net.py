@@ -1,26 +1,26 @@
 import logging
 import time
 
-from src.pylib import logger, network, dateutils
+from src.pylib import logger, net, dateutils
 
 log = logger.get_logger()
 log.setLevel(logging.DEBUG)
 
 
 def test_tcpserver():
-    # port = network.get_free_port()
+    # port = net.get_free_port()
     port = 7004
 
-    tsl = network.TcpServerListener(log_level=logging.INFO)
-    tcp_server = network.TcpServer(port=port, listener=tsl)
+    tsl = net.TcpServerListener(log_level=logging.INFO)
+    tcp_server = net.TcpServer(port=port, listener=tsl)
     tcp_server.start()
     time.sleep(1024 << 10)
     ...
 
 
 def test_tcpclient():
-    tl = network.TcpClientListener(log_level=logging.INFO)
-    client = network.TcpClient(address=('127.0.0.1', 80),
+    tl = net.TcpClientListener(log_level=logging.INFO)
+    client = net.TcpClient(address=('127.0.0.1', 80),
                                auto_connect=True,
                                reconnect_interval=10,
                                listener=tl)

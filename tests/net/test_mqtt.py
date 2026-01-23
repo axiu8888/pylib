@@ -1,7 +1,7 @@
 import logging
 import time
 
-from src.pylib import get_logger, MQTTClient, MQTTListener, utils
+from src.pylib import logger, mqtt, utils
 
 log = logger.get_logger()
 # log.setLevel(logging.DEBUG)
@@ -10,7 +10,7 @@ log = logger.get_logger()
 def test():
     # 使用示例
     # 创建客户端
-    mqtt_client = MQTTClient(
+    mqtt_client = mqtt.MQTTClient(
         client_id=f"pymqtt_{utils.uuid()[0:10]}",
         # host="192.168.1.204",  # 公共 MQTT 服务器
         # port=2883,
@@ -20,7 +20,7 @@ def test():
         reconnect_interval=10,
     )
 
-    ml = MQTTListener(log_level=logging.INFO)
+    ml = mqtt.MQTTListener(log_level=logging.INFO)
     mqtt_client.add_listener(ml)
 
     # 添加连接回调

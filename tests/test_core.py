@@ -16,7 +16,7 @@ def test_md5():
 
 if __name__ == '__main__':
 
-    # test_run_cmd()
-    test_md5()
+    test_run_cmd()
+    # test_md5()
 
     pass
