@@ -55,9 +55,11 @@ def test_darma_influxdb():
 
 def show_smwt():
 
-    st = int(dateutils.parse('2026-01-22 15:55:08').timestamp() * 1000)
-    et = int(dateutils.parse('2026-01-22 16:01:08').timestamp() * 1000)
-    sql = f"SELECT * FROM hs_teleecg_wave_package WHERE time >= {st}ms AND time <= {et}ms AND patient_id::tag = '1d83eb929c694b68aae2309e44c0d24c'"
+    time_range = [int(dateutils.parse('2026-01-22 15:54:00').timestamp() * 1000), int(dateutils.parse('2026-01-22 15:55:08').timestamp() * 1000)]
+    # time_range = [int(dateutils.parse('2026-01-22 15:55:08').timestamp() * 1000), int(dateutils.parse('2026-01-22 16:01:08').timestamp() * 1000)]
+    # time_range = [int(dateutils.parse('2026-01-22 16:01:08').timestamp() * 1000), int(dateutils.parse('2026-01-22 16:03:09').timestamp() * 1000)]
+    patient_id = '1d83eb929c694b68aae2309e44c0d24c'
+    sql = f"SELECT * FROM hs_teleecg_wave_package WHERE time >= {time_range[0]}ms AND time <= {time_range[1]}ms AND patient_id::tag = '{patient_id}'"
     log.info(f"{sql}")
     values = influxdb_client.get_points(influxdb_client.query(sql))
 
