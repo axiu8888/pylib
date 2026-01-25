@@ -50,10 +50,10 @@ class PacketType(Enum):
         return (
             True
             if (
-                    self == PacketType.realtime
-                    or self == PacketType.realtime2
-                    or self == PacketType.realtime3
-                    or self == PacketType.simulate
+                self == PacketType.realtime
+                or self == PacketType.realtime2
+                or self == PacketType.realtime3
+                or self == PacketType.simulate
             )
             else False
         )
@@ -66,7 +66,7 @@ class PacketType(Enum):
         return (
             True
             if self == PacketType.feedback_packet_retry
-               or self == PacketType.feedback_fast_upload
+            or self == PacketType.feedback_fast_upload
             else False
         )
 
@@ -496,11 +496,14 @@ class Parser:
         """验证UDP数据"""
         sum_result = True
         if checksum:
-            sum_result = (self.check_sum(data, start) == data[min(start + 545 - 1, len(data) - 1)])
-        return (self.is_head(data, start)
-                and self.is_collector_length(data, start + 2)
-                and sum_result
-                )
+            sum_result = (
+                self.check_sum(data, start) == data[min(start + 545 - 1, len(data) - 1)]
+            )
+        return (
+            self.is_head(data, start)
+            and self.is_collector_length(data, start + 2)
+            and sum_result
+        )
 
     def get_device_id(self, data: list[int] | bytearray | bytes, start=4, size=4):
         """解析设备ID"""
@@ -578,7 +581,7 @@ class Parser:
         return value >> move
 
     def parse_packet(
-            self, data: list[int] | bytearray, start=0, device_id: str = None
+        self, data: list[int] | bytearray, start=0, device_id: str = None
     ) -> Packet:
         if not isinstance(start, int):
             raise ValueError("start must be int")
@@ -594,7 +597,9 @@ class Parser:
         :param device_id: 设备ID
         :return: 返回解析后的包对象
         """
-        start = (start + 9 if self.verify(data=data, start=start, checksum=False) else start)
+        start = (
+            start + 9 if self.verify(data=data, start=start, checksum=False) else start
+        )
 
         pkt: Packet = Packet()
         pkt.deviceId = device_id
@@ -627,7 +632,9 @@ class Parser:
         # Z轴 (426, 457) => [25 + 7 = 32]
         pkt.zList = self.parse_wave(1, 25, 7, data, start + 426)
         # 血氧波形: (458, 507) => 50
-        pkt.spo2List = self.parse_spo2_array(data=data, start=start + 458, end=start + 508)
+        pkt.spo2List = self.parse_spo2_array(
+            data=data, start=start + 458, end=start + 508
+        )
 
         # 包含流速仪数据: (544, 668)
         pkt.flowmeter = (data[start + 8] & 0xFF) == 0xF3 and len(data) > (544 + 50)
@@ -644,8 +651,12 @@ class Parser:
             j = start + 544
             for i in range(25):
                 pkt.breathList[i] = data[i + j] & 0xFF
-                pkt.flowVelocityList[i] = binary.bytes_to_number([data[i + j + 1], data[i + j + 2]])
-                pkt.volumeList[i] = binary.bytes_to_number([data[i + j + 3], data[i + j + 4]])
+                pkt.flowVelocityList[i] = binary.bytes_to_number(
+                    [data[i + j + 1], data[i + j + 2]]
+                )
+                pkt.volumeList[i] = binary.bytes_to_number(
+                    [data[i + j + 3], data[i + j + 4]]
+                )
                 j += 5
 
         # 体温时间: (508, 511)
@@ -666,7 +677,9 @@ class Parser:
         # 腹呼吸系数(515)
         pkt.abdominalRatio = data[515 + start] & 0xFF
         # 体温(516)
-        pkt.temperature = (self.__right_move(param_high, 2) << 8) | (data[516 + start] & 0xFF)
+        pkt.temperature = (self.__right_move(param_high, 2) << 8) | (
+            data[516 + start] & 0xFF
+        )
         # 血氧饱和度(517)
         pkt.spo2 = data[517 + start]
 
@@ -733,10 +746,16 @@ class Parser:
         if battery is None:
             battery = dict()
             _batteryLevelCache[device_id] = battery
-        if (battery_type != BatteryLevel.COLLECTOR_INNER and battery_type != BatteryLevel.COLLECTOR_OUTER):
+        if (
+            battery_type != BatteryLevel.COLLECTOR_INNER
+            and battery_type != BatteryLevel.COLLECTOR_OUTER
+        ):
             battery[battery_type.name] = data[522 + start] & 0xFF
         else:
-            power = math.floor(((((data[522 + start] & 0xFF) - 15) * 5 + 3200 - 3300) / (4050 - 3300)) * 100)
+            power = math.floor(
+                ((((data[522 + start] & 0xFF) - 15) * 5 + 3200 - 3300) / (4050 - 3300))
+                * 100
+            )
             battery[battery_type.name] = max(min(power, 100), 0)
         # 0：内部电池
         pkt.deviceBattery = battery.get(BatteryLevel.COLLECTOR_INNER.name, None)
@@ -754,7 +773,9 @@ class Parser:
         # WiFi信号强度(523)
         pkt.wifiSignal = -(data[523 + start] & 0xFF)
         # 脉率 (524)
-        pkt.pulseRate = (self.__right_move(param_high, 1) << 8) | (data[524 + start] & 0xFF)
+        pkt.pulseRate = (self.__right_move(param_high, 1) << 8) | (
+            data[524 + start] & 0xFF
+        )
 
         pkt.temperature = (
             0
@@ -763,7 +784,7 @@ class Parser:
         )
 
         # AP MAC (525, 529)
-        ap_mac = data[525 + start: 525 + start + 5]
+        ap_mac = data[525 + start : 525 + start + 5]
         if device_id is not None and device_id.startswith("11"):
             # 体温数据
             temperature_sn = ap_mac[2] & 0xFF
@@ -807,23 +828,30 @@ class Parser:
         """
         return [data[i] & 0b01111111 for i in range(start, end)]
 
-    def parse_array(self, data: list[int] | bytearray, start: int, end: int, byte_size: int) -> list:
+    def parse_array(
+        self, data: list[int] | bytearray, start: int, end: int, byte_size: int
+    ) -> list:
         """解析数组"""
         arr_len = int((end - start) / byte_size)
         if byte_size == 1:
             return [data[start + i] & 0xFF for i in range(arr_len)]
         else:
             return [
-                binary.bytes_to_number(data[start + i * byte_size: start + (i + 1) * byte_size])
+                binary.bytes_to_number(
+                    data[start + i * byte_size : start + (i + 1) * byte_size]
+                )
                 for i in range(arr_len)
             ]
 
-    def parse_wave(self, group: int, wave_len: int, high_len: int, data: list, start: int) -> list:
+    def parse_wave(
+        self, group: int, wave_len: int, high_len: int, data: list, start: int
+    ) -> list:
         """解析波形数组"""
-        return [self.calculate(wave_len, high_len, data, start, n, j)
-                for n in range(group)
-                for j in range(wave_len)
-                ]
+        return [
+            self.calculate(wave_len, high_len, data, start, n, j)
+            for n in range(group)
+            for j in range(wave_len)
+        ]
 
     def calculate(self, wave_len, high_len, data, start, group, index):
         # 数据范围是“左开右闭”，以心电波形数据为例，其他同理
@@ -870,14 +898,21 @@ class Parser:
 
         size = wave_len + high_len
         try:
-            high = (((data[group * size + int(index / 4) + start] & 0xFF) & _WAVE_BIT[index % 4]) >> _MOVE[
-                index % 4]) << 8
+            high = (
+                (
+                    (data[group * size + int(index / 4) + start] & 0xFF)
+                    & _WAVE_BIT[index % 4]
+                )
+                >> _MOVE[index % 4]
+            ) << 8
             low = data[group * size + high_len + index + start] & 0xFF
             return high | low
         except Exception as e:
             print(e)
 
-    def convert_to_udp(self, device_id: str, src: list[int], start=0, packet_sn=0, timestamp=0) -> bytearray:
+    def convert_to_udp(
+        self, device_id: str, src: list[int], start=0, packet_sn=0, timestamp=0
+    ) -> bytearray:
         """
         转换成UDP数据包
         :param device_id: 设备ID，字节数组或字符串
@@ -909,28 +944,32 @@ class Parser:
 
         if packet_sn > 0:
             # 包序号
-            binary.arraycopy(binary.number_to_bytes(num=packet_sn, byte_size=4), 0, dest, 9, 4)
+            binary.arraycopy(
+                binary.number_to_bytes(num=packet_sn, byte_size=4), 0, dest, 9, 4
+            )
 
         if timestamp > 0:
             # 修改时间
-            binary.arraycopy(binary.number_to_bytes(num=int(timestamp / 1000), byte_size=4),
-                             0,
-                             dest,
-                             13,
-                             4,
-                             )
+            binary.arraycopy(
+                binary.number_to_bytes(num=int(timestamp / 1000), byte_size=4),
+                0,
+                dest,
+                13,
+                4,
+            )
 
         # 校验和
         dest[len(dest) - 1] = self.check_sum(dest)
 
         return dest
 
-    def joint(self,
-              pkg0: list[int] = None,
-              pkg1: list[int] = None,
-              pkg2: list[int] = None,
-              pkg3: list[int] = None,
-              ) -> list[int]:
+    def joint(
+        self,
+        pkg0: list[int] = None,
+        pkg1: list[int] = None,
+        pkg2: list[int] = None,
+        pkg3: list[int] = None,
+    ) -> list[int]:
         """
         拼包
         :param pkg0: 小包1
@@ -988,16 +1027,20 @@ class Parser:
             zp.packageType = data[2] & 0xFF  # 类型
             zp.length = binary.bytes_to_number(data=data[3:5])  # 长度
             zp.orderNum = data[5] & 0xFF  # 床号
-            zp.deviceId = binary.bytes_to_hex(data=data[6: 6 + 4])  # 设备ID
-            zp.packageSn = binary.bytes_to_number(data=data[10: 10 + 4])  # 包序号
-            zp.respList = binary.bytes_to_number_array(data=data[14: 14 + 50], bit=16)
-            zp.abdominalList = binary.bytes_to_number_array(data=data[64: 64 + 50], bit=16)
-            zp.ecgList = binary.bytes_to_number_array(data=data[114: 114 + 400], bit=16)
-            zp.spo2List = binary.bytes_to_number_array(data[514: 514 + 50], bit=8)
-            zp.hr = binary.bytes_to_number(data=data[564: 564 + 2])
+            zp.deviceId = binary.bytes_to_hex(data=data[6 : 6 + 4])  # 设备ID
+            zp.packageSn = binary.bytes_to_number(data=data[10 : 10 + 4])  # 包序号
+            zp.respList = binary.bytes_to_number_array(data=data[14 : 14 + 50], bit=16)
+            zp.abdominalList = binary.bytes_to_number_array(
+                data=data[64 : 64 + 50], bit=16
+            )
+            zp.ecgList = binary.bytes_to_number_array(
+                data=data[114 : 114 + 400], bit=16
+            )
+            zp.spo2List = binary.bytes_to_number_array(data[514 : 514 + 50], bit=8)
+            zp.hr = binary.bytes_to_number(data=data[564 : 564 + 2])
             zp.rr = data[566] & 0xFF
-            zp.pulseRate = binary.bytes_to_number(data=data[567: 567 + 2])
-            zp.temperature = binary.bytes_to_number(data=data[569: 569 + 2]) / 10.0
+            zp.pulseRate = binary.bytes_to_number(data=data[567 : 567 + 2])
+            zp.temperature = binary.bytes_to_number(data=data[569 : 569 + 2]) / 10.0
             zp.spo2 = data[571] & 0xFF
             zp.outBattery = data[572] & 0xFF
             zp.connAbnormal = data[573] & 0xFF
@@ -1008,27 +1051,39 @@ class Parser:
             zp.calibration = data[578] & 0xFF
             zp.eiRatio = data[579] & 0xFF
             zp.caRatio = data[580] & 0xFF
-            zp.tidalVolumeList = binary.bytes_to_number_array(data=data[581: 581 + 50], bit=16)
+            zp.tidalVolumeList = binary.bytes_to_number_array(
+                data=data[581 : 581 + 50], bit=16
+            )
             zp.hrAlarm = data[631] & 0xFF
-            zp.acceleration = binary.bytes_to_number(data=data[632: 632 + 2])
+            zp.acceleration = binary.bytes_to_number(data=data[632 : 632 + 2])
             zp.step = data[634] & 0xFF
             zp.sportTrends = data[635] & 0xFF
-            zp.time = binary.bytes_to_number(data=data[636: 636 + 4]) * 1.0
-            zp.bpTime = binary.bytes_to_number(data=data[640: 640 + 4])
-            zp.systolic = binary.bytes_to_number(data=data[644: 644 + 2])
-            zp.diastolic = binary.bytes_to_number(data=data[646: 646 + 2])
-            zp.volume = binary.bytes_to_number(data=data[648: 648 + 2])
+            zp.time = binary.bytes_to_number(data=data[636 : 636 + 4]) * 1.0
+            zp.bpTime = binary.bytes_to_number(data=data[640 : 640 + 4])
+            zp.systolic = binary.bytes_to_number(data=data[644 : 644 + 2])
+            zp.diastolic = binary.bytes_to_number(data=data[646 : 646 + 2])
+            zp.volume = binary.bytes_to_number(data=data[648 : 648 + 2])
             zp.circle = data[650] & 0xFF
             zp.spo2Battery = data[651] & 0xFF
 
             if len(data) >= 651 + 200:
-                zp.chbr = binary.bytes_to_number_array(data=data[652: 652 + 100], bit=32, signed=True)
-                zp.abbr = binary.bytes_to_number_array(data=data[652 + 100: 652 + 200], bit=32, signed=True)
+                zp.chbr = binary.bytes_to_number_array(
+                    data=data[652 : 652 + 100], bit=32, signed=True
+                )
+                zp.abbr = binary.bytes_to_number_array(
+                    data=data[652 + 100 : 652 + 200], bit=32, signed=True
+                )
 
             if len(data) >= 651 + 200:
-                zp.x = binary.bytes_to_number_array(data=data[852: 852 + 50], bit=16, signed=False)
-                zp.y = binary.bytes_to_number_array(data=data[852 + 50: 852 + 100], bit=16, signed=False)
-                zp.z = binary.bytes_to_number_array(data=data[852 + 100: 852 + 150], bit=16, signed=False)
+                zp.x = binary.bytes_to_number_array(
+                    data=data[852 : 852 + 50], bit=16, signed=False
+                )
+                zp.y = binary.bytes_to_number_array(
+                    data=data[852 + 50 : 852 + 100], bit=16, signed=False
+                )
+                zp.z = binary.bytes_to_number_array(
+                    data=data[852 + 100 : 852 + 150], bit=16, signed=False
+                )
 
             return zp
         except Exception as e:
@@ -1103,7 +1158,9 @@ class Parser:
         except Exception:
             return False
 
-    def parse_che(self, che_file: str, start_sn: int = 0, end_sn: int = -1, handle=None):
+    def parse_che(
+        self, che_file: str, start_sn: int = 0, end_sn: int = -1, handle=None
+    ):
         """
         解析CHE
         :param che_file: CHE文件
@@ -1237,7 +1294,9 @@ parser = Parser()
 class CmdGenerator:
     """指令生成器"""
 
-    def generate(self, device_id: str | list[int] | bytes | bytearray, type: int, size: int):
+    def generate(
+        self, device_id: str | list[int] | bytes | bytearray, type: int, size: int
+    ):
         """
         封装指令
         :param device_id: 设备ID
@@ -1251,16 +1310,19 @@ class CmdGenerator:
         cmd[2] = (size - 2) >> 8
         cmd[3] = size - 2
         # 4 ~ 7
-        device_id = (binary.hex_to_bytes(device_id) if isinstance(device_id, str) else device_id)
+        device_id = (
+            binary.hex_to_bytes(device_id) if isinstance(device_id, str) else device_id
+        )
         binary.arraycopy(device_id, 0, cmd, 4, 4)
         cmd[8] = type
         return cmd
 
-    def wrap(self,
-             device_id: str | list[int] | bytes,
-             type: int,
-             payload: list[int] | bytes | bytearray,
-             ):
+    def wrap(
+        self,
+        device_id: str | list[int] | bytes,
+        type: int,
+        payload: list[int] | bytes | bytearray,
+    ):
         """
         包装指令
         :param device_id: 设备ID
@@ -1412,7 +1474,9 @@ class CombinePacket(object):
         return datetime.datetime.now().timestamp() - self.rcv_at > 1.0
 
     def is_xyz16G(self):
-        return (self.pkg2 and self.pkg3 and len(self.pkg2) == 165 and len(self.pkg3) == 138)
+        return (
+            self.pkg2 and self.pkg3 and len(self.pkg2) == 165 and len(self.pkg3) == 138
+        )
 
     def joint(self, useXyz16G: bool = False):
         """
@@ -1735,7 +1799,7 @@ class Heartbeat(object):
     """心跳包"""
 
     def __init__(
-            self, type="heart", person_id=[], ward_code=None, fkf=[], breathing_training=[]
+        self, type="heart", person_id=[], ward_code=None, fkf=[], breathing_training=[]
     ):
         self.type = type
         self.person_id = person_id

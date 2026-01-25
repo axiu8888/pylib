@@ -47,7 +47,7 @@ def _is_sorted_sn(file_path, packet_size, file_size):
         返回是否匹配
     """
     try:
-        with open(file_path, 'rb') as f:
+        with open(file_path, "rb") as f:
             # 读取第一个数据包的前4个字节
             f.seek(packet_size)
             buf1 = f.read(4)
@@ -75,7 +75,6 @@ def _is_sorted_sn(file_path, packet_size, file_size):
         return False
 
 
-
 # 更高效的版本，使用内存映射处理超大文件
 def read_packet_size_mmap(file_path, raise_exception=False):
     """
@@ -86,7 +85,7 @@ def read_packet_size_mmap(file_path, raise_exception=False):
 
         import mmap
 
-        with open(file_path, 'rb') as f:
+        with open(file_path, "rb") as f:
             with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
                 # 检查576字节位置
                 if file_size >= 576 * 3 + 4:
@@ -113,21 +112,20 @@ def check_sequence_mmap(mmap_obj, packet_size):
     try:
         # 读取第一个序列号
         pos1 = packet_size
-        sn1 = struct.unpack('>I', mmap_obj[pos1:pos1 + 4])[0]
+        sn1 = struct.unpack(">I", mmap_obj[pos1 : pos1 + 4])[0]
 
         # 读取第二个序列号
         pos2 = packet_size * 2
-        sn2 = struct.unpack('>I', mmap_obj[pos2:pos2 + 4])[0]
+        sn2 = struct.unpack(">I", mmap_obj[pos2 : pos2 + 4])[0]
 
         # 读取第三个序列号
         pos3 = packet_size * 3
-        sn3 = struct.unpack('>I', mmap_obj[pos3:pos3 + 4])[0]
+        sn3 = struct.unpack(">I", mmap_obj[pos3 : pos3 + 4])[0]
 
         return sn1 + 1 == sn2 and sn2 + 1 == sn3
 
     except Exception:
         return False
-
 
 
 def test():
@@ -147,4 +145,3 @@ def test():
         print(f"使用内存映射读取的数据包长度: {packet_size}")
     except Exception as e:
         print(f"内存映射错误: {e}")
-

@@ -9,12 +9,12 @@ import zipfile
 from inspect import isfunction
 from typing import Any
 
-B = (1, 'B')
-KB = (1024 * B[0], 'KB')
-MB = (1024 * KB[0], 'MB')
-GB = (1024 * MB[0], 'GB')
-TB = (1024 * GB[0], 'TB')
-PB = (1024 * TB[0], 'PB')
+B = (1, "B")
+KB = (1024 * B[0], "KB")
+MB = (1024 * KB[0], "MB")
+GB = (1024 * MB[0], "GB")
+TB = (1024 * GB[0], "TB")
+PB = (1024 * TB[0], "PB")
 UNITS = [B, KB, MB, GB, TB, PB]
 
 
@@ -37,7 +37,7 @@ def get_size(path: str, multi_level=True):
     return 0
 
 
-def split_size(path: str, multi_level = True):
+def split_size(path: str, multi_level=True):
     """
     格式化文件大小
     :param path: 路徑
@@ -112,19 +112,23 @@ def decode(data: bytes, encoding: str = "utf-8", strip=False):
 def exist(path: str):
     return path is not None and os.path.exists(path)
 
+
 def isfile(path: str):
     return path is not None and os.path.isfile(path)
+
 
 def isdir(path: str):
     return path is not None and os.path.isdir(path)
 
-def filepath(path: str, ifNone: str = ''):
+
+def filepath(path: str, ifNone: str = ""):
     """
     格式化文件路径
     """
     if path is None:
         return ifNone
     return path.replace("\\", "/").replace("//", "/").replace("/./", "/")
+
 
 def get_filename(path: str, trim_suffix: bool = False):
     """
@@ -134,7 +138,7 @@ def get_filename(path: str, trim_suffix: bool = False):
         return ""
     path = filepath(path)
     name = path[max(path.rfind("/") + 1, 0) :]
-    if trim_suffix and '.' in name:
+    if trim_suffix and "." in name:
         return name[0 : name.rindex(".")]
     return name
 
@@ -174,7 +178,8 @@ def delete(path: str | list):
     """
     删除文件或目录
     """
-    if path is None: return
+    if path is None:
+        return
     if isinstance(path, list):
         for file in path:
             delete(file)
@@ -187,6 +192,7 @@ def delete(path: str | list):
         if os.path.exists(path):
             os.remove(path=path)
 
+
 def get_suffix(path: str, seperator="."):
     """
     获取文件后缀
@@ -197,7 +203,7 @@ def get_suffix(path: str, seperator="."):
     if path is None:
         return None
     name = get_filename(path)
-    return name[name.rindex(seperator):] if name.rindex(seperator) >= 0 else None
+    return name[name.rindex(seperator) :] if name.rindex(seperator) >= 0 else None
 
 
 def mkdirs(path: str):
@@ -255,7 +261,9 @@ def list_files(dir: str, multi_level: bool = False, only_file: bool = False):
     return [sf.replace("\\", "/").replace("//", "/") for sf in sub_files]
 
 
-def open_utf8(file: str, auto_create: bool = False, mode="a+", encoding="utf-8", newline="\n"):
+def open_utf8(
+    file: str, auto_create: bool = False, mode="a+", encoding="utf-8", newline="\n"
+):
     """
     打开文件
     :param file: 文件
@@ -344,8 +352,10 @@ def read_lines(path: str, encoding="utf-8", strip=False) -> list[str]:
     :return: 返回读取的行
     """
     lines: list[str] = []
+
     def handle(line: str, line_number: int):
         lines.append(line)
+
     read_lines_handle(path, handle, encoding, strip)
     return lines
 
@@ -359,8 +369,10 @@ def read_lines_handle(path: str, handle, encoding="utf-8", strip=False):
     :param handle: 处理函数，handle(line: str, line_number: int)
     :return: 返回读取的行
     """
-    if not exist(path): raise IOError(f"文件不存在: {path}")
-    if not isfunction(handle): raise BaseException("handle必须是函数，不支持其他类型")
+    if not exist(path):
+        raise IOError(f"文件不存在: {path}")
+    if not isfunction(handle):
+        raise BaseException("handle必须是函数，不支持其他类型")
     with open(path, mode="rb+") as f:
         line_number = 0
         while True:
@@ -397,7 +409,13 @@ def move(src: str, dest: str):
             shutil.move(src, dest)
 
 
-def split_file(path: str, encoding="utf-8", max_size: int = 100 * (1024 << 10), dest_dir: str = None, newline="\n"):
+def split_file(
+    path: str,
+    encoding="utf-8",
+    max_size: int = 100 * (1024 << 10),
+    dest_dir: str = None,
+    newline="\n",
+):
     """
     文件分隔板
     :param path: 文件全路径
@@ -419,7 +437,9 @@ def split_file(path: str, encoding="utf-8", max_size: int = 100 * (1024 << 10), 
                 if fw is None:
                     filename = get_filename(path)
                     suffix = get_suffix(filename)
-                    line_file = f"{dest_dir}/{filename.replace(suffix, '')}__{index}{suffix}"
+                    line_file = (
+                        f"{dest_dir}/{filename.replace(suffix, '')}__{index}{suffix}"
+                    )
                     index = index + 1
                     out_files.append(line_file)
                     newfile(line_file)
@@ -435,7 +455,9 @@ def split_file(path: str, encoding="utf-8", max_size: int = 100 * (1024 << 10), 
     return []
 
 
-def gzip_file(src: str = None, dest_name: str = None, dest_dir: str = None, gzip_level=9):
+def gzip_file(
+    src: str = None, dest_name: str = None, dest_dir: str = None, gzip_level=9
+):
     """
     对文件压缩
     :param src: 文件地址
@@ -489,7 +511,9 @@ def gzip(path: str = None, data: str = None, gzip_level=9):
                 shutil.copyfileobj(f_in, gzip_io)
             return gzip_io
         else:
-            with gzip.GzipFile(fileobj=gzip_io, mode="wb", compresslevel=gzip_level) as gw:
+            with gzip.GzipFile(
+                fileobj=gzip_io, mode="wb", compresslevel=gzip_level
+            ) as gw:
                 gw.write(data.encode("utf-8"))
             return gzip_io
     finally:
@@ -506,16 +530,22 @@ def zip(path: str, zip_name: str = None):
     if os.path.isfile(path):
         suffix = get_suffix(path)
         zip_name = (
-            filepath(f"{get_parentdir(path)}/{get_filename(path).replace(suffix, '.zip')}")
+            filepath(
+                f"{get_parentdir(path)}/{get_filename(path).replace(suffix, '.zip')}"
+            )
             if zip_name is None
             else zip_name
         )
-        with zipfile.ZipFile(zip_name, 'w') as zipf:
+        with zipfile.ZipFile(zip_name, "w") as zipf:
             zipf.write(path)
             return zip_name
     else:
-        zip_name = newfile(filepath(f"{get_parentdir(path)}/{get_filename(path)}.zip") if zip_name is None else zip_name)
-        with zipfile.ZipFile(zip_name, 'w', zipfile.ZIP_DEFLATED) as zipf:
+        zip_name = newfile(
+            filepath(f"{get_parentdir(path)}/{get_filename(path)}.zip")
+            if zip_name is None
+            else zip_name
+        )
+        with zipfile.ZipFile(zip_name, "w", zipfile.ZIP_DEFLATED) as zipf:
             for root, dirs, files in os.walk(path):
                 for file in files:
                     file_path = os.path.join(root, file)
@@ -528,7 +558,7 @@ def zip(path: str, zip_name: str = None):
 def unzip(path: str, new_path: str = None):
     if not os.path.isfile(path):
         raise Exception(f"压缩包不存在: {path}")
-    new_path = f'{mkdirs(get_parentdir(path))}' if new_path is None else new_path
+    new_path = f"{mkdirs(get_parentdir(path))}" if new_path is None else new_path
     with zipfile.ZipFile(path, "r") as zipf:
         zipf.extractall(new_path)
         return new_path

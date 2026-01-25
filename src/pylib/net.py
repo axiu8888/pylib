@@ -30,7 +30,7 @@ class Connector(ABC):
         raise IOError("请实现[ connector_is_connected ]函数")
 
     def connector_on_failure(self, e: Exception):
-        """ 连接失败 """
+        """连接失败"""
         pass
 
 
@@ -61,18 +61,21 @@ class AutoConnector:
     :param unit: 间隔的时间单位，默认秒
     """
 
-    def __init__(self,
-                 target: Connector,
-                 interval: float = 30,
-                 unit=looper.TimeUnit.SECONDS,
-                 factor: float = 3,
-                 max_interval: float = 5 * 60,
-                 my_looper: looper.Looper = None,
-                 ):
+    def __init__(
+        self,
+        target: Connector,
+        interval: float = 30,
+        unit=looper.TimeUnit.SECONDS,
+        factor: float = 3,
+        max_interval: float = 5 * 60,
+        my_looper: looper.Looper = None,
+    ):
         self.target = target
         self.interval = unit.to_second(interval)
         self.factor = unit.to_second(factor)
-        self.max_interval = min(max(unit.to_second(max_interval), self.interval), unit.to_second(30 * 60))
+        self.max_interval = min(
+            max(unit.to_second(max_interval), self.interval), unit.to_second(30 * 60)
+        )
         self.__future__: looper.ScheduledFuture[object] = None
         self.__lock__ = False
         self.my_looper = my_looper or __network_looper__
@@ -92,7 +95,13 @@ class AutoConnector:
             self.__lock__ = False
         pass
 
-    def start(self, auto: bool = None, delay: int = None, interval: float = None, unit=looper.TimeUnit.SECONDS):
+    def start(
+        self,
+        auto: bool = None,
+        delay: int = None,
+        interval: float = None,
+        unit=looper.TimeUnit.SECONDS,
+    ):
         """
         开始自动连接
         :param auto: 是否自动连接
@@ -106,11 +115,12 @@ class AutoConnector:
         if auto:
             if self.__future__:
                 self.__future__.cancel(True)
-            self.__future__ = looper.executor.schedule_at_fixed_rate(self.__connect__,
-                                                                     initial_delay=delay,
-                                                                     period=max(self.interval, 1),
-                                                                     unit=looper.TimeUnit.SECONDS,
-                                                                     )
+            self.__future__ = looper.executor.schedule_at_fixed_rate(
+                self.__connect__,
+                initial_delay=delay,
+                period=max(self.interval, 1),
+                unit=looper.TimeUnit.SECONDS,
+            )
         else:
             self.stop()
         pass
@@ -217,10 +227,13 @@ class TcpServerListener(object):
         pass
 
     def on_message(
-            self, client: asyncio.StreamWriter, address: Optional[(str, int)], data: bytes
+        self, client: asyncio.StreamWriter, address: Optional[(str, int)], data: bytes
     ):
         if log.checkLevel(self.log_level):
-            log.print(self.log_level, f"[TcpServer] on_message, remote: {address}, data[{len(data)}]: {data}")
+            log.print(
+                self.log_level,
+                f"[TcpServer] on_message, remote: {address}, data[{len(data)}]: {data}",
+            )
         pass
 
     def on_inactive(self, client: asyncio.StreamWriter, address: Optional[(str, int)]):
@@ -238,14 +251,15 @@ class TcpServer(object):
     :param rcv_buf_size: 接收的缓冲区大小
     """
 
-    def __init__(self,
-                 local_addr="0.0.0.0",
-                 port: int = 0,
-                 name: str = None,
-                 listener: TcpServerListener = None,
-                 rcv_buf_size: int = 1024 << 4,
-                 my_looper: looper.Looper = None,
-                 ):
+    def __init__(
+        self,
+        local_addr="0.0.0.0",
+        port: int = 0,
+        name: str = None,
+        listener: TcpServerListener = None,
+        rcv_buf_size: int = 1024 << 4,
+        my_looper: looper.Looper = None,
+    ):
         self.name = name
         self.listener = (
             listener
@@ -267,35 +281,44 @@ class TcpServer(object):
         log.exception(e)
         pass
 
-    async def __receiver__(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
+    async def __receiver__(
+        self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ):
         address = writer.get_extra_info("peername")
         self.__clients__[address] = writer
         try:
-            utils.try_catch(self.listener.on_active, self.__exp__, client=writer, address=address)
+            utils.try_catch(
+                self.listener.on_active, self.__exp__, client=writer, address=address
+            )
             await writer.drain()
             while self.__active__:
                 data = await reader.read(self.rcv_buf_size)
                 if not data or len(data) == 0:
                     break  # 客户端结束
-                utils.try_catch(self.listener.on_message,
-                                self.__exp__,
-                                client=writer,
-                                address=address,
-                                data=data,
-                                )
+                utils.try_catch(
+                    self.listener.on_message,
+                    self.__exp__,
+                    client=writer,
+                    address=address,
+                    data=data,
+                )
         except Exception as e:
             log.warning(f"TCP客户端 {address} 错误: {e}")
         finally:
             del self.__clients__[address]
             writer.close()
             await writer.wait_closed()
-            utils.try_catch(self.listener.on_inactive, self.__exp__, client=writer, address=address)
+            utils.try_catch(
+                self.listener.on_inactive, self.__exp__, client=writer, address=address
+            )
         pass
 
     async def __start__(self):
         """启动服务器"""
         try:
-            server = await asyncio.start_server(self.__receiver__, self.address[0], self.address[1])
+            server = await asyncio.start_server(
+                self.__receiver__, self.address[0], self.address[1]
+            )
             self.server = server
 
             address = server.sockets[0].getsockname()
@@ -354,21 +377,25 @@ class TcpClientListener(object):
 
     def on_message(self, client: TcpClient, data: bytes):
         if log.checkLevel(self.log_level):
-            log.print(self.log_level, f"[TcpClient][{client.address}] on_message: {data}")
+            log.print(
+                self.log_level, f"[TcpClient][{client.address}] on_message: {data}"
+            )
         pass
 
 
 class TcpClient(object):
 
-    def __init__(self,
-                 address: Tuple[str, int],
-                 limit: int = 1024 << 10,
-                 ssl=None,
-                 buffer_size: int = 4 * (1024 << 10),
-                 auto_connect=False,
-                 reconnect_interval=30,
-                 listener: TcpClientListener = None,
-                 my_looper: looper.Looper = None, ):
+    def __init__(
+        self,
+        address: Tuple[str, int],
+        limit: int = 1024 << 10,
+        ssl=None,
+        buffer_size: int = 4 * (1024 << 10),
+        auto_connect=False,
+        reconnect_interval=30,
+        listener: TcpClientListener = None,
+        my_looper: looper.Looper = None,
+    ):
         self.address = address
         self.limit = limit
         self.ssl = ssl
@@ -387,9 +414,9 @@ class TcpClient(object):
             connect=lambda: self.in_loop(self.__connect__(False)),
             on_failure=None,
         )
-        self.auto_connector = AutoConnector(target=connector,
-                                            interval=self.reconnect_interval,
-                                            my_looper=self.my_looper)
+        self.auto_connector = AutoConnector(
+            target=connector, interval=self.reconnect_interval, my_looper=self.my_looper
+        )
 
         self.__connected__ = False
         self.__disconnected__ = False
@@ -400,10 +427,12 @@ class TcpClient(object):
 
     async def __connect__(self, throw=True):
         try:
-            reader, writer = await asyncio.open_connection(host=self.address[0],
-                                                           port=self.address[1],
-                                                           limit=self.limit,
-                                                           ssl=self.ssl)
+            reader, writer = await asyncio.open_connection(
+                host=self.address[0],
+                port=self.address[1],
+                limit=self.limit,
+                ssl=self.ssl,
+            )
             self.__reader__ = reader
             self.__writer__ = writer
             self.__connected__ = True
@@ -420,7 +449,9 @@ class TcpClient(object):
                             self.__connected__ = False
                             writer.close()
                             await writer.wait_closed()
-                            self.listener.on_disconnected(client=self, auto=not self.__disconnected__)
+                            self.listener.on_disconnected(
+                                client=self, auto=not self.__disconnected__
+                            )
                     except Exception as e:
                         self.on_exp(e)
 
@@ -444,7 +475,9 @@ class TcpClient(object):
             self.auto_connect = auto_connect
         self.__disconnected__ = False
         if self.auto_connect:
-            self.auto_connector.start(auto=self.auto_connect, delay=0, interval=self.reconnect_interval)
+            self.auto_connector.start(
+                auto=self.auto_connect, delay=0, interval=self.reconnect_interval
+            )
         else:
             self.in_loop(self.__connect__()).result()
 

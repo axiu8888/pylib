@@ -2,7 +2,6 @@ import base64
 import json
 
 
-
 def get_payload(b64_str: str):
     token = None
     if b64_str.count(".") == 3:

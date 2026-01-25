@@ -1,7 +1,5 @@
 
 
-
-
 class Proxy:
     def __init__(self, target):
         self._target = target
@@ -11,8 +9,6 @@ class Proxy:
 
     def __getattr__(self, item):
         ...
-
-
 
     # def __getattr__(self, name):
     #     """动态获取属性/方法"""
@@ -31,4 +27,3 @@ class Proxy:
     #                 raise
     #         return wrapper
     #     return attr
-

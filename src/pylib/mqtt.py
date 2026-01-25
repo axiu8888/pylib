@@ -33,12 +33,14 @@ class MQTTListener(object):
                    **kwargs,
                    ):
         if log.checkLevel(self.log_level):
-            log.print(self.log_level, f"[mqtt, id:{client.client_id}] on_connect，args: {args}, kwargs: {kwargs}")
+            log.print(
+                self.log_level, f"[mqtt, id:{client.client_id}] on_connect，args: {args}, kwargs: {kwargs}")
         pass
 
     def on_publish(self, client: PahoMqtt.Client, userdata: object, mid, *args, **kwargs):
         if log.checkLevel(self.log_level):
-            log.print(self.log_level, f"[mqtt, id:{client.client_id}] on_publish，args: {args}, kwargs: {kwargs}")
+            log.print(
+                self.log_level, f"[mqtt, id:{client.client_id}] on_publish，args: {args}, kwargs: {kwargs}")
         pass
 
     def on_subscribe(self,
@@ -50,7 +52,8 @@ class MQTTListener(object):
                      **kwargs,
                      ):
         if log.checkLevel(self.log_level):
-            log.print(self.log_level, f"[mqtt, id:{client.client_id}] on_subscribe，args: {args}, kwargs: {kwargs}")
+            log.print(
+                self.log_level, f"[mqtt, id:{client.client_id}] on_subscribe，args: {args}, kwargs: {kwargs}")
         pass
 
     def on_message(self,
@@ -61,7 +64,8 @@ class MQTTListener(object):
                    **kwargs,
                    ):
         if log.checkLevel(self.log_level):
-            log.print(self.log_level, f"[mqtt, id:{client.client_id}] on_message，args: {args}, kwargs: {kwargs}")
+            log.print(
+                self.log_level, f"[mqtt, id:{client.client_id}] on_message，args: {args}, kwargs: {kwargs}")
         pass
 
     def on_disconnect(self,
@@ -74,7 +78,8 @@ class MQTTListener(object):
                       **kwargs,
                       ):
         if log.checkLevel(self.log_level):
-            log.print(self.log_level, f"[mqtt, id:{client.client_id}] on_disconnect，args: {args}, kwargs: {kwargs}")
+            log.print(
+                self.log_level, f"[mqtt, id:{client.client_id}] on_disconnect，args: {args}, kwargs: {kwargs}")
         pass
 
 
@@ -152,7 +157,8 @@ class MQTTClient:
 
     def set_tls(self, ca_certs: str = None, certfile: str = None, keyfile: str = None):
         """配置 TLS/SSL 连接"""
-        self.client.tls_set(ca_certs=ca_certs, certfile=certfile, keyfile=keyfile)
+        self.client.tls_set(ca_certs=ca_certs,
+                            certfile=certfile, keyfile=keyfile)
         # 对于自签名证书，可能需要设置此选项
         # self.client.tls_insecure_set(True)
         pass
@@ -169,7 +175,9 @@ class MQTTClient:
         """连接回调"""
         self.__connected__ = reason_code == 0
         if reason_code == 0:
-            if log.isDebug(): log.debug(f"[ MQTT, {self.client_id} ] 成功连接到服务器 {self.host}:{self.port}")
+            if log.isDebug():
+                log.debug(
+                    f"[ MQTT, {self.client_id} ] 成功连接到服务器 {self.host}:{self.port}")
             self.auto_connector.stop()
             # 执行连接回调
             self._call_listeners_("on_connect",
@@ -182,7 +190,8 @@ class MQTTClient:
                                   kwargs=kwargs,
                                   )
         else:
-            if log.isDebug(): log.warn(f"[ MQTT, {self.client_id} ] 连接失败，返回码: {reason_code}")
+            if log.isDebug():
+                log.warn(f"[ MQTT, {self.client_id} ] 连接失败，返回码: {reason_code}")
         pass
 
     def _on_disconnect(self,
@@ -212,7 +221,8 @@ class MQTTClient:
         finally:
             # 非正常断开，启动重连
             if reason_code != 0 and not self.__disconnected__:
-                self.auto_connector.start(auto=self.auto_connect, delay=None, interval=self.reconnect_interval)
+                self.auto_connector.start(
+                    auto=self.auto_connect, delay=None, interval=self.reconnect_interval)
         pass
 
     def _on_message(self,
@@ -279,7 +289,9 @@ class MQTTClient:
         if self.is_connected() or self.__locking__:
             return
         try:
-            if log.isDebug(): log.debug(f"[ MQTT, {self.client_id} ] 正在连接服务器 {self.host}:{self.port}...")
+            if log.isDebug():
+                log.debug(
+                    f"[ MQTT, {self.client_id} ] 正在连接服务器 {self.host}:{self.port}...")
             self.__locking__ = True
             self.__disconnected__ = False
             self.client.connect(self.host, self.port, self.keepalive)
@@ -294,7 +306,8 @@ class MQTTClient:
         if auto_connect is not None:
             self.auto_connect = auto_connect
         if self.auto_connect:
-            self.auto_connector.start(auto=self.auto_connect, delay=0, interval=self.reconnect_interval)
+            self.auto_connector.start(
+                auto=self.auto_connect, delay=0, interval=self.reconnect_interval)
         else:
             self.__connect__()
 
@@ -314,7 +327,8 @@ class MQTTClient:
     def publish(self, topic: str, payload, qos: int = 0, retain: bool = False):
         """发布消息"""
         if not self.__connected__:
-            log.warning(f"[ MQTT, {self.client_id} ] 客户端未连接，无法发布消息, topic: {topic}")
+            log.warning(
+                f"[ MQTT, {self.client_id} ] 客户端未连接，无法发布消息, topic: {topic}")
             return False
 
         try:
@@ -323,7 +337,8 @@ class MQTTClient:
             result = self.client.publish(topic, payload, qos, retain)
             return result[0] == PahoMqtt.MQTT_ERR_SUCCESS
         except Exception as e:
-            log.error(f"[ MQTT, {self.client_id} ] 发布消息失败: {e}, topic: {topic}")
+            log.error(
+                f"[ MQTT, {self.client_id} ] 发布消息失败: {e}, topic: {topic}")
             return False
         pass
 
@@ -359,7 +374,8 @@ class MQTTClient:
                 fun = lst.__getattribute__(method)
                 fun(*args, **kwargs)
             except Exception as e:
-                log.error(f"[ MQTT, {self.client_id} ], {method} 连接回调执行失败: {e}")
+                log.error(
+                    f"[ MQTT, {self.client_id} ], {method} 连接回调执行失败: {e}")
 
     def is_connected(self) -> bool:
         """检查连接状态"""

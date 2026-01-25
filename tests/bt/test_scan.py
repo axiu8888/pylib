@@ -33,7 +33,7 @@ if __name__ == "__main__":
         on_scan=on_scan,
         on_error=on_error,
         on_cancel=on_cancel,
-        name_filers=['HSRG_'],
+        name_filers=["HSRG_"],
         # name_filers=["YM"],
         scan_duration=-1,
     )

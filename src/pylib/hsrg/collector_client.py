@@ -22,13 +22,13 @@ UUID_COLLECTOR = ble.OpUuid(
 class Listener(ble.BleClientListener):
 
     def __init__(
-            self,
-            on_connected=None,
-            on_notify_enable=None,
-            on_characteristic_changed=None,
-            on_disconnected=None,
-            on_data=None,
-            on_discard=None,
+        self,
+        on_connected=None,
+        on_notify_enable=None,
+        on_characteristic_changed=None,
+        on_disconnected=None,
+        on_data=None,
+        on_discard=None,
     ):
         super().__init__(
             on_connected=on_connected,
@@ -43,17 +43,15 @@ class Listener(ble.BleClientListener):
         pass
 
     def on_data(
-            self,
-            client: Client,
-            data: list[int] | bytearray,
-            device_id: str,
-            type: PacketType,
+        self,
+        client: Client,
+        data: list[int] | bytearray,
+        device_id: str,
+        type: PacketType,
     ):
         pass
 
-    def on_discard(
-            self, client: Client, device_id: str, discard: CombinePacket
-    ):
+    def on_discard(self, client: Client, device_id: str, discard: CombinePacket):
         pass
 
 
@@ -73,16 +71,16 @@ class Client(ble.BleClient):
     """
 
     def __init__(
-            self,
-            address_or_ble_device: Optional[Union[BLEDevice, str]],
-            timeout: float = 5.0,
-            auto_reconnect: bool = False,
-            reconnect_interval: float = 30.0,
-            pair: bool = False,
-            winrt: WinRTClientArgs = {},
-            backend: Optional[type[BaseBleakClient]] = None,
-            listener: Optional[Listener] = None,
-            **kwargs,
+        self,
+        address_or_ble_device: Optional[Union[BLEDevice, str]],
+        timeout: float = 5.0,
+        auto_reconnect: bool = False,
+        reconnect_interval: float = 30.0,
+        pair: bool = False,
+        winrt: WinRTClientArgs = {},
+        backend: Optional[type[BaseBleakClient]] = None,
+        listener: Optional[Listener] = None,
+        **kwargs,
     ):
         super().__init__(
             uuid=UUID_COLLECTOR,
@@ -108,7 +106,7 @@ class Client(ble.BleClient):
 
     @override
     def on_characteristic_changed(
-            self, characteristic: BleakGATTCharacteristic, value: bytearray
+        self, characteristic: BleakGATTCharacteristic, value: bytearray
     ):
         """设备数据改变"""
         super().on_characteristic_changed(characteristic, value)

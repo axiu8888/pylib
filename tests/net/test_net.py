@@ -20,18 +20,18 @@ def test_tcpserver():
 
 def test_tcpclient():
     tl = net.TcpClientListener(log_level=logging.INFO)
-    client = net.TcpClient(address=('127.0.0.1', 80),
-                               auto_connect=True,
-                               reconnect_interval=10,
-                               listener=tl)
+    client = net.TcpClient(
+        address=("127.0.0.1", 80), auto_connect=True, reconnect_interval=10, listener=tl
+    )
     client.connect()
     while True:
         if client.is_connected():
-            client.send(f'date: {dateutils.fmtnow()}')
+            client.send(f"date: {dateutils.fmtnow()}")
         time.sleep(1)
     ...
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     print("\n")
 
     # TCP服务端

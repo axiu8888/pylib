@@ -30,18 +30,26 @@ YmdHMS_S_UTC = "%Y-%m-%dT%H:%M:%S.%fZ"
 UTC日期：yyyy-MM-ddTHH:mm:ss.SZ
 """
 
+
 def now() -> float:
     """获取当前时间的时间戳"""
     return datetime.datetime.now().timestamp()
+
 
 def diff(time: float | int) -> float:
     """获取当前时间的时间戳"""
     return now() - time
 
+
 def fmts(date: datetime.datetime | float | int) -> str:
     return fmt(date, YmdHMSF, None)
 
-def fmt(date: datetime.datetime | float | int, pattern=YmdHMS, tz: str | datetime.tzinfo = None) -> str:
+
+def fmt(
+    date: datetime.datetime | float | int,
+    pattern=YmdHMS,
+    tz: str | datetime.tzinfo = None,
+) -> str:
     """
     格式化时间，默认为：yyyy-MM-dd HH:mm:ss
     :param date: 时间
@@ -56,11 +64,13 @@ def fmt(date: datetime.datetime | float | int, pattern=YmdHMS, tz: str | datetim
         date.astimezone(tz=tz)
     return date.strftime(pattern)
 
+
 def fmtnow() -> str:
     """
     格式化当前时间，默认：yyyy-MM-dd HH:mm:ss
     """
     return fmt(datetime.datetime.now())
+
 
 def fmtdate(date: datetime.datetime | float | int) -> str:
     """
@@ -69,11 +79,13 @@ def fmtdate(date: datetime.datetime | float | int) -> str:
     """
     return fmt(date=date, pattern=Ymd)
 
+
 def fmtdatenow() -> str:
     """
     格式化当前日期: yyyy-MM-dd
     """
     return fmtdate(date=datetime.datetime.now())
+
 
 def fmtutc(date: datetime.datetime | float | int, pattern=YmdHMS_UTC) -> str:
     """
@@ -87,11 +99,13 @@ def fmtutc(date: datetime.datetime | float | int, pattern=YmdHMS_UTC) -> str:
         date = datetime.datetime.fromtimestamp(date)
     return date.astimezone(datetime.UTC).strftime(pattern)
 
+
 def fmtutcnow() -> str:
     """
     格式化日期: yyyy-MM-dd HH:mm:ss
     """
     return fmtutc(date=datetime.datetime.now())
+
 
 def preprocess_date(date: str) -> str:
     """
@@ -113,6 +127,7 @@ def preprocess_date(date: str) -> str:
     """
     return date_preprocessor.process(date)
 
+
 def parse2(date: str) -> datetime.datetime:
     """
     解析时间
@@ -120,6 +135,7 @@ def parse2(date: str) -> datetime.datetime:
     """
     new_date = preprocess_date(date)
     return parse(new_date, YmdHMS)
+
 
 def parse(date: str, pattern=YmdHMS) -> datetime.datetime:
     """
@@ -129,12 +145,14 @@ def parse(date: str, pattern=YmdHMS) -> datetime.datetime:
     """
     return datetime.datetime.strptime(date, pattern)
 
+
 def parsedate(date: str) -> datetime.datetime:
     """
     解析日期
     :param date: 日期字符串
     """
     return parse(date=date, pattern=Ymd)
+
 
 def parseutc(date: str, pattern=YmdHMS_UTC) -> datetime.datetime:
     """
@@ -143,6 +161,7 @@ def parseutc(date: str, pattern=YmdHMS_UTC) -> datetime.datetime:
     """
     return parse(date=date, pattern=pattern)
 
+
 def parseToLong(date: str, pattern=YmdHMS) -> int:
     """
     解析时间
@@ -150,6 +169,7 @@ def parseToLong(date: str, pattern=YmdHMS) -> int:
     :param pattern: 格式，默认：yyyy-MM-dd HH:mm:ss
     """
     return int(datetime.datetime.strptime(date, pattern).timestamp() * 1000)
+
 
 def parse_cn(time_str: str, pattern: str = None):
     """
@@ -180,6 +200,7 @@ def parse_cn(time_str: str, pattern: str = None):
         dt = dt.replace(hour=dt.hour + 12) if dt.hour < 12 else dt
     return dt
 
+
 def get_specific_day(year=None, month=None, day=None):
     """
     获取具体时间
@@ -188,16 +209,20 @@ def get_specific_day(year=None, month=None, day=None):
     :param day: 天
     :returns 返回时间戳
     """
-    return get_specific_time(year=year, month=month, day=day, hour=0, minute=0, second=0, microsecond=0)
+    return get_specific_time(
+        year=year, month=month, day=day, hour=0, minute=0, second=0, microsecond=0
+    )
 
-def get_specific_time(year=None,
-                      month=None,
-                      day=None,
-                      hour=None,
-                      minute=None,
-                      second=None,
-                      microsecond=None,
-                      ):
+
+def get_specific_time(
+    year=None,
+    month=None,
+    day=None,
+    hour=None,
+    minute=None,
+    second=None,
+    microsecond=None,
+):
     """
     获取具体时间
     :param year: 年
@@ -221,6 +246,7 @@ def get_specific_time(year=None,
     )
     return t2.timestamp()
 
+
 def get_yesterday(hour=None, minute=None, second=None, microsecond=None):
     """
     获取昨天的时间
@@ -230,7 +256,10 @@ def get_yesterday(hour=None, minute=None, second=None, microsecond=None):
     :param microsecond: 毫秒
     :returns 返回时间戳
     """
-    return get_after(days=-1, hour=hour, minute=minute, second=second, microsecond=microsecond)
+    return get_after(
+        days=-1, hour=hour, minute=minute, second=second, microsecond=microsecond
+    )
+
 
 def get_tomorrow(hour=None, minute=None, second=None, microsecond=None):
     """
@@ -241,6 +270,7 @@ def get_tomorrow(hour=None, minute=None, second=None, microsecond=None):
     :param microsecond: 毫秒
     :returns 返回时间戳
     """
+
 
 def get_after(days=None, hour=None, minute=None, second=None, microsecond=None):
     """
@@ -265,7 +295,6 @@ def get_after(days=None, hour=None, minute=None, second=None, microsecond=None):
 """
 日期格式化的工具
 """
-
 
 
 class DatePreprocessor:
@@ -368,5 +397,5 @@ class DatePreprocessor:
 
         return hour, minute, second
 
-date_preprocessor = DatePreprocessor()
 
+date_preprocessor = DatePreprocessor()

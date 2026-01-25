@@ -100,6 +100,8 @@ def __new__(
 ) -> logging.Logger:
     log = logging.getLogger(name)
     log.setLevel(level)
+    if log.handlers:
+        return log
     __add_handler__(log=log, filename=filename, timed_rotating=timed_rotating)
     # 控制台打印
     console = logging.StreamHandler()
@@ -171,9 +173,7 @@ def get_logger(
     if name in __loggers__:
         log = __loggers__[name]
     else:
-        log = __new__(
-            name=name, level=level, filename=filename, timed_rotating=timed_rotating
-        )
+        log = __new__(name=name, level=level, filename=filename, timed_rotating=timed_rotating)
         __loggers__[name if name else "root"] = log
     log.setLevel(level)
     if filename and len(log.handlers) <= 1:

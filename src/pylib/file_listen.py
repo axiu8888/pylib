@@ -3,6 +3,7 @@
 文件监听
 
 """
+
 import logging
 import signal
 import sys
@@ -35,7 +36,8 @@ class EventHandler(FileSystemEventHandler):
         type = event.event_type
         path = event.src_path
         try:
-            if log.isEnabledFor(logging.DEBUG): log.debug(f"FileEvent [ {type} ], path: {path}")
+            if log.isEnabledFor(logging.DEBUG):
+                log.debug(f"FileEvent [ {type} ], path: {path}")
             self.process(type, self._base_dir, path)
         except Exception as e:
             log.warning(f"{utils.itr_symbol()}FileEvent [ {type} ], path: {path}")
@@ -44,7 +46,12 @@ class EventHandler(FileSystemEventHandler):
         ...
 
 
-def start(dirs: str | list[str], handler: EventHandler, interval: int = 5, multiLevel: bool = True):
+def start(
+    dirs: str | list[str],
+    handler: EventHandler,
+    interval: int = 5,
+    multiLevel: bool = True,
+):
     alive = [True]
     observer = Observer()
 
@@ -52,7 +59,7 @@ def start(dirs: str | list[str], handler: EventHandler, interval: int = 5, multi
 
     # 监听 Ctrl + C
     def signal_handler(signal, frame):
-        log.info('Caught Ctrl+C / SIGINT signal')
+        log.info("Caught Ctrl+C / SIGINT signal")
         alive[0] = False
         observer.stop()
         # 退出程序的代码
@@ -73,18 +80,23 @@ def start(dirs: str | list[str], handler: EventHandler, interval: int = 5, multi
     # 监听文件
     for sub_dir in listen_dirs:
         IO.mkdirs(sub_dir)
-        observer.schedule(EventHandlerProxy(sub_dir, handler), sub_dir, recursive=multiLevel)
+        observer.schedule(
+            EventHandlerProxy(sub_dir, handler), sub_dir, recursive=multiLevel
+        )
     observer.start()
 
     def list_files_job():
         for base_dir in listen_dirs:
             files = IO.list_files(base_dir, only_file=True, multi_level=multiLevel)
             for file in files:
-                handler.process('job', base_dir, IO.filepath(file))
-    looper.executor.schedule_at_fixed_rate(command=list_files_job,
-                                           initial_delay=0,
-                                           period=interval,
-                                           unit=looper.TimeUnit.MINUTE)
+                handler.process("job", base_dir, IO.filepath(file))
+
+    looper.executor.schedule_at_fixed_rate(
+        command=list_files_job,
+        initial_delay=0,
+        period=interval,
+        unit=looper.TimeUnit.MINUTE,
+    )
 
     try:
         while alive[0]:

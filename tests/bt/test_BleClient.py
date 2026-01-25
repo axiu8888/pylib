@@ -22,8 +22,15 @@ class Listener(ble.BleClientListener):
         log.info(f"{client.address_or_ble_device}, 客户端连接成功...")
         ...
 
-    def on_characteristic_changed(self, client: ble.BleClient, characteristic: BleakGATTCharacteristic, value: bytearray):
-        log.info(f"{client.address_or_ble_device}, 接收数据, value[{len(value)}]: {binary.bytes_to_hex(value)}]")
+    def on_characteristic_changed(
+        self,
+        client: ble.BleClient,
+        characteristic: BleakGATTCharacteristic,
+        value: bytearray,
+    ):
+        log.info(
+            f"{client.address_or_ble_device}, 接收数据, value[{len(value)}]: {binary.bytes_to_hex(value)}]"
+        )
         ...
 
     def on_disconnected(self, client: ble.BleClient, auto: bool = False):
@@ -34,12 +41,10 @@ class Listener(ble.BleClientListener):
         ...
 
 
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     print("\n")
 
-    filters = ['HSRG_11000923', 'HSRG_11002556']
-
+    filters = ["HSRG_11000923", "HSRG_11002556"]
 
     def on_scan(devices: list[(BLEDevice, AdvertisementData)]):
         global collector_client, filters
@@ -49,14 +54,15 @@ if __name__ == '__main__':
             device: BLEDevice = value[0]
             if device.name in filters:
                 if collector_client is None:
-                    collector_client = ble.BleClient(address_or_ble_device=device,
-                                                 uuid=UUID_COLLECTOR,
-                                                 timeout=10,
-                                                 listener=Listener(),
-                                                 )
+                    collector_client = ble.BleClient(
+                        address_or_ble_device=device,
+                        uuid=UUID_COLLECTOR,
+                        timeout=10,
+                        listener=Listener(),
+                    )
 
                 log.info(f"连接设备 --------------------->: {device}")
-                collector_client.connect(device=device)#连接
+                collector_client.connect(device=device)  # 连接
                 break
         ...
 
@@ -68,18 +74,16 @@ if __name__ == '__main__':
         log.info(f"bt scan cancel: {auto}")
         ...
 
-
-    bt_scanner = ble.BleScanner(on_scan=on_scan,
-                            on_error=on_error,
-                            on_cancel=on_cancel,
-                            name_filers=['HSRG_11'],
-                            timeout=1.0,
-                            scan_duration=1200,
-                            )
+    bt_scanner = ble.BleScanner(
+        on_scan=on_scan,
+        on_error=on_error,
+        on_cancel=on_cancel,
+        name_filers=["HSRG_11"],
+        timeout=1.0,
+        scan_duration=1200,
+    )
 
     bt_scanner.start()
-
-
 
     while True:
         if bt_scanner.is_scanning:
@@ -87,4 +91,3 @@ if __name__ == '__main__':
         else:
             break
     pass
-

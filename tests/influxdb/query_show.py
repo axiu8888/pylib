@@ -28,31 +28,6 @@ def test_accsteps():
     pass
 
 
-def test_darma_influxdb():
-
-    data = [["时间", "心率", "呼吸率", "血氧", "脉率"]]
-    range_value = lambda v, min=0, max=300: 0 if v is None else (0 if v < min or v > max else v)
-    def handle(line: str, ln: int):
-        lp = LineProtocol.parse(line)
-        # log.info(f"lp -> {lp.fields}")
-        data.append([
-            dateutils.fmt(lp.time),
-            range_value(lp.fields['hr']),
-            range_value(lp.fields['rr']),
-            range_value(lp.fields['spo2']),
-            range_value(lp.fields['pulse_rate']),
-        ])
-        pass
-
-    file = "./tmp/data/662540000130.line"
-    IO.read_lines_handle(file, handle, strip=True)
-
-    # 保存工作簿
-    excel.write_file(file.replace(".line", ".xlsx"), data, sheet=('数据', 0))
-
-    pass
-
-
 def show_smwt():
 
     time_range = [int(dateutils.parse('2026-01-22 15:54:00').timestamp() * 1000), int(dateutils.parse('2026-01-22 15:55:08').timestamp() * 1000)]
@@ -85,10 +60,47 @@ def show_smwt():
     pass
 
 
+def test_darma_influxdb():
+
+    data = [["行数", "时间", "心率", "呼吸率", "血氧", "脉率", "时间差异"]]
+    range_value = lambda v, min=0, max=300: 0 if v is None else (0 if v < min or v > max else v)
+    extras = [0, None]
+    def handle(line: str, ln: int):
+        lp = LineProtocol.parse(line)
+        # log.info(f"lp -> {lp.fields}")
+        if extras[1] is None:
+            extras[1] = lp.time
+
+        diff = lp.time - extras[1]
+        data.append([
+            extras[0],
+            dateutils.fmt(lp.time),
+            range_value(lp.fields['hr']),
+            range_value(lp.fields['rr']),
+            range_value(lp.fields['spo2']),
+            range_value(lp.fields['pulse_rate']),
+            f'{diff}' if diff > 1 else ''
+        ])
+        extras[0] = extras[0] + 1
+        extras[1] = lp.time
+        pass
+
+    file = "./tmp/data/662540000130.line"
+    IO.read_lines_handle(file, handle, strip=True)
+
+    # 保存工作簿
+    excel.write_file(file.replace(".line", ".xlsx"), data, sheet=('数据', 0))
+
+    pass
+
+
 if __name__ == '__main__':
 
     # test_accsteps()
-    # test_darma_influxdb()
-    show_smwt()
+    # show_smwt()
+    test_darma_influxdb()
+
+    # v = dateutils.parse("2026-01-24 06:00:05").timestamp() - dateutils.parse("2026-01-23 20:23:38").timestamp()
+    # log.info(f"v -> {v}")
 
     pass
