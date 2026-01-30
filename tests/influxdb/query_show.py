@@ -85,7 +85,8 @@ def test_darma_influxdb():
         extras[1] = lp.time
         pass
 
-    file = "./tmp/data/662540000130.line"
+    # file = "./tmp/data/662540000130_20260122.line"
+    file = "./tmp/data/662540000130_20260129.line"
     IO.read_lines_handle(file, handle, strip=True)
 
     # 保存工作簿

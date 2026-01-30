@@ -95,7 +95,7 @@ def start(
         command=list_files_job,
         initial_delay=0,
         period=interval,
-        unit=looper.TimeUnit.MINUTE,
+        unit=looper.TimeUnit.MINUTES,
     )
 
     try:

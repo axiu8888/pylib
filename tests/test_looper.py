@@ -82,7 +82,7 @@ def test_main():
 def test_TimeUnit():
     log.info(f"TimeUnit.SECONDS.to_second(60) -->: {looper.TimeUnit.MILLISECONDS.to_second(1)}")
     log.info(f"TimeUnit.SECONDS.to_second(60) -->: {looper.TimeUnit.SECONDS.to_second(1)}")
-    log.info(f"TimeUnit.MINUTE.to_second(60) -->: {looper.TimeUnit.MINUTE.to_second(1)}")
+    log.info(f"TimeUnit.MINUTE.to_second(60) -->: {looper.TimeUnit.MINUTES.to_second(1)}")
     log.info(f"TimeUnit.HOURS.to_second(60) -->: {looper.TimeUnit.HOURS.to_second(1)}")
     log.info(f"TimeUnit.DAYS.to_second(60) -->: {looper.TimeUnit.DAYS.to_second(1)}")
     log.info(f"TimeUnit.WEEKS.to_second(60) -->: {looper.TimeUnit.WEEKS.to_second(1)}")

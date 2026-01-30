@@ -276,7 +276,7 @@ def _find_ranges(arr: [], r_peaks: []):
 if __name__ == '__main__':
     print("\n")
 
-    base_dir = 'D:/develop/.tmp/cache/ecg'
+    base_dir = './tmp/'
 
     for i in range(100):
         filename = f'{base_dir}/ecg_array12.json'

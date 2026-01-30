@@ -47,7 +47,7 @@ class TimeUnit(Enum):
     SECONDS = ("seconds",)
     """ 秒 """
 
-    MINUTE = ("minutes",)
+    MINUTES = ("minutes",)
     """ 分钟 """
 
     HOURS = ("hours",)
@@ -75,7 +75,7 @@ class TimeUnit(Enum):
             return value / 1000.0
         elif self == TimeUnit.SECONDS:
             return value
-        elif self == TimeUnit.MINUTE:
+        elif self == TimeUnit.MINUTES:
             return value * 60.0
         elif self == TimeUnit.HOURS:
             return value * (60 * 60.0)
@@ -110,6 +110,27 @@ class TimeUnit(Enum):
         """
         return self.to_hour(value) / 24.0
 
+    @staticmethod
+    def of(value: str):
+        value = value.lower()
+        if value == "nanoseconds":
+            return TimeUnit.NANOSECONDS
+        elif value == "microseconds":
+            return TimeUnit.MICROSECONDS
+        elif value == "milliseconds":
+            return TimeUnit.MILLISECONDS
+        elif value == "seconds":
+            return TimeUnit.SECONDS
+        elif value == "minute":
+            return TimeUnit.MINUTES
+        elif value == "hours":
+            return TimeUnit.HOURS
+        elif value == "days":
+            return TimeUnit.DAYS
+        elif value == "weeks":
+            return TimeUnit.WEEKS
+        else:
+            raise Exception(f"无法识别值的类型: {value}")
 
 class TaskStatus(Enum):
     SCHEDULED = 1
