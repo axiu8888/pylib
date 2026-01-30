@@ -5,6 +5,7 @@ import configparser
 import datetime
 import decimal
 import hashlib
+import inspect
 import json
 import logging
 import os
@@ -461,6 +462,12 @@ class JsonEncoder(json.JSONEncoder):
             return obj.strftime("%H:%M:%S")
         elif isinstance(obj, decimal.Decimal):
             return float(obj)
+        elif inspect.iscoroutine(obj):
+            return "[coroutine]"
+        elif inspect.isfunction(obj):
+            return "[function]"
+        elif inspect.ismethod(obj):
+            return "[method]"
         try:
             return json.JSONEncoder.default(self, obj)
         except TypeError as e:

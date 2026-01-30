@@ -121,7 +121,7 @@ class TimeUnit(Enum):
             return TimeUnit.MILLISECONDS
         elif value == "seconds":
             return TimeUnit.SECONDS
-        elif value == "minute":
+        elif value == "minutes":
             return TimeUnit.MINUTES
         elif value == "hours":
             return TimeUnit.HOURS
