@@ -22,10 +22,13 @@ setup(
         "msgpack>=1.1.0",
         "paho-mqtt>=2.1.0",  # mqtt
         "watchdog>=6.0.0",  # 文件监听
-        "bleak>=0.22.3",  # 蓝牙
+        # "bleak>=0.22.3",  # 蓝牙
+        "bleak>=2.1.1",  # 蓝牙
         "openpyxl>=3.1.5",  # excel
         "pymitter>=1.1.3",  # eventbus
         "snowflake-id>=1.0.2",  # snowflake-id
+        # "redis>=7.1.0",  # redis
+        # "pymongo>=4.8.0",  # redis
     ],
     extras_require={':sys_platform == "win32"': ["pywin32"]},
     classifiers=[

@@ -1,7 +1,7 @@
 from typing import Any
 
-import psycopg2
 import pymysql
+import psycopg2
 from psycopg2 import sql
 
 from .core import singleton
@@ -93,7 +93,7 @@ def count(conn, command: str):
 def insert_or_update(
     conn,
     table: str,
-    records: [],
+    records: list[object],
     primary_key: str = "id",
     auto_commit=True,
     auto_close=True,
@@ -296,7 +296,7 @@ class DbUtils(object):
         self,
         conn,
         table: str,
-        records: [],
+        records: list[object],
         primary_key: str = "id",
         auto_commit=True,
         auto_close=True,
