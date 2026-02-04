@@ -1,7 +1,7 @@
 """
 influxdb工具
 """
-
+from __future__ import annotations
 import datetime
 import gzip
 import io
@@ -474,7 +474,7 @@ class InfluxDBClient(Client):
             except Exception as ignored:
                 ...
 
-    def get_points(self, result, tag_keys: list[str] = None, tag_value_none=False):
+    def get_points(self, result, tag_keys: list[str] = None, tag_value_none=False) -> list[Point]:
         """
         解析成point
         {
@@ -745,6 +745,23 @@ class InfluxDBClient(Client):
         files = IO.list_files(dir=dir, multi_level=multi_level)
         return [f for f in files if f.endswith(".line")]
 
+class Point:
+    """点数据"""
+    def __init__(self, measurement: str = None, time: float = None, tags=None, fields=None):
+        """
+        初始化方法，用于创建一个新的测量数据点对象
+
+        参数:
+            measurement (str, optional): 测量名称/指标名称，默认为None
+            time (datetime.datetime, optional): 时间戳，表示测量发生的时间，默认为None
+            tags (dict, optional): 标签字典，用于存储该测量的标签信息，默认为None
+            fields (dict, optional): 字段字典，用于存储该测量的实际数值数据，默认为None
+        """
+        self.measurement = measurement  # 存储测量名称/指标名称
+        self.time = time  # 存储时间戳
+        self.tags = tags  # 存储标签信息
+        self.fields = fields  # 存储测量数值数据
+
 
 def _msgpack_parse_hook(code, data):
     if code == 5:
@@ -892,7 +909,7 @@ class LineProtocol:
             return f'"{v}"'
 
     @staticmethod
-    def parse_point(point, keys):
+    def parse_point(point, keys) -> Point:
         """
         转换为字段
         """
@@ -928,11 +945,11 @@ def parse_points(result, tag_keys: list[str] = None, tag_value_none=True, handle
                 raise Exception(f"不是 ResultSet 对象: {json.dumps(r)}")
 
 
-def get_points(result, tag_keys: list[str] = None, tag_value_none=False):
+def get_points(result, tag_keys: list[str] = None, tag_value_none=False) -> list[Point]:
     """
     解析成 points
     """
-    points = []
+    points: list[Point] = []
 
     def _handle(point, series, columns, values):
         return points.append(point)
@@ -954,30 +971,24 @@ def _point_handle(handle, r, tag_keys: list[str], tag_value_none=True):
             columns = series["columns"]
             for values in series["values"]:
                 i = 0
-                point = {
-                    "measurement": series["name"],
-                    "time": float(
-                        datetime.datetime.fromisoformat(
-                            values[0].replace("Z", "+00:00")
-                        ).timestamp()
-                    ),
-                    # "2024-02-21T16:27:53Z"
-                    "tags": series["tags"] if "tags" in series else dict({}),
-                    "fields": dict({}),
-                }
+                point = Point(measurement=series["name"],
+                              time=float(datetime.datetime.fromisoformat(values[0].replace("Z", "+00:00")).timestamp()),
+                              tags=series["tags"] if "tags" in series else dict({}),
+                              fields= dict({}),
+                              )
                 for col in columns:
                     if tag_keys is not None and col in tag_keys:
-                        point["tags"].setdefault(col, values[i])
+                        point.tags.setdefault(col, values[i])
                     elif col != "time":
-                        point["fields"].setdefault(col, values[i])
+                        point.fields.setdefault(col, values[i])
                     i += 1
                 if not tag_value_none:
                     del_tags = []
-                    for tag in point["tags"]:
-                        if point["tags"][tag] is None:
+                    for tag in point.tags:
+                        if point.tags[tag] is None:
                             del_tags.append(tag)
                     for tag in del_tags:
-                        del point["tags"][tag]
+                        del point.tags[tag]
                 handle(point, series, columns, values)
     except Exception as e:
         raise e
@@ -1209,11 +1220,11 @@ def count_info(
         "sql": sql,
     }
     for point in points:
-        fields = point["fields"]
+        fields = point.fields
         if "count" in fields:
             info["count"] = fields["count"]
         if "start_time" in fields:
-            info["start_time"] = int(point["time"] * 1000)
+            info["start_time"] = int(point.time * 1000)
         if "end_time" in fields:
-            info["end_time"] = int(point["time"] * 1000)
+            info["end_time"] = int(point.time * 1000)
     return info

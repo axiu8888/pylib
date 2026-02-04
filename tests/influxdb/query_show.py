@@ -95,11 +95,40 @@ def test_darma_influxdb():
     pass
 
 
+def query_mmhg():
+    sql = "SELECT * FROM hs_blood WHERE time > now() - 7d AND patient_id::tag = '61a4a0b475354315a12dd6f0b891ca6c' AND (systolic > 0 AND diastolic > 0)"
+    rs = influxdb_client.query(sql)
+    points = influxdb_client.get_points(rs)
+
+    mmhgList = []
+    for p in points:
+        log.info(f"point -> {p}")
+        fields = p.fields
+        mmhgList.append({
+            "avg": fields['avg'],
+            "bloodHr": fields['blood_hr'],
+            "date": fields['date'],
+            "deviceId": fields['device_id'],
+            "diastolic": fields['diastolic'],
+            "err": fields['err'],
+            "mode": fields['mode'],
+            "position": fields['position'],
+            "systolic": fields['systolic'],
+            "time": int(p.time * 1000),
+            "type": fields['type']
+        })
+
+    log.info(f"mmhgList -> \n{JsonEncoder.dumps2(mmhgList)}\n")
+
+    pass
+
+
 if __name__ == '__main__':
 
     # test_accsteps()
     # show_smwt()
     test_darma_influxdb()
+    # query_mmhg()
 
     # v = dateutils.parse("2026-01-24 06:00:05").timestamp() - dateutils.parse("2026-01-23 20:23:38").timestamp()
     # log.info(f"v -> {v}")
