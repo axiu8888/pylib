@@ -5,6 +5,7 @@ from configparser import ConfigParser
 import psycopg2
 
 from src.pylib import logger, db, utils, IO
+from src.pylib.db import dbutils
 
 log = logger.get_logger()
 
@@ -45,6 +46,15 @@ def test_create_table():
 
     ...
 
+def select_to_insert(sql, table, pk='id', new_id=False):
+    records = db.dbutils.select(conn=psql_conn, command=sql)
+    if new_id:
+        for r in records:
+            r['id'] = utils.uuid()
+    insert_sql = '\n'.join(db.dbutils.convert_to_insert_sql(table, records))
+    log.info(f"{table}: \n{insert_sql}")
+    return insert_sql
+
 
 def test_query_role(pattern: str, new_id=False):
     insert_sqls = []
@@ -58,10 +68,8 @@ FROM sys_role
 WHERE 1=1
 	AND role_name LIKE '{pattern}%'
 """
-    role_records = db.dbutils.select(conn=psql_conn, command=sql_role)
-    insert_roles = '\n'.join(db.dbutils.convert_to_insert_sql("sys_role", role_records))
-    log.info(f"insert_roles: \n{insert_roles}")
-    insert_sqls.append(insert_roles)
+    role_records = select_to_insert(sql_role, 'sys_role', new_id=new_id)
+    insert_sqls.append(role_records)
 
     sql_role_permission = f"""
 WITH
@@ -73,12 +81,7 @@ FROM sys_role_permission AS srp
 WHERE 1=1
 	AND sr.id = srp.role_id
 """
-    role_permission_records = db.dbutils.select(conn=psql_conn, command=sql_role_permission)
-    if new_id:
-        for r in role_permission_records:
-            r['id'] = utils.uuid()
-    insert_role_permissions = '\n'.join(db.dbutils.convert_to_insert_sql("sys_role_permission", role_permission_records))
-    log.info(f"insert_role_permissions: \n{insert_role_permissions}")
+    insert_role_permissions = select_to_insert(sql_role_permission, 'sys_role_permission', new_id=new_id)
     insert_sqls.append(insert_role_permissions)
 
     sql_business_type_permission = f"""
@@ -91,18 +94,12 @@ FROM sys_business_type_permission AS sbtp
 WHERE 1=1
 	AND sr.id = sbtp.target_id
 """
-    business_type_permission_records = db.dbutils.select(conn=psql_conn, command=sql_business_type_permission)
-    if new_id:
-        for r in business_type_permission_records:
-            r['id'] = utils.snowflakeId()
-    insert_business_type_permissions = '\n'.join(db.dbutils.convert_to_insert_sql("sys_business_type_permission", business_type_permission_records))
-    log.info(f"insert_business_type_permissions: \n{insert_business_type_permissions}")
+    insert_business_type_permissions = select_to_insert(sql_business_type_permission, 'sys_business_type_permission', new_id=new_id)
     insert_sqls.append(insert_business_type_permissions)
 
     IO.write_file(f'{os.getcwd()}/tmp/insert.sql', '\n'.join(insert_sqls))
 
     pass
-
 
 def test_unique():
     table = "sys_tenant"
@@ -128,16 +125,99 @@ ORDER BY id
 
     ...
 
+def test_org_user(orgId):
+    insert_sqls = []
+
+    sql_base = f"SELECT org_code FROM sys_depart WHERE id = '{orgId}'"
+
+    # 机构
+    sys_depart_sql=  f"""
+SELECT *
+FROM sys_depart
+WHERE org_code LIKE CONCAT(({sql_base}), '%')
+"""
+    insert_sqls.append(select_to_insert(sys_depart_sql, 'sys_depart'))
+
+    # 设备
+    hs_device_sql=  f"""
+SELECT * 
+FROM hs_device
+WHERE org_id IN( SELECT id FROM sys_depart WHERE org_code LIKE CONCAT(({sql_base}), '%') )
+"""
+    insert_sqls.append(select_to_insert(hs_device_sql, 'hs_device'))
+
+    # 账号
+    sys_user_sql=  f"""WITH
+sd AS ( {sys_depart_sql} )
+
+SELECT su.*
+FROM sys_user AS su
+    left join sd ON sd.id = su.org_id
+WHERE 1=1  
+    AND sd.id = su.org_id
+"""
+    insert_sqls.append(select_to_insert(sys_user_sql, 'sys_user'))
+
+    # 账号的权限
+    sys_user_role_sql=  f"""WITH
+sd AS ( {sys_depart_sql} )
+, su AS ( SELECT su.*
+FROM sys_user AS su
+    left join sd ON sd.id = su.org_id
+WHERE 1=1  
+    AND sd.id = su.org_id
+)
+
+SELECT sur.*
+FROM sys_user_role AS sur
+	LEFT JOIN su ON su.id = sur.user_id
+WHERE 1=1
+	AND su.id = sur.user_id
+"""
+    insert_sqls.append(select_to_insert(sys_user_role_sql, 'sys_user_role'))
+
+    # 用户所属机构
+    sys_user_depart_sql=  f"""WITH
+sd AS ( {sys_depart_sql} )
+, su AS ( SELECT su.*
+FROM sys_user AS su
+    left join sd ON sd.id = su.org_id
+WHERE 1=1  
+    AND sd.id = su.org_id
+)
+, su AS (
+SELECT sur.*
+FROM sys_user_role AS sur
+	LEFT JOIN su ON su.id = sur.user_id
+WHERE 1=1
+	AND su.id = sur.user_id
+)
+
+SELECT sud.*
+FROM sys_user_depart AS sud
+    LEFT JOIN su ON su.id = sud.user_id
+WHERE 1=1
+	AND su.id = sud.user_id
+"""
+    insert_sqls.append(select_to_insert(sys_user_depart_sql, 'sys_user_depart'))
+
+
+    IO.write_file(f'{os.getcwd()}/tmp/insert_org_user.sql', '\n'.join(insert_sqls))
+    pass
+
 
 # 测试函数（文件名需以 test_ 开头，如 test_math.py）
 def test_main():
     print("\n")
 
     # test_create_table()
-    test_query_role('标准角色-',False)
+    # test_query_role('标准角色-',False)
+    # test_query_role('六分钟052',False)
     # test_query_role('标准角色-智能呼吸模式优化训练系统-采集器（请勿编辑！）',False)
     # test_query_role('标准角色-智能呼吸模式优化训练系统-优呼吸（请勿编辑！',True)
     # test_unique()
+
+    # test_org_user('ecb4130dcfde42a6b9d3e94c86222fb0') # 导出 机构、用户、用户权限、机构设备等
 
     assert 1 == 1  # 直接使用 assert
 
