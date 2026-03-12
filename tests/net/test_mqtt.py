@@ -12,15 +12,20 @@ def test():
     # 创建客户端
     mqtt_client = mqtt.MQTTClient(
         client_id=f"pymqtt_{utils.uuid()[0:10]}",
-        # host="192.168.1.204",  # 公共 MQTT 服务器
-        # port=2883,
-        host="127.0.0.1",
-        port=1883,
+        host="192.168.1.204",  # 公共 MQTT 服务器
+        port=2883,
+        # host="127.0.0.1",
+        # port=1883,
         auto_connect=True,
         reconnect_interval=10,
     )
 
     ml = mqtt.MQTTListener(log_level=logging.INFO)
+    ml.on_connect = lambda client, userdata, flags, *args, **kwargs: client.subscribe("/iot/mattress/spo2/publish/+")
+    ml.on_publish = lambda client, userdata, mid, *args, **kwargs: ...
+    def onmessage(client, userdata, msg, *args, **kwargs):
+        log.info(f"收到消息 - 主题: {msg.topic}, 消息: {msg.payload.decode()}")
+    ml.on_message = onmessage
     mqtt_client.add_listener(ml)
 
     # 添加连接回调
@@ -47,7 +52,7 @@ def test():
             if mqtt_client.is_connected():
                 # 发布消息
                 message = {"counter": counter, "timestamp": time.time()}
-                mqtt_client.publish("test/topic", message, qos=1)
+                mqtt_client.publish("/test/topic", message, qos=1)
                 counter += 1
 
             time.sleep(5)

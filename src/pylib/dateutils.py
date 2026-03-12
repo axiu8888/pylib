@@ -65,11 +65,11 @@ def fmt(
     return date.strftime(pattern)
 
 
-def fmtnow() -> str:
+def fmtnow(pattern=YmdHMS, tz: str | datetime.tzinfo = None,) -> str:
     """
     格式化当前时间，默认：yyyy-MM-dd HH:mm:ss
     """
-    return fmt(datetime.datetime.now())
+    return fmt(datetime.datetime.now(), pattern=pattern, tz=tz)
 
 
 def fmtdate(date: datetime.datetime | float | int) -> str:

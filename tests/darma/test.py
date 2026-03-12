@@ -1,5 +1,6 @@
 from src.pylib import IO, dateutils, JsonEncoder, logger
 
+from matplotlib import pyplot as plt
 
 log = logger.get_logger()
 
@@ -28,9 +29,31 @@ def test_data_duration():
 
     pass
 
+def test_txt():
+
+    txtFile = "E:/.tmp/cache/mattress/662450000075.txt"
+    lines = IO.read_lines(txtFile)
+
+    points = [[], []]
+    for line in lines:
+        if len(line.strip()) <= 0: continue
+        data = JsonEncoder.loads(line)
+        if data['cmdType'] == 'bcg_data':
+            points[0].extend(data['msg'][0])
+            points[1].extend(data['msg'][1])
+
+    plt.plot(points[0])
+    plt.plot(points[1])
+    # plt.plot(x, y, 'o--')
+    plt.show()
+
+    pass
+
+
 
 if __name__ == '__main__':
 
-    test_data_duration()
+    # test_data_duration()
+    test_txt()
 
     pass

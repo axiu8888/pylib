@@ -1,13 +1,15 @@
 import time
 
-from pylib import logger, db, redis_client, JsonEncoder
+from src.pylib import logger, db, redis_client, JsonEncoder
 
 log = logger.get_logger()
 
 client = redis_client.connect(
     {
-        "host": "127.0.0.1",
-        "port": 6379,
+        # "host": "127.0.0.1",
+        # "port": 6379,
+        "host": "192.168.1.198",
+        "port": 56379,
         "username": None,
         "password": None,
         "decode_responses": True,
