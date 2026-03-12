@@ -4,13 +4,12 @@ import json
 import logging
 from typing import Optional, Any
 
-
 from paho.mqtt import client as PahoMqtt
 from paho.mqtt.enums import CallbackAPIVersion
 
+from . import logger
 from . import looper, net
 from .core import utils
-from . import logger
 
 log = logger.get_logger()
 
@@ -106,6 +105,7 @@ class MQTTClient:
                  username: Optional[str] = None,
                  password: Optional[str] = None,
                  keepalive: int = 60,
+                 clean_session: int = False,
                  auto_connect: bool = False,
                  reconnect_interval: int = 10,
                  my_looper: looper.Looper = None,
@@ -122,7 +122,7 @@ class MQTTClient:
         self.client_id = client_id
         # 创建客户端
         self.client = PahoMqtt.Client(client_id=client_id,
-                                      clean_session=False,  # 保持会话，避免重连后丢失消息
+                                      clean_session=clean_session, # 保持会话，避免重连后丢失消息
                                       callback_api_version=CallbackAPIVersion.VERSION2,  # 版本2
                                       )
 
@@ -191,7 +191,7 @@ class MQTTClient:
                                   )
         else:
             if log.isDebug():
-                log.warn(f"[ MQTT, {self.client_id} ] 连接失败，返回码: {reason_code}")
+                log.warning(f"[ MQTT, {self.client_id} ] 连接失败，返回码: {reason_code}")
         pass
 
     def _on_disconnect(self,
@@ -286,16 +286,16 @@ class MQTTClient:
                               )
 
     def __connect__(self):
-        if self.is_connected() or self.__locking__:
-            return
+        if self.is_connected() or self.__locking__: return
         try:
-            if log.isDebug():
-                log.debug(
-                    f"[ MQTT, {self.client_id} ] 正在连接服务器 {self.host}:{self.port}...")
+            if log.isDebug(): log.debug(f"[ MQTT, {self.client_id} ] 正在连接服务器 {self.host}:{self.port}")
             self.__locking__ = True
             self.__disconnected__ = False
             self.client.connect(self.host, self.port, self.keepalive)
             self.client.loop_start()  # 启动网络循环（非阻塞）
+        except Exception as e:
+            log.error(f"[ MQTT, {self.client_id} ] 连接失败: {e}")
+            raise e
         finally:
             self.__locking__ = False
 
@@ -316,7 +316,7 @@ class MQTTClient:
         try:
             if self.__disconnected__:
                 return
-            # if log.isDebug(): log.debug(f"[ MQTT, {self.client_id} ] 正在断开连接...")
+            # if log.isDebug(): log.debug(f"[ MQTT, {self.client_id} ] 正在断开连接")
             self.__connected__ = False
             self.__disconnected__ = True
             self.client.loop_stop()

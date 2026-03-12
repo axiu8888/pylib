@@ -12,35 +12,19 @@ def test():
     # 创建客户端
     mqtt_client = mqtt.MQTTClient(
         client_id=f"pymqtt_{utils.uuid()[0:10]}",
-        host="192.168.1.204",  # 公共 MQTT 服务器
+        host="192.168.1.198",  # 公共 MQTT 服务器
         port=2883,
-        # host="127.0.0.1",
-        # port=1883,
         auto_connect=True,
         reconnect_interval=10,
     )
 
-    ml = mqtt.MQTTListener(log_level=logging.INFO)
-    ml.on_connect = lambda client, userdata, flags, *args, **kwargs: client.subscribe("/iot/mattress/spo2/publish/+")
-    ml.on_publish = lambda client, userdata, mid, *args, **kwargs: ...
-    def onmessage(client, userdata, msg, *args, **kwargs):
+    mqtt_listener = mqtt.MQTTListener(log_level=logging.INFO)
+    mqtt_listener.on_connect = lambda client, userdata, flags, *args, **kwargs: ...#client.subscribe("/iot/mattress/spo2/publish/+")
+    mqtt_listener.on_publish = lambda client, userdata, mid, *args, **kwargs: ...
+    def mqtt_message(client, userdata, msg, *args, **kwargs):
         log.info(f"收到消息 - 主题: {msg.topic}, 消息: {msg.payload.decode()}")
-    ml.on_message = onmessage
-    mqtt_client.add_listener(ml)
-
-    # 添加连接回调
-    # def on_connect_callback(client, userdata, flags, reason_code, *args, **kwargs):
-    #     if reason_code == 0:
-    #         log.info("=== 连接成功，开始订阅主题 ===")
-    #         # 连接成功后订阅主题
-    #         mqtt_client.subscribe("test/topic", 1)
-    #
-    # # 自定义消息处理
-    # def custom_message_handler(client, userdata, msg, *args, **kwargs):
-    #     log.info(f"自定义处理 - 主题: {msg.topic}, 消息: {msg.payload.decode()}")
-    #
-    # ml.on_connect = on_connect_callback
-    # ml.on_message = custom_message_handler
+    mqtt_listener.on_message = mqtt_message
+    mqtt_client.add_listener(mqtt_listener)
 
     try:
         # 连接服务器
