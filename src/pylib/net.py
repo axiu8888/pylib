@@ -211,14 +211,14 @@ class TcpServerListener(object):
         self.log_level = log_level
         pass
 
-    def on_start(self):
+    def on_start(self, address: any):
         if log.checkLevel(self.log_level):
-            log.print(self.log_level, "[TcpServer] on_start")
+            log.print(self.log_level, f"[TcpServer] on_start, address[{address}]")
         pass
 
-    def on_stop(self):
+    def on_stop(self, address: any):
         if log.checkLevel(self.log_level):
-            log.print(self.log_level, "[TcpServer] on_stop")
+            log.print(self.log_level, f"[TcpServer] on_stop, address[{address}]")
         pass
 
     def on_active(self, client: asyncio.StreamWriter, address: Optional[(str, int)]):
@@ -315,6 +315,7 @@ class TcpServer(object):
 
     async def __start__(self):
         """启动服务器"""
+        address = None
         try:
             server = await asyncio.start_server(
                 self.__receiver__, self.address[0], self.address[1]
@@ -324,7 +325,7 @@ class TcpServer(object):
             address = server.sockets[0].getsockname()
             log.debug(f"TCP服务端启动, {address}")
             if self.listener:
-                utils.try_catch(self.listener.on_start, self.__exp__)
+                utils.try_catch(self.listener.on_start, self.__exp__, address=address)
             async with server:
                 await server.serve_forever()
         except Exception as e:
@@ -334,6 +335,8 @@ class TcpServer(object):
             self.server.close()
             self.server = None
             self.__thread__ = None
+            if self.listener:
+                utils.try_catch(self.listener.on_stop, self.__exp__, address=address)
         pass
 
     def start(self):
