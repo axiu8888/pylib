@@ -1,4 +1,4 @@
-__version__ = "0.3.8"
+__version__ = "0.3.9"
 
 import sys
 
@@ -20,6 +20,7 @@ from . import excel
 from . import file_listen
 
 from . import ble
+from . import serialport
 
 if sys.platform == "win32":
     from . import mutex_lock
