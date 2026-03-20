@@ -241,7 +241,7 @@ def create_if_not_exist(path: str, dir=False):
     return path
 
 
-def list_files(dir: str, multi_level: bool = False, only_file: bool = False):
+def list_files(dir: str, multi_level: bool = False, only_file: bool = False) -> list[str]:
     """
     列出全部的子文件或目录
     :param dir: 目录

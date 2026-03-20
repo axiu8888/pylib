@@ -6,6 +6,7 @@
 
 import binascii
 import math
+from typing import Union, Optional, Literal
 
 _BINARY_STR = (
     "0000",
@@ -209,3 +210,148 @@ def as_buffer(value: bytes | bytearray | list[int]):
 
 def hexdump(value: bytes | bytearray | list[int]):
     return bytes_to_hex(value)
+
+
+
+"""
+字节缓冲区，用于存储字节数据。
+"""
+class ByteBuf:
+    def __init__(self, initial_capacity: int = 64):
+        self._buf = bytearray(initial_capacity)
+        self._r = 0          # 读指针
+        self._w = 0          # 写指针
+        self._mark: Optional[int] = None   # 读指针标记（用于回退）
+
+    # ---------- 基础容量与指针管理 ----------
+    def capacity(self) -> int:
+        return len(self._buf)
+
+    def readable_bytes(self) -> int:
+        return self._w - self._r
+
+    def writable_bytes(self) -> int:
+        return len(self._buf) - self._w
+
+    def _ensure_writable(self, size: int) -> None:
+        """确保至少有 size 字节可写，不足则扩容（标记失效）"""
+        if self.writable_bytes() >= size:
+            return
+        new_capacity = len(self._buf)
+        while new_capacity - self._w < size:
+            new_capacity = max(new_capacity * 2, 1)
+        new_buf = bytearray(new_capacity)
+        # 只复制有效数据（_r ~ _w）
+        new_buf[:self.readable_bytes()] = self._buf[self._r:self._w]
+        self._buf = new_buf
+        self._w = self.readable_bytes()
+        self._r = 0
+        self._mark = None  # 标记失效
+
+    def discard_read_bytes(self) -> None:
+        """丢弃已读数据，将未读数据移至开头（标记失效）"""
+        if self._r == 0:
+            return
+        if self._r == self._w:
+            self._r = self._w = 0
+            self._mark = None
+            return
+        self._buf[0:self.readable_bytes()] = self._buf[self._r:self._w]
+        self._w = self.readable_bytes()
+        self._r = 0
+        self._mark = None
+
+    # ---------- 标记与重置 ----------
+    def mark_reader_index(self) -> None:
+        """保存当前读指针位置"""
+        self._mark = self._r
+
+    def reset_reader_index(self) -> None:
+        """将读指针恢复到最近一次 mark 的位置"""
+        if self._mark is None:
+            raise RuntimeError("No mark set")
+        self._r = self._mark
+
+    # ---------- 预览（不移动指针） ----------
+    def preview(self, expected: bytes) -> bool:
+        """判断接下来的字节是否等于 expected，不移动读指针。"""
+        length = len(expected)
+        if self.readable_bytes() < length:
+            return False
+        return memoryview(self._buf)[self._r:self._r + length] == expected
+
+    # ---------- 顺序写 ----------
+    def write_bytes(self, data: Union[bytes, bytearray, memoryview]) -> None:
+        length = len(data)
+        self._ensure_writable(length)
+        self._buf[self._w:self._w + length] = data
+        self._w += length
+
+    def write_byte(self, b: int) -> None:
+        self._ensure_writable(1)
+        self._buf[self._w] = b
+        self._w += 1
+
+    def write_int(self, value: int, size: int = 4, byteorder: Literal["little", "big"] = "big") -> None:
+        self._ensure_writable(size)
+        self._buf[self._w:self._w + size] = value.to_bytes(size, byteorder)
+        self._w += size
+
+    # ---------- 顺序读 ----------
+    def read_bytes(self, length: int) -> bytes:
+        if length > self.readable_bytes():
+            raise IndexError("readable bytes不足")
+        data = bytes(self._buf[self._r:self._r + length])
+        self._r += length
+        return data
+
+    def read_byte(self) -> int:
+        if self.readable_bytes() < 1:
+            raise IndexError("readable bytes不足")
+        b = self._buf[self._r]
+        self._r += 1
+        return b
+
+    def read_int(self, size: int = 4, byteorder: Literal["little", "big"] = "big") -> int:
+        if self.readable_bytes() < size:
+            raise IndexError("readable bytes不足")
+        val = int.from_bytes(self._buf[self._r:self._r + size], byteorder)
+        self._r += size
+        return val
+
+    # ---------- 跳过字节（只移动读指针） ----------
+    def skip_bytes(self, length: int) -> None:
+        """跳过指定长度的字节，即向前移动读指针。如果可读字节不足，抛出 IndexError。"""
+        if length > self.readable_bytes():
+            raise IndexError("not enough readable bytes to skip")
+        self._r += length
+
+    # ---------- 随机访问（不移动指针） ----------
+    def get_byte(self, index: int) -> int:
+        if index < 0 or index >= self._w:
+            raise IndexError("index out of range")
+        return self._buf[index]
+
+    def set_byte(self, index: int, value: int) -> None:
+        if index < 0 or index >= self._w:
+            raise IndexError("index out of range")
+        self._buf[index] = value
+
+    def get_bytes(self, index: int, length: int) -> bytes:
+        if index < 0 or index + length > self._w:
+            raise IndexError("index out of range")
+        return bytes(self._buf[index:index + length])
+
+    # ---------- 指针查看 ----------
+    def reader_index(self) -> int:
+        return self._r
+
+    def writer_index(self) -> int:
+        return self._w
+
+    def clear(self) -> None:
+        self._r = self._w = 0
+        self._mark = None
+
+    def __repr__(self):
+        return f"ByteBuf(r={self._r}, w={self._w}, cap={len(self._buf)}, data={bytes(self._buf[self._r:self._w])!r})"
