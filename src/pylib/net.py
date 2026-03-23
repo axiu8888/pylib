@@ -7,7 +7,7 @@ import socket
 from abc import ABC
 from typing import Optional, Tuple
 
-from . import logger, utils, looper
+from pylib import logger, utils, looper
 
 log = logger.get_logger()
 
@@ -204,6 +204,34 @@ class Udp(object):
         self.__socket__.close()
 
 
+class TcpWriter(object):
+    """TCP设备"""
+
+    def __init__(self, writer: asyncio.StreamWriter, address: Optional[(str, int)]):
+        self.id = f"{address[0]}:{address[1]}"
+        self.writer = writer
+        self.address = address
+        self.closed = False
+        pass
+
+    def write(self, data: bytes | bytearray | memoryview[int]):
+        """
+        发送数据
+        :param data: 数据
+        """
+        if not self.closed:
+            self.writer.write(data)
+        else:
+            log.warning(f"{self.id} closed")
+        pass
+
+    def close(self):
+        """关闭"""
+        self.writer.close()
+        self.closed = True
+        pass
+
+
 class TcpServerListener(object):
     """TCP服务端监听"""
 
@@ -211,23 +239,23 @@ class TcpServerListener(object):
         self.log_level = log_level
         pass
 
-    def on_start(self, address: any):
+    def on_start(self, address: Optional[(str, int)]):
         if log.checkLevel(self.log_level):
             log.print(self.log_level, f"[TcpServer] on_start, address[{address}]")
         pass
 
-    def on_stop(self, address: any):
+    def on_stop(self, address: Optional[(str, int)]):
         if log.checkLevel(self.log_level):
             log.print(self.log_level, f"[TcpServer] on_stop, address[{address}]")
         pass
 
-    def on_active(self, client: asyncio.StreamWriter, address: Optional[(str, int)]):
+    def on_active(self, client: TcpWriter, address: Optional[(str, int)]):
         if log.checkLevel(self.log_level):
             log.print(self.log_level, f"[TcpServer] on_active: {address}")
         pass
 
     def on_message(
-        self, client: asyncio.StreamWriter, address: Optional[(str, int)], data: bytes
+        self, client: TcpWriter, address: Optional[(str, int)], data: bytes
     ):
         if log.checkLevel(self.log_level):
             log.print(
@@ -236,7 +264,7 @@ class TcpServerListener(object):
             )
         pass
 
-    def on_inactive(self, client: asyncio.StreamWriter, address: Optional[(str, int)]):
+    def on_inactive(self, client: TcpWriter, address: Optional[(str, int)]):
         if log.checkLevel(self.log_level):
             log.print(self.log_level, f"[TcpServer] on_inactive: {address}")
         pass
@@ -277,18 +305,29 @@ class TcpServer(object):
         self.in_loop = self.my_looper.run
         ...
 
+    def clients(self):
+        return self.__clients__
+
     def __exp__(self, e: Exception):
         log.exception(e)
         pass
+
+    def wrap_writer(self, writer: asyncio.StreamWriter, address: Optional[(str, int)]):
+        return TcpWriter(writer, address)
 
     async def __receiver__(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
     ):
         address = writer.get_extra_info("peername")
-        self.__clients__[address] = writer
+        tcp_writer = self.wrap_writer(writer, address)
+        if not isinstance(tcp_writer, TcpWriter):
+            log.error(f"{address} 创建TcpWriter失败")
+            tcp_writer.close()
+            return
+        self.__clients__[address] = tcp_writer
         try:
             utils.try_catch(
-                self.listener.on_active, self.__exp__, client=writer, address=address
+                self.listener.on_active, self.__exp__, client=tcp_writer, address=address
             )
             await writer.drain()
             while self.__active__:
@@ -298,18 +337,18 @@ class TcpServer(object):
                 utils.try_catch(
                     self.listener.on_message,
                     self.__exp__,
-                    client=writer,
+                    client=tcp_writer,
                     address=address,
                     data=data,
                 )
         except Exception as e:
             log.warning(f"TCP客户端 {address} 错误: {e}")
         finally:
-            del self.__clients__[address]
+            if address in self.__clients__: del self.__clients__[address]
             writer.close()
             await writer.wait_closed()
             utils.try_catch(
-                self.listener.on_inactive, self.__exp__, client=writer, address=address
+                self.listener.on_inactive, self.__exp__, client=tcp_writer, address=address
             )
         pass
 

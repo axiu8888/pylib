@@ -1,12 +1,10 @@
-import json
 import functools
 import hashlib
-import logging
 from typing import Callable
 
 import redis
 
-from pylib import JsonEncoder, looper
+from . import JsonEncoder, looper
 
 
 def connect(config):
