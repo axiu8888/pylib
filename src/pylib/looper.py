@@ -1,6 +1,7 @@
 import asyncio
 import heapq
 import inspect
+import logging
 import queue
 import threading
 import time
@@ -449,7 +450,11 @@ class ScheduledThreadPoolExecutor:
 
         # 创建一个简单的包装函数，忽略返回值
         def wrapped_command():
-            command(*args, **kwargs)
+            try:
+                command(*args, **kwargs)
+            except Exception as e:
+                logging.warning(f"[{command}] raise error: {e}")
+                raise e
 
         future = Future(wrapped_command)
         self.immediate_tasks.put(future)
@@ -457,6 +462,8 @@ class ScheduledThreadPoolExecutor:
         # 通知工作线程有新任务
         with self.condition:
             self.condition.notify()
+
+        return future
 
     def _worker_loop(self):
         """工作线程的主循环"""

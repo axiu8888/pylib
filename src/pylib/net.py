@@ -7,7 +7,7 @@ import socket
 from abc import ABC
 from typing import Optional, Tuple
 
-from pylib import logger, utils, looper
+from . import logger, utils, looper
 
 log = logger.get_logger()
 
@@ -147,7 +147,7 @@ def get_free_port():
 class Udp(object):
     """UDP服务端"""
 
-    def __init__(self, local_addr="", port=0, on_message=None, rcv_buf_size=1024 << 4):
+    def __init__(self, local_addr="0.0.0.0", port=0, on_message=None, rcv_buf_size=1024 << 4):
         """
         UDP
         :param local_addr: 本地地址
@@ -166,9 +166,11 @@ class Udp(object):
         self.__socket__ = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.__socket__.bind(self.local_addr)
         self.address = self.__socket__.getsockname()
+        self.__binding__ = False
         self.__thread__ = looper.start_thread(
-            name="udp-" + str(self.port()), daemon=True, target=self._receiver
+            name="udp-" + str(self.port()), daemon=True, target=self._receiver, startup=True
         )
+        pass
 
     def port(self) -> int:
         """本地监听中的端口"""
@@ -176,9 +178,11 @@ class Udp(object):
 
     def _receiver(self):
         """接收UDP数据"""
+        size = 1024 << 4 if self.rcv_buf_size is None or self.rcv_buf_size < 10 else self.rcv_buf_size
+        self.__binding__ = True
         while self.__active__:
             try:
-                packet = self.__socket__.recvfrom(self.rcv_buf_size)
+                packet = self.__socket__.recvfrom(size)
                 data = packet[0]  # 存储接收的数据
                 addr = packet[1]  # 远程地址
                 if self.on_message is None:
@@ -190,13 +194,25 @@ class Udp(object):
             except Exception as e:
                 log.exception(e)
 
-    def send(self, data, address):
+        self.__binding__ = False
+        pass
+
+    def is_binding(self):
+        return self.__binding__
+
+    def send(self, data: bytes | bytearray, address: tuple[str, int], sync=True):
         """
         发送消息
         :param data: 数据
         :param address: 地址
+        :param sync: 是否同步发送，默认同步发送
         """
-        self.__socket__.sendto(data, address)
+        if sync:
+            self.__socket__.sendto(data, address)
+        else:
+            async def __send():
+                self.__socket__.sendto(data, address)
+            __network_looper__.run(__send())
 
     def close(self):
         """关闭"""
