@@ -21,6 +21,7 @@ from influxdb.exceptions import InfluxDBServerError, InfluxDBClientError
 from influxdb.resultset import ResultSet
 
 from . import dateutils, IO, logger
+from urllib.parse import unquote
 
 log = logger.get_logger()
 
@@ -381,7 +382,7 @@ class InfluxDBClient(Client):
         else:
             err_msg = reformat_error(response)
             raise InfluxDBClientError(
-                f"{err_msg}, url: {urlparse.unquote(response.request.url)}",
+                f"{err_msg}, url: {unquote(response.request.url)}",
                 response.status_code,
             )
 

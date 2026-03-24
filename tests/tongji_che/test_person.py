@@ -91,7 +91,8 @@ def test1():
     ...
 
 def test2():
-    lines = IO.read_lines('查询.txt', strip=True)
+    # lines = IO.read_lines('查询1.txt', strip=True)
+    lines = IO.read_lines('查询2.txt', strip=True)
     headers = lines[0].split("\t")
     items = []
     sqls = []

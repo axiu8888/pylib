@@ -105,7 +105,7 @@ class MQTTClient:
                  username: Optional[str] = None,
                  password: Optional[str] = None,
                  keepalive: int = 60,
-                 clean_session: int = False,
+                 clean_session: int = True,
                  auto_connect: bool = False,
                  reconnect_interval: int = 10,
                  my_looper: looper.Looper = None,
