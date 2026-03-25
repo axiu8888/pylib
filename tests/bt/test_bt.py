@@ -15,10 +15,8 @@ mqtt_client = mqtt.MQTTClient(host="192.168.1.198", port=1883)
 def test_collector():
 
     async def main():
-        mac = "FF:EE:B2:20:CE:83"
-        # mac = 'C6:B2:73:22:18:15'
-        # mac = 'F0:C2:9B:9E:71:03'
-        # mac = 'HSRG_11002556'
+        # (D8:46:1A:3F:AE:77, HSRG_11002551)
+        mac = "D8:46:1A:3F:AE:77"
         device = await BleakScanner.find_device_by_address(
             mac, cb=dict(use_bdaddr=None), timeout=30.0
         )

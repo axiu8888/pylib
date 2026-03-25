@@ -12,24 +12,25 @@ setup(
     packages=find_packages(where="src"),  # 查找 src 目录下的包
     install_requires=[  # 依赖项
         # "setuptools>=70.0.0",
-        "schedule>=1.2.2",  # 调度
-        "requests>=2.30.0",  # http请求
+        "schedule>=1.2.2",         # 调度
+        "requests>=2.30.0",        # http请求
+        "urllib3<=2.5.0",          # http请求
         "python-dateutil>=2.9.0",  # 日期格式化
         "pytz>=2025.1",
-        "PyMySQL>=1.1.1",  # mysql
-        "psycopg2>=2.9.10",  # postgresql
-        "influxdb>=5.3.2",
+        "PyMySQL>=1.1.1",          # mysql
+        "psycopg2>=2.9.10",        # postgresql
+        "influxdb>=5.3.2",         # influxdb
         "msgpack>=1.1.0",
-        "paho-mqtt>=2.1.0",  # mqtt
-        "watchdog>=6.0.0",  # 文件监听
-        # "bleak>=0.22.3",  # 蓝牙
-        "bleak>=2.1.1",  # 蓝牙
-        "pyserial>=3.5",  # 串口
-        "openpyxl>=3.1.5",  # excel
-        "pymitter>=1.1.3",  # eventbus
-        "snowflake-id>=1.0.2",  # snowflake-id
-        # "redis>=7.1.0",  # redis
-        # "pymongo>=4.8.0",  # redis
+        "paho-mqtt>=2.1.0",        # mqtt
+        "watchdog>=6.0.0",         # 文件监听
+        #"bleak>=2.1.1",            # 蓝牙
+        "bleak>=3.0.0",            # 蓝牙
+        "pyserial>=3.5",           # 串口
+        "openpyxl>=3.1.5",         # excel
+        "pymitter>=1.1.3",         # eventbus
+        "snowflake-id>=1.0.2",     # snowflake-id
+        #"redis>=7.1.0",            # redis
+        #"pymongo>=4.8.0",          # mongodb
     ],
     extras_require={':sys_platform == "win32"': ["pywin32"]},
     classifiers=[

@@ -2,8 +2,7 @@ import time
 
 from bleak import BLEDevice, AdvertisementData, BleakGATTCharacteristic
 
-from pylib import ble, JsonEncoder
-from src.pylib import logger, binary, dateutils
+from src.pylib import logger, binary, dateutils, ble, JsonEncoder
 from src.pylib.hsrg import collector, collector_client as cc
 
 log = logger.get_logger()
@@ -76,7 +75,7 @@ collector_client = cc.Client(
 if __name__ == "__main__":
     print("\n")
 
-    filters = ["HSRG_11000923", "HSRG_11002670", "HSRG_11102551"]
+    filters = ["HSRG_11000923", "HSRG_11002551"]
 
     def on_scan(devices: list[(BLEDevice, AdvertisementData)]):
         global collector_client, filters

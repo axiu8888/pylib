@@ -44,7 +44,7 @@ class Listener(ble.BleClientListener):
 if __name__ == "__main__":
     print("\n")
 
-    filters = ["HSRG_11000923", "HSRG_11002556"]
+    filters = ["HSRG_11000923", "HSRG_11002551"]
 
     def on_scan(devices: list[(BLEDevice, AdvertisementData)]):
         global collector_client, filters
