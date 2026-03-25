@@ -915,10 +915,10 @@ class LineProtocol:
         转换为字段
         """
         lp = LineProtocol()
-        lp.measurement = point.get("measurement")
-        lp.time = point.get("time")
-        lp.fields = point["fields"]
-        lp.tags = dict({}) if point.get("tags") is None else point.get("tags")
+        lp.measurement = point.__dict__["measurement"]
+        lp.time = point.__dict__["time"]
+        lp.fields = point.__dict__["fields"]
+        lp.tags = dict({}) if point.__dict__["tags"] is None else point.__dict__["tags"]
         for tk in keys:
             tv = lp.fields.pop(tk)
             if tv is not None:
@@ -1169,11 +1169,14 @@ def export(
     with open(line_file, mode="w+", encoding="utf-8", newline="\n") as f:
 
         def handle(point, *args):
-            lp = LineProtocol.parse_point(point, keys)
-            line = lp.to_line()
-            f.write(line)
-            f.write("\n")
-            f.flush()
+            try:
+                lp = LineProtocol.parse_point(point, keys)
+                line = lp.to_line()
+                f.write(line)
+                f.write("\n")
+                f.flush()
+            except Exception as e:
+                log.error(f"{e}")
 
         parse_points(result=result, handle=handle)
 

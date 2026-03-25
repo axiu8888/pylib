@@ -2,7 +2,7 @@ from setuptools import setup, find_packages
 
 setup(
     name="pylib",  # 包名
-    version="0.3.10",  # 版本号
+    version="0.3.11",  # 版本号
     # dynamic = ["version"]
     author="dingxiuan",
     author_email="dingxiuan@163.com",
@@ -23,14 +23,13 @@ setup(
         "msgpack>=1.1.0",
         "paho-mqtt>=2.1.0",        # mqtt
         "watchdog>=6.0.0",         # 文件监听
-        #"bleak>=2.1.1",            # 蓝牙
         "bleak>=3.0.0",            # 蓝牙
         "pyserial>=3.5",           # 串口
         "openpyxl>=3.1.5",         # excel
         "pymitter>=1.1.3",         # eventbus
         "snowflake-id>=1.0.2",     # snowflake-id
-        #"redis>=7.1.0",            # redis
-        #"pymongo>=4.8.0",          # mongodb
+        "redis>=7.1.0",            # redis
+        "pymongo>=4.8.0",          # mongodb
     ],
     extras_require={':sys_platform == "win32"': ["pywin32"]},
     classifiers=[
