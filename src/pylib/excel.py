@@ -50,6 +50,22 @@ def read(
             items.append(item)
             ...
         i = i + 1
+
+    if not useName:
+        new_items = items[:]
+        new_items.reverse()
+        ignore = 0
+        stop = False
+        for ni in new_items:
+            if stop: break
+            for col in ni.values():
+                if col[1] is not None:
+                    stop = True
+                    break
+            ignore = ignore + 1
+        count = len(items) - ignore
+        items = items[0:count + 1]
+
     return items
 
 

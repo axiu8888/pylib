@@ -1,9 +1,10 @@
 import logging
+import os
 import time
 
 from src.pylib import logger, mqtt, utils
 
-log = logger.get_logger()
+log = logger.get_logger(filename=f'{os.getcwd()}/tmp/trace.log')
 # log.setLevel(logging.DEBUG)
 
 
@@ -22,7 +23,7 @@ def test():
     mqtt_listener.on_connect = lambda client, userdata, flags, *args, **kwargs: ...#client.subscribe("/iot/mattress/spo2/publish/+")
     mqtt_listener.on_publish = lambda client, userdata, mid, *args, **kwargs: ...
     def mqtt_message(client, userdata, msg, *args, **kwargs):
-        log.info(f"收到消息 - 主题: {msg.topic}, 消息: {msg.payload.decode()}")
+        log.info(f"主题: {msg.topic}, 消息: {msg.payload.decode()}")
     mqtt_listener.on_message = mqtt_message
     mqtt_client.add_listener(mqtt_listener)
 
@@ -30,13 +31,18 @@ def test():
         # 连接服务器
         mqtt_client.connect()
 
+        while True:
+            if mqtt_client.is_connected():
+                mqtt_client.subscribe("save/accSteps2/+")
+                break
+            time.sleep(1)
         # 主循环
         counter = 0
         while True:
             if mqtt_client.is_connected():
                 # 发布消息
-                message = {"counter": counter, "timestamp": time.time()}
-                mqtt_client.publish("/test/topic", message, qos=1)
+                # message = {"counter": counter, "timestamp": time.time()}
+                # mqtt_client.publish("/test/topic", message, qos=1)
                 counter += 1
 
             time.sleep(5)

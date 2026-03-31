@@ -144,80 +144,102 @@ def get_free_port():
     return port
 
 
-class Udp(object):
-    """UDP服务端"""
+class UdpListener(ABC):
+    """UDP监听器"""
+    def __init__(self, log_level=logging.INFO):
+        self.log_level = log_level
+        pass
 
-    def __init__(self, local_addr="0.0.0.0", port=0, on_message=None, rcv_buf_size=1024 << 4):
-        """
-        UDP
-        :param local_addr: 本地地址
-        :param port: 端口
-        :param on_message: 处理函数, (data, address)
-        :param rcv_buf_size: 接收的缓冲区大小
-        """
-        if on_message is not None:
-            self.on_message = on_message
+    def on_start(self, service: Udp):
+        """收到数据时自动调用"""
+        if log.checkLevel(self.log_level):
+            log.print(self.log_level, f"[Udp] local: {service.local_address}, on_start")
+        pass
+
+    @abc.abstractmethod
+    def on_message(self, service: Udp, data: bytes | bytearray | memoryview[int], address: Tuple[str, int]):
+        """收到数据时自动调用"""
+        if log.checkLevel(self.log_level):
+            log.print(self.log_level, f"[Udp] local: {service.local_address}, on_message, address[{address}], data[{len(data)}]: {data}")
+        pass
+
+    def on_error(self, service: Udp, err: Exception):
+        """收到数据时自动调用"""
+        if log.checkLevel(self.log_level):
+            log.print(self.log_level, f"[Udp] local: {service.local_address}, on_error, err: {err}")
+        pass
+
+    def on_stop(self, service: Udp):
+        """收到数据时自动调用"""
+        if log.checkLevel(self.log_level):
+            log.print(self.log_level, f"[Udp] local: {service.local_address}, on_stop")
+        pass
+
+
+class Udp(asyncio.DatagramProtocol):
+
+    """自定义 UDP 协议，处理接收到的数据"""
+    def __init__(self,
+                 port: int,
+                 host: str="0.0.0.0",
+                 listener: UdpListener = None,
+                 my_looper: looper.Looper = None,):
+        self.__active__ = False
+        self.transport = None
+        self.local_address = (host, port)
+        self.listener = listener  # 可选的回调函数
+        self.my_looper = my_looper or __network_looper__
+        async def __bind__():
+            self.transport, _ = await self.my_looper.event_loop.create_datagram_endpoint(lambda: self, local_addr=(host, port))
+        self.my_looper.run(__bind__())
+        pass
+
+    def connection_made(self, transport):
+        self.transport = transport
         self.__active__ = True
-        self.local_addr = (local_addr, port)
-        self.rcv_buf_size = rcv_buf_size
-        # self.__socket__ = None
-        # self.__thread__ = None
+        try:
+            if self.listener:
+                self.listener.on_start(service=self)
+        except Exception as e:
+            log.warning(f"[{self.local_address}] WARING[raise error, on_start]: {e}")
 
-        self.__socket__ = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.__socket__.bind(self.local_addr)
-        self.address = self.__socket__.getsockname()
-        self.__binding__ = False
-        self.__thread__ = looper.start_thread(
-            name="udp-" + str(self.port()), daemon=True, target=self._receiver, startup=True
-        )
-        pass
+    def datagram_received(self, data, addr):
+        """收到数据时自动调用"""
+        try:
+            if self.listener:
+                self.listener.on_message(service=self, data=data, address=addr)
+        except Exception as e:
+            log.warning(f"[{self.local_address}] WARING[raise error, on_message]: {e}")
 
-    def port(self) -> int:
-        """本地监听中的端口"""
-        return self.address[1]
-
-    def _receiver(self):
-        """接收UDP数据"""
-        size = 1024 << 4 if self.rcv_buf_size is None or self.rcv_buf_size < 10 else self.rcv_buf_size
-        self.__binding__ = True
-        while self.__active__:
-            try:
-                packet = self.__socket__.recvfrom(size)
-                data = packet[0]  # 存储接收的数据
-                addr = packet[1]  # 远程地址
-                if self.on_message is None:
-                    if log.isDebug():
-                        log.debug(f"{addr} ==>: {data}")
-                    pass  # ignored
-                else:
-                    self.on_message(data, addr)
-            except Exception as e:
-                log.exception(e)
-
-        self.__binding__ = False
-        pass
-
-    def is_binding(self):
-        return self.__binding__
-
-    def send(self, data: bytes | bytearray, address: tuple[str, int], sync=True):
-        """
-        发送消息
-        :param data: 数据
-        :param address: 地址
-        :param sync: 是否同步发送，默认同步发送
-        """
-        if sync:
-            self.__socket__.sendto(data, address)
-        else:
-            async def __send():
-                self.__socket__.sendto(data, address)
-            __network_looper__.run(__send())
+    def error_received(self, exc):
+        try:
+            if self.listener:
+                self.listener.on_error(service=self, err=exc)
+            else:
+                log.warning(f"[{self.local_address}] 发生错误: {exc}")
+        except Exception as e:
+            log.warning(f"[{self.local_address}] WARING[raise error, on_error]: {e}")
 
     def close(self):
-        """关闭"""
-        self.__active__ = False
-        self.__socket__.close()
+        if not self.__active__:
+            return
+        try:
+            self.__active__ = False
+            self.transport.close()
+            if self.listener:
+                self.listener.on_stop(service=self)
+        except Exception as e:
+            log.warning(f"[{self.local_address}] WARING[raise error, on_stop]: {e}")
+
+    def is_active(self):
+        return self.__active__
+
+    def send(self, message, address):
+        """发送消息到指定地址"""
+        if isinstance(message, str):
+            message = message.encode('utf-8')
+        self.transport.sendto(message, address)
+
 
 
 class TcpWriter(object):
