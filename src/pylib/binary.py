@@ -273,12 +273,12 @@ class ByteBuf:
         self._r = self._mark
 
     # ---------- 预览（不移动指针） ----------
-    def preview(self, expected: bytes) -> bool:
+    def preview(self, expected: bytes, offset: int = 0) -> bool:
         """判断接下来的字节是否等于 expected，不移动读指针。"""
         length = len(expected)
-        if self.readable_bytes() < length:
+        if self.readable_bytes() - offset < length:
             return False
-        return memoryview(self._buf)[self._r:self._r + length] == expected
+        return memoryview(self._buf)[self._r + offset:self._r  + offset + length] == expected
 
     # ---------- 顺序写 ----------
     def write_bytes(self, data: Union[bytes, bytearray, memoryview]) -> None:
