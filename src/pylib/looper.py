@@ -349,6 +349,9 @@ class ScheduledTask:
 
 
 class ScheduledThreadPoolExecutor:
+
+    _IDX = 1
+
     def __init__(self, core_pool_size: int = 1):
         self.core_pool_size = core_pool_size
         self.scheduled_tasks = []  # 最小堆，按执行时间排序
@@ -361,10 +364,12 @@ class ScheduledThreadPoolExecutor:
 
         # 启动工作线程
         for i in range(core_pool_size):
-            worker = threading.Thread(target=self._worker_loop, name=f"schedule-{i}")
+            worker = threading.Thread(target=self._worker_loop, name=f"executor-{ScheduledThreadPoolExecutor._IDX}-{i + 1}")
             worker.daemon = True
             worker.start()
             self.workers.append(worker)
+
+        ScheduledThreadPoolExecutor._IDX = ScheduledThreadPoolExecutor._IDX + 1
 
     def schedule(
         self,
