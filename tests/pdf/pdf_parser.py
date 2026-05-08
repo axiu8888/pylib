@@ -127,10 +127,46 @@ def test():
     # parse_fitz(pdfpath)
     pass
 
+
+def extract_text_from_pdf(pdf_path: str):
+    """
+    从PDF文件中提取文本内容
+
+    Args:
+        pdf_path: PDF文件路径
+
+    Returns:
+        str: 提取的文本内容
+    """
+    from PyPDF2 import PdfReader
+    try:
+        log.info(f"开始提取PDF文本: {pdf_path}")
+        reader = PdfReader(pdf_path)
+        log.info(f"PDF总页数: {len(reader.pages)}")
+
+        text = ""
+        for i, page in enumerate(reader.pages):
+            page_text = page.extract_text()
+            text += page_text + "\n"
+            log.info(f"第 {i+1} 页提取了 {len(page_text)} 个字符")
+
+        log.info(f"PDF文本提取完成，总字符数: {len(text)}")
+        return text
+    except Exception as e:
+        log.error(f"PDF文本提取失败: {e}", exc_info=True)
+        return ""
+
+
+def test2():
+    content = extract_text_from_pdf("E:/.tmp/__Download/移远CHE上传/code/Quectel_EC600E-CN&EC800E-CN_HTTP(S)_应用指导_V1.0.0_Preliminary_20220310(1).pdf")
+    log.info(f" --> \n\n{content}\n\n")
+    pass
+
 if __name__ == '__main__':
 
     # pip install PyPDF2 pdfplumber pdfminer.six pymupdf
 
-    test()
+    # test()
+    test2()
 
     pass

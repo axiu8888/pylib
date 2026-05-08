@@ -24,7 +24,7 @@ def test_accsteps():
     rs = influxdb_client.query(sql)
     points = influxdb_client.get_points(rs)
     for p in points:
-        log.info(f"point -> {p}")
+        log.info(f"point -> {JsonEncoder.dumps2(p.__dict__)}")
     pass
 
 
@@ -96,13 +96,13 @@ def test_darma_influxdb():
 
 
 def query_mmhg():
-    sql = "SELECT * FROM hs_blood WHERE time > now() - 7d AND patient_id::tag = '61a4a0b475354315a12dd6f0b891ca6c' AND (systolic > 0 AND diastolic > 0)"
+    sql = "SELECT * FROM hs_blood WHERE time > now() - 7d AND patient_id::tag = '4606ae9bf64845c193cf62111cd3b66a' AND (systolic > 0 AND diastolic > 0)"
     rs = influxdb_client.query(sql)
     points = influxdb_client.get_points(rs)
 
     mmhgList = []
     for p in points:
-        log.info(f"point -> {p}")
+        log.info(f"point -> {JsonEncoder.dumps2(p.__dict__)}")
         fields = p.fields
         mmhgList.append({
             "avg": fields['avg'],
@@ -127,8 +127,8 @@ if __name__ == '__main__':
 
     # test_accsteps()
     # show_smwt()
-    test_darma_influxdb()
-    # query_mmhg()
+    # test_darma_influxdb()
+    query_mmhg()
 
     # v = dateutils.parse("2026-01-24 06:00:05").timestamp() - dateutils.parse("2026-01-23 20:23:38").timestamp()
     # log.info(f"v -> {v}")

@@ -2,7 +2,7 @@ from setuptools import setup, find_packages
 
 setup(
     name="pylib",  # 包名
-    version="0.3.13",  # 版本号
+    version="0.3.15",  # 版本号
     # dynamic = ["version"]
     author="dingxiuan",
     author_email="dingxiuan@163.com",
@@ -11,7 +11,9 @@ setup(
     package_dir={"": "src"},  # 指定包的根目录为 src
     packages=find_packages(where="src"),  # 查找 src 目录下的包
     install_requires=[  # 依赖项
-        # "setuptools>=70.0.0",
+        #"setuptools>=70.0.0",
+        "pytz>=2025.1",            # 时区
+        "tzlocal>=5.3.1",          # 时区
         "schedule>=1.2.2",         # 调度
         "requests>=2.30.0",        # http请求
         "urllib3<=2.5.0",          # http请求

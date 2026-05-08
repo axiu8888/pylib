@@ -1,11 +1,12 @@
 ﻿#setuptools~=70.0.0
 setuptools~=80.9.0
+pytz~=2025.1
+tzlocal~=5.3.1
 # 调度
 schedule~=1.2.2
 python-dateutil~=2.9.0
 # mysql
 PyMySQL~=1.1.2
-pytz~=2025.1
 # postgresql
 psycopg2~=2.9.10
 # http

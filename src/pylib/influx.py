@@ -779,7 +779,7 @@ class LineProtocol:
     def __init__(
         self,
         measurement: str = None,
-        timestamp: int = None,
+        timestamp: float = None,
         tags=None,
         fields=None,
     ):
@@ -800,7 +800,7 @@ class LineProtocol:
         """
         if line is None or line.strip() == "":
             raise Exception("数据不能为空")
-        line_protocol = LineProtocol()
+        lp = LineProtocol()
         stage = 0
         # 引号
         has_single_quote = False
@@ -825,24 +825,24 @@ class LineProtocol:
                     if ch == " " or ch == ",":
                         # 0 =>: tag和字段的分割
                         if stage == 0:
-                            line_protocol.measurement = line[start_at:i]
+                            lp.measurement = line[start_at:i]
                             stage += 1  # tag
                         elif stage == 1:
                             _str = line[start_at:i]
                             if _str == "" or _str == " ":
                                 continue
                             splits = _str.split("=")
-                            line_protocol.tags[splits[0]] = splits[1]
+                            lp.tags[splits[0]] = splits[1]
                         elif stage == 2:
                             _str = line[start_at:i]
                             if _str == "" or _str == " ":
                                 continue
                             splits = _str.split("=")
-                            line_protocol.fields[splits[0]] = LineProtocol._parse_value(
+                            lp.fields[splits[0]] = LineProtocol._parse_value(
                                 splits[1]
                             )  # 待解析
                         elif stage == 3:
-                            line_protocol.time = int(line[start_at : len(line)])
+                            lp.time = float(line[start_at : len(line)])
                         stage = stage + (1 if ch == " " else 0)
                         start_at = i + 1
                     else:
@@ -853,12 +853,11 @@ class LineProtocol:
             i += 1
         spaceLastIndexOf = line.rindex(" ")
         if spaceLastIndexOf >= 0:
-            line_protocol.time = float(line[spaceLastIndexOf : len(line)].strip()) / (
-                10**9
-            )  # 纳秒的时间转换为毫秒，python中毫秒为小数点后3位
+            # 纳秒的时间转换为毫秒，python中毫秒为小数点后3位
+            lp.time = float(line[spaceLastIndexOf : len(line)].strip()) / (10**9)
         else:
             raise Exception("缺少时间戳")
-        return line_protocol
+        return lp
 
     @staticmethod
     def _parse_value(value: str):

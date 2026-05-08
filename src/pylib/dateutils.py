@@ -1,4 +1,21 @@
 import datetime
+import pytz
+from tzlocal import get_localzone
+
+# 1. 获取当前系统的本地时区（返回一个 pytz 时区对象）
+LOCAL_TZ = get_localzone()   # 例如：<DstTzInfo 'Asia/Shanghai' LMT+8:06:00 STD>
+UTC = pytz.UTC
+
+
+def default_tz(date: datetime.datetime, tz=LOCAL_TZ):
+    # 2. 示例：将 UTC 时间转换为本地时区
+    # dt_utc_aware = UTC.localize(date)
+    # dt_local = dt_utc_aware.astimezone(tz)
+    # return dt_local
+    try:
+        return date.replace(tzinfo=datetime.timezone.utc).astimezone(tz)
+    except Exception as e:
+        return date
 
 
 Ymd = "%Y-%m-%d"

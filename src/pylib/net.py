@@ -245,7 +245,7 @@ class Udp(asyncio.DatagramProtocol):
 class TcpWriter(object):
     """TCP设备"""
 
-    def __init__(self, writer: asyncio.StreamWriter, address: Optional[(str, int)]):
+    def __init__(self, writer: asyncio.StreamWriter, address: Optional[tuple[str, int]]):
         self.id = f"{address[0]}:{address[1]}"
         self.writer = writer
         self.address = address
@@ -277,23 +277,23 @@ class TcpServerListener(object):
         self.log_level = log_level
         pass
 
-    def on_start(self, address: Optional[(str, int)]):
+    def on_start(self, address: Optional[tuple[str, int]]):
         if log.checkLevel(self.log_level):
             log.print(self.log_level, f"[TcpServer] on_start, address[{address}]")
         pass
 
-    def on_stop(self, address: Optional[(str, int)]):
+    def on_stop(self, address: Optional[tuple[str, int]]):
         if log.checkLevel(self.log_level):
             log.print(self.log_level, f"[TcpServer] on_stop, address[{address}]")
         pass
 
-    def on_active(self, client: TcpWriter, address: Optional[(str, int)]):
+    def on_active(self, client: TcpWriter, address: Optional[tuple[str, int]]):
         if log.checkLevel(self.log_level):
             log.print(self.log_level, f"[TcpServer] on_active: {address}")
         pass
 
     def on_message(
-        self, client: TcpWriter, address: Optional[(str, int)], data: bytes
+        self, client: TcpWriter, address: Optional[tuple[str, int]], data: bytes
     ):
         if log.checkLevel(self.log_level):
             log.print(
@@ -302,7 +302,7 @@ class TcpServerListener(object):
             )
         pass
 
-    def on_inactive(self, client: TcpWriter, address: Optional[(str, int)]):
+    def on_inactive(self, client: TcpWriter, address: Optional[tuple[str, int]]):
         if log.checkLevel(self.log_level):
             log.print(self.log_level, f"[TcpServer] on_inactive: {address}")
         pass
@@ -350,7 +350,7 @@ class TcpServer(object):
         log.exception(e)
         pass
 
-    def wrap_writer(self, writer: asyncio.StreamWriter, address: Optional[(str, int)]):
+    def wrap_writer(self, writer: asyncio.StreamWriter, address: Optional[tuple[str, int]]):
         return TcpWriter(writer, address)
 
     async def __receiver__(
