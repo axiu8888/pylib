@@ -20,16 +20,10 @@ def unwrap_result(resp: requests.Response, tag=""):
     raise Exception(f"请求失败：{resp.status_code}, {resp.content.decode("utf-8")}")
 
 
-def send(report: object, tag=""):
+def send(report: object, tag="", host: str = "192.168.1.204"):
     try:
         log.info(f"{tag} 开始发送请求... ")
-        result = unwrap_result(
-            requests.post(
-                "http://192.168.1.204/support/api/thirdparty/ubreath/reportTest",
-                json=report,
-            ),
-            tag,
-        )
+        result = unwrap_result(requests.post(f"http://{host}/support/api/thirdparty/ubreath/reportTest", json=report), tag)
         log.info(f"{tag} 请求结果: {JsonEncoder.dumps2(result)}")
     except Exception as e:
         log.warning(f"[{tag}] 报错: {e}")
@@ -51,9 +45,24 @@ def test():
     pass
 
 
+def test2():
+    filepath = "./data/ubreathLog20260509.log"
+    lines = IO.read_lines(filepath)
+    for line in lines:
+        if len(line.strip()) <= 0: continue
+        data = line.split(" -->: ")[1]
+        report = JsonEncoder.loads(data)
+        report_info = report['report_object']['report_info']
+        if 'number' not in report_info or report_info['number'] == "":
+            report_info['number'] = report_info['hospital_number']
+        send(report, host="pr.sensecho.com")
+    pass
+
+
 if __name__ == "__main__":
 
-    test()
+    # test()
+    test2()
 
     time.sleep(10)
 
