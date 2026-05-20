@@ -1,15 +1,20 @@
-#!/bin/bash
+#!/bin/sh
 
+#cd /opt/app
+
+name=diastimeter-server
 echo -e "\n-----------------------------------"
-name=py-server
 echo "启动 $name"
-DIR=$PWD
-#DIR=/home/znsx/program/$name
+#dir=/home/znsx/program/$name
+dir=$PWD
 docker run -d -it --privileged=true --restart=always \
   --network znsxnet --network-alias hsrg-$name \
+  -w "/opt/app" \
   -v "/etc/localtime":/etc/localtime:ro \
-  -v "$DIR/start.sh":/docker-entrypoint.sh \
-  -v "$DIR/":/opt/app/ \
+  -v "$dir/start.sh":/docker-entrypoint.sh \
+  -v "$dir/app":/opt/app/ \
+  -v "/home/fileData/":/home/fileData/ \
+  -v "/home/znsx/":/home/znsx/ \
   --name $name \
-  hsrg-python:13
+  hsrg-python13:v1
 

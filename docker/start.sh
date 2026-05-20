@@ -1,21 +1,20 @@
 #!/bin/bash
-#chkconfig:2345 10 90 
-#description
 
-# 依赖包的位置
-#/usr/local/lib/python3.12/site-packages
+#sleep 99999
 
 dir=/opt/app/
 cd $dir
 
 # 更新环境
-#apt-get update -y && apt-get install -y vim  curl  ffmpeg libsm6 libxext6  iputils-ping
+#apt-get update -y
+#apt-get install vim ffmpeg libsm6 libxext6  -y
 
 #pip install --upgrade pip
-#pip install camelot-py[cv]
-# 安装pylib依赖
-#pip install pylib --index-url=http://admin:admin123@192.168.1.200:9001/repository/pypi-group/simple --trusted-host=192.168.1.200
-#pip install -r requirements.txt
+## 安装pylib依赖
+#pip uninstall pylib -y
+#pip install pylib --index-url=http://198.sensecho.com:9001/repository/pypi-group/simple --trusted-host=198.sensecho.com
+pip3 install -r requirements.txt
+bash /opt/app/docker/_pylib_.sh
 
 
 # 关闭 Flask Debug 模式
@@ -25,11 +24,10 @@ export FLASK_DEBUG=0
 export DJANGO_DEBUG=False
 
 # 公共库
-export PYTHONPATH=$PYTHONPATH:'/opt/app/lib'
-#export PYTHONPATH=$PYTHONPATH:'/opt/app/clib'
+#export PYTHONPATH=$PYTHONPATH:'/opt/app/lib'
 
 mkdir -p ./logs
-python -O app.py --debug=False >> ./logs/trace.log 2>&1
-
-
+logName=./logs/trace.log
+python -O server.py --debug=False > >(tee -a $logName) 2> >(tee -a $logName >&2)
 # python -0 xxx.py 中的 -0 表示是非debug模式启动
+
