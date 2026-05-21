@@ -338,8 +338,8 @@ class Utils(object):
             if cfg.has_option(section, option):
                 value = cfg.get(section, option)
                 if global_option and not value:
-                    value = cfg.get(global_section, global_option)
-                return default_value if not allow_empty and value == "" else value
+                    value = cfg.get(global_section, global_option) if cfg.has_option(global_section, global_option) else None
+                return default_value if not allow_empty and (value is None or value == "") else value
             if cfg.has_option(global_section, global_option):
                 value = cfg.get(global_section, global_option)
             if value is not None:
