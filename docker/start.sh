@@ -26,6 +26,12 @@ export DJANGO_DEBUG=False
 # 公共库
 #export PYTHONPATH=$PYTHONPATH:'/opt/app/lib'
 
+#name=app
+#sitePackagesDir=$(python -c "import site; print('\n'.join(site.getsitepackages()))")
+#rm -r $sitePackagesDir/$name
+#ln -s /opt/app/  $sitePackagesDir/$name
+#cd $sitePackagesDir/$name
+
 mkdir -p ./logs
 logName=./logs/trace.log
 python -O server.py --debug=False > >(tee -a $logName) 2> >(tee -a $logName >&2)

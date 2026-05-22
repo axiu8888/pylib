@@ -2,7 +2,7 @@
 
 #cd /opt/app
 
-name=diastimeter-server
+name=demo
 echo -e "\n-----------------------------------"
 echo "启动 $name"
 #dir=/home/znsx/program/$name
@@ -16,5 +16,5 @@ docker run -d -it --privileged=true --restart=always \
   -v "/home/fileData/":/home/fileData/ \
   -v "/home/znsx/":/home/znsx/ \
   --name $name \
-  hsrg-python13:v1
+  hsrg-python:v1
 
