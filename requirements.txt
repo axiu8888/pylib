@@ -23,7 +23,7 @@ pymongo~=4.8.0
 # 文件监听
 watchdog~=6.0.0
 # 蓝牙
-#bleak~=2.1.1
+#bleak~=1.1.1
 bleak~=3.0.0
 
 #django-scheduler~=0.10.1
