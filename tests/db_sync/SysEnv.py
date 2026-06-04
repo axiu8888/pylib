@@ -56,6 +56,27 @@ def parse_args() -> argparse.Namespace:
         help="Only sync specified function name(s), e.g. update_hs_cpet_filter",
     )
     parser.add_argument("--dry-run", action="store_true", help="Print actions without executing on target.")
+    parser.add_argument(
+        "--include-extension",
+        action="store_true",
+        help="Also sync extension-owned functions (ltree/hstore/uuid-ossp/...); not recommended.",
+    )
+    parser.add_argument(
+        "--matview",
+        action="append",
+        default=[],
+        help="Only sync specified materialized view name(s), e.g. mv_sys_depart_with_parent_info",
+    )
+    parser.add_argument(
+        "--recreate",
+        action="store_true",
+        help="Drop and recreate materialized views that already exist on target.",
+    )
+    parser.add_argument(
+        "--refresh",
+        action="store_true",
+        help="Refresh materialized views on target after sync.",
+    )
     return parser.parse_args()
 
 def build_configs(args: argparse.Namespace) -> tuple[DbConfig, DbConfig]:

@@ -7,9 +7,10 @@ Handles the common sync error:
 
 Workflow per function:
   1. Drop dependent triggers on target
-  2. Drop function on target
-  3. Create function from source definition
-  4. Recreate triggers from source definition
+  2. CREATE OR REPLACE function from source definition
+  3. Recreate triggers from source definition
+
+Extension-owned functions (ltree, hstore, uuid-ossp, tablefunc, ...) are skipped by default.
 
 Usage:
   python sync_functions.py --function update_hs_cpet_filter
@@ -49,6 +50,7 @@ def fetch_functions(
     conn: Connection,
     schema: str,
     only_names: Iterable[str] | None = None,
+    include_extension: bool = False,
 ) -> list[FunctionInfo]:
     query = """
         SELECT
@@ -61,6 +63,16 @@ def fetch_functions(
         WHERE n.nspname = %s
           AND p.prokind = 'f'
     """
+    if not include_extension:
+        # Skip functions owned by CREATE EXTENSION (ltree, hstore, uuid-ossp, tablefunc, ...)
+        query += """
+          AND NOT EXISTS (
+              SELECT 1
+              FROM pg_depend d
+              WHERE d.objid = p.oid
+                AND d.deptype = 'e'
+          )
+        """
     params: list[object] = [schema]
     if only_names:
         query += " AND p.proname = ANY(%s)"
@@ -154,6 +166,16 @@ def drop_trigger(conn: Connection, trigger: TriggerInfo, dry_run: bool) -> None:
         conn.commit()
 
 
+def replace_function(conn: Connection, func: FunctionInfo, dry_run: bool) -> None:
+    """Apply source definition via CREATE OR REPLACE (keeps dependent views/defaults)."""
+    signature = f"{func.schema}.{func.name}({func.identity_args})"
+    print(f"  CREATE OR REPLACE FUNCTION {signature}")
+    if not dry_run:
+        with conn.cursor() as cur:
+            cur.execute(func.definition)
+        conn.commit()
+
+
 def drop_function(conn: Connection, func: FunctionInfo, dry_run: bool) -> None:
     if func.identity_args:
         stmt = sql.SQL("DROP FUNCTION IF EXISTS {}.{}({})").format(
@@ -171,15 +193,6 @@ def drop_function(conn: Connection, func: FunctionInfo, dry_run: bool) -> None:
     if not dry_run:
         with conn.cursor() as cur:
             cur.execute(stmt)
-        conn.commit()
-
-
-def create_function(conn: Connection, func: FunctionInfo, dry_run: bool) -> None:
-    signature = f"{func.schema}.{func.name}({func.identity_args})"
-    print(f"  CREATE FUNCTION {signature}")
-    if not dry_run:
-        with conn.cursor() as cur:
-            cur.execute(func.definition)
         conn.commit()
 
 
@@ -211,7 +224,7 @@ def sync_one_function(
     else:
         print("  Source triggers: none")
 
-    print("  [1/4] Drop dependent triggers on target")
+    print("  [1/3] Drop dependent triggers on target")
     for trigger in target_triggers:
         try:
             drop_trigger(target_conn, trigger, dry_run)
@@ -220,28 +233,22 @@ def sync_one_function(
             target_conn.rollback()
             print(f"  ERROR dropping trigger: {exc}", file=sys.stderr)
 
-    print("  [2/4] Drop function on target")
+    print("  [2/3] Replace function on target (CREATE OR REPLACE)")
     try:
+        replace_function(target_conn, func, dry_run)
+    except Exception as exc:
+        errors += 1
+        target_conn.rollback()
+        print(f"  ERROR replacing function: {exc}", file=sys.stderr)
         if function_exists(target_conn, func):
-            drop_function(target_conn, func, dry_run)
-        else:
-            print("  SKIP: function does not exist on target")
-    except Exception as exc:
-        errors += 1
-        target_conn.rollback()
-        print(f"  ERROR dropping function: {exc}", file=sys.stderr)
+            print(
+                "  HINT: signature may have changed; drop the old overload manually, "
+                "or use --include-extension only when you really intend to replace extension objects.",
+                file=sys.stderr,
+            )
         return errors
 
-    print("  [3/4] Create function from source")
-    try:
-        create_function(target_conn, func, dry_run)
-    except Exception as exc:
-        errors += 1
-        target_conn.rollback()
-        print(f"  ERROR creating function: {exc}", file=sys.stderr)
-        return errors
-
-    print("  [4/4] Recreate triggers from source")
+    print("  [3/3] Recreate triggers from source")
     for trigger in source_triggers:
         try:
             if trigger_exists(target_conn, trigger) and not dry_run:
@@ -255,21 +262,41 @@ def sync_one_function(
     return errors
 
 
+def count_skipped_extension_functions(
+    conn: Connection,
+    schema: str,
+    only_names: list[str] | None,
+) -> int:
+    all_funcs = fetch_functions(conn, schema, only_names, include_extension=True)
+    user_funcs = fetch_functions(conn, schema, only_names, include_extension=False)
+    return len(all_funcs) - len(user_funcs)
+
+
 def sync_functions(
     source: SysEnv.DbConfig,
     target: SysEnv.DbConfig,
     only_names: list[str] | None,
     dry_run: bool,
+    include_extension: bool = False,
 ) -> int:
     source_conn = source.connect()
     target_conn = target.connect()
     errors = 0
 
     try:
-        functions = fetch_functions(source_conn, source.schema, only_names)
+        skipped = 0 if include_extension else count_skipped_extension_functions(
+            source_conn, source.schema, only_names
+        )
+        functions = fetch_functions(
+            source_conn, source.schema, only_names, include_extension=include_extension
+        )
         if not functions:
             print(f"No functions found in schema '{source.schema}'.")
             return 0
+
+        if skipped:
+            print(f"Skipped {skipped} extension-owned function(s) (ltree/hstore/uuid-ossp/tablefunc, ...).")
+            print("Ensure target DB has matching extensions: CREATE EXTENSION IF NOT EXISTS ...;")
 
         print(f"Found {len(functions)} function(s) on source:")
         for func in functions:
@@ -301,6 +328,7 @@ def main() -> None:
         target=target,
         only_names=only_names,
         dry_run=args.dry_run,
+        include_extension=args.include_extension,
     )
 
     if errors:

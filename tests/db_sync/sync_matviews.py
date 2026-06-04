@@ -252,7 +252,7 @@ def main() -> None:
 
     print("Source:", f"{source.host}:{source.port}/{source.database}")
     print("Target:", f"{target.host}:{target.port}/{target.database}")
-    print("Schema:", args.schema)
+    print("Schema:", source.schema)
     if args.dry_run:
         print("Mode: DRY RUN")
 
@@ -260,7 +260,7 @@ def main() -> None:
     errors = sync_matviews(
         source=source,
         target=target,
-        schema=args.schema,
+        schema=source.schema,
         only_names=only_names,
         dry_run=args.dry_run,
         recreate=args.recreate,
