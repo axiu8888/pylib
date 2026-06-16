@@ -94,6 +94,32 @@ def test_darma_influxdb():
 
     pass
 
+def test_mattressData():
+    linefile = 'E:/.tmp/__Download/睡眠床垫/sleepMattress__6faa922f40312ac396738f2a9920c124/influxdb/hs_darma_mattress.line'
+    new_linefile = IO.newfile(linefile.replace(".line", ".txt"))
+    with open(new_linefile, mode='w', encoding='utf-8', newline='\n') as fw:
+        def parse(line, lineNumber):
+            lp = LineProtocol.parse(line)
+            new_data = {
+                "time": dateutils.fmt(lp.time),
+                "deviceId": lp.tags['device_no'],
+                "patientId": lp.tags['patient_id'],
+                "pr": lp.fields['pulse_rate'],
+                "spo2": lp.fields['spo2'],
+                "hr": lp.fields['hr'],
+                "rr": lp.fields['rr'],
+                "hrPoints": lp.fields['raw_hr_points'],
+                "rrPoints": lp.fields['raw_rr_points'],
+                "spo2List": lp.fields['spo2_list'],
+            }
+            data = JsonEncoder.dumps2(new_data)
+            fw.write(data)
+            fw.write("\n")
+            log.info(f"[{lineNumber}] -> {data}")
+            pass
+        IO.read_lines_handle(linefile, parse, strip=True)
+    pass
+
 
 def query_mmhg():
     sql = "SELECT * FROM hs_blood WHERE time > now() - 7d AND patient_id::tag = '4606ae9bf64845c193cf62111cd3b66a' AND (systolic > 0 AND diastolic > 0)"
@@ -128,7 +154,8 @@ if __name__ == '__main__':
     # test_accsteps()
     # show_smwt()
     # test_darma_influxdb()
-    query_mmhg()
+    # query_mmhg()
+    test_mattressData()
 
     # v = dateutils.parse("2026-01-24 06:00:05").timestamp() - dateutils.parse("2026-01-23 20:23:38").timestamp()
     # log.info(f"v -> {v}")

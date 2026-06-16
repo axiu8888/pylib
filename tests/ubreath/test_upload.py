@@ -46,7 +46,8 @@ def test():
 
 
 def test2():
-    filepath = "./data/ubreathLog20260509.log"
+    filepath = "./data/ubreath江名玺.log"
+    host = "pr.sensecho.com"
     lines = IO.read_lines(filepath)
     for line in lines:
         if len(line.strip()) <= 0: continue
@@ -55,7 +56,7 @@ def test2():
         report_info = report['report_object']['report_info']
         if 'number' not in report_info or report_info['number'] == "":
             report_info['number'] = report_info['hospital_number']
-        send(report, host="pr.sensecho.com")
+        send(report, host=host)
     pass
 
 

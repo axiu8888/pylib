@@ -21,8 +21,8 @@ def test():
 
     plt.plot(points[0])
     plt.plot(points[1])
-    # plt.plot(points[2])
-    # plt.plot(points[3])
+    plt.plot(points[2])
+    plt.plot(points[3])
     plt.show()
     ...
 
@@ -62,8 +62,8 @@ def test_show():
 if __name__ == "__main__":
     print("\n")
 
-    # test()
+    test()
     # test_smwt()
-    test_show()
+    # test_show()
 
     ...
