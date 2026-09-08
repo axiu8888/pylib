@@ -60,6 +60,22 @@ def show_smwt():
     pass
 
 
+def show_wavepackage():
+
+    sql = f"SELECT * FROM hs_wave_package WHERE person_zid::tag = 'de1333d3752f4449a165d2f84d06076f' AND time >= '2026-06-30T00:42:37Z' AND time <= '2026-06-30T01:01:48Z'"
+    log.info(f"{sql}")
+    values = influxdb_client.get_points(influxdb_client.query(sql))
+    ecg_points = []
+    for v in values:
+        log.info(f"point -> {JsonEncoder.dumps2(vars(v))}")
+        ecg_points.extend(JsonEncoder.loads(v.fields['ecg_points']))
+
+    plt.plot(ecg_points)
+    plt.show()
+
+    pass
+
+
 def test_darma_influxdb():
 
     data = [["行数", "时间", "心率", "呼吸率", "血氧", "脉率", "时间差异"]]
@@ -155,7 +171,8 @@ if __name__ == '__main__':
     # show_smwt()
     # test_darma_influxdb()
     # query_mmhg()
-    test_mattressData()
+    # test_mattressData()
+    show_wavepackage()
 
     # v = dateutils.parse("2026-01-24 06:00:05").timestamp() - dateutils.parse("2026-01-23 20:23:38").timestamp()
     # log.info(f"v -> {v}")

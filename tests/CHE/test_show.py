@@ -2,6 +2,7 @@ import json
 
 from matplotlib import pyplot as plt
 
+from pylib import influx
 from src.pylib import logger, utils, JsonEncoder, IO
 from src.pylib.hsrg.collector import parser
 
@@ -78,13 +79,30 @@ def show_spo2():
     ...
 
 
+def show_influxdbLins():
+    filepath = "E:/.tmp/tools/__报告导出的程序/数据/data/smwt__6beadfbca99241fbaddb41f6462269c5/influxdb/hs_wave_package.line"
+    points = []
+    IO.read_lines_handle(filepath, lambda line, ln: points.append(influx.LineProtocol.parse(line)), strip=True)
+    ecgPoints = []
+    idx = 0
+    for p in points:
+        fields = p.__dict__['fields']
+        ecgPoints.extend(JsonEncoder.loads(fields['ecg_points']))
+        log.info(f"[{idx}] point -> {JsonEncoder.dumps2(p.__dict__)}")
+        idx += 1
+
+    plt.plot(ecgPoints)
+    # plt.plot(x, y, 'o--')
+    plt.show()
+    pass
 
 
 if __name__ == '__main__':
     print("\n")
 
-    show_ecg()
+    # show_ecg()
     # show_resp()
     # show_spo2()
+    show_influxdbLins()
 
     ...
