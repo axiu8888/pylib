@@ -241,20 +241,35 @@ def create_if_not_exist(path: str, dir=False):
     return path
 
 
-def list_files(dir: str, multi_level: bool = False, only_file: bool = False) -> list[str]:
+def list_dirs(dir: str, multi_level: bool = False) -> list[str]:
+    """
+    列出所有的目录
+    :param dir: 目录
+    :param multi_level: 多层级
+    :return: 返回列出的目录
+    """
+    return list_files(dir=dir, multi_level=multi_level, only_dir=True)
+
+def list_files(dir: str, multi_level: bool = False, only_file: bool = False, only_dir: bool = False) -> list[str]:
     """
     列出全部的子文件或目录
     :param dir: 目录
     :param multi_level: 多层级
     :param only_file: 仅文件
+    :param only_dir: 仅目录
     :return: 返回列出的子文件
     """
+    if only_file and only_dir: raise Exception("only_file 和 only_dir 只能有一个是 true")
     if not os.path.isdir(dir):
         return []
     dir = filepath(dir)
     sub_files = []
     for file in [f"{dir}/{name}" for name in os.listdir(dir)]:
-        if not only_file or os.path.isfile(file):
+        if only_file and os.path.isfile(file):
+            sub_files.append(file)
+        elif only_dir and os.path.isdir(file):
+            sub_files.append(file)
+        elif not only_file and not only_dir:
             sub_files.append(file)
         if multi_level and os.path.isdir(file):
             sub_files.extend(list_files(dir=file, multi_level=multi_level))
