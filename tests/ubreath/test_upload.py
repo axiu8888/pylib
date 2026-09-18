@@ -1,6 +1,5 @@
 import time
 
-import looper.looper
 import requests
 
 from src.pylib import logger, IO, JsonEncoder, looper
