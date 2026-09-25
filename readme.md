@@ -50,3 +50,19 @@ pip3 install pylib --index-url=http://admin:admin123@192.168.1.200:9001/reposito
 pip3 install pylib --index-url=http://admin:admin123@127.0.0.1:9001/repository/pypi-group/simple --trusted-host=127.0.0.1
 
 ```
+
+## PyQt 多通道波形（MQTT + zCenter）
+
+对齐前端 `MultiChannelWave` / `MultiWaveMqttDemo`：
+
+```bash
+pip install -e ".[pyqt]"
+python tests/pyqt/demo_MultiChannelWaveWidget.py
+```
+
+默认订阅 `hardware/+`，用 `collector.parser.parse_zcenter` 解析后绘制心电 / 胸腹呼吸 / 血氧。
+
+```python
+from pylib.pyqt import MultiChannelWaveWidget, default_monitor_channels, feed_wave_from_packet
+from pylib.hsrg import collector
+```

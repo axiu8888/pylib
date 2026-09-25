@@ -33,7 +33,12 @@ setup(
         "redis>=7.1.0",            # redis
         "pymongo>=4.8.0",          # mongodb
     ],
-    extras_require={':sys_platform == "win32"': ["pywin32"]},
+    extras_require={
+        ':sys_platform == "win32"': ["pywin32"],
+        "pyqt": [
+            "PyQt6>=6.5",
+        ],
+    },
     classifiers=[
         "Programming Language :: Python :: 3",
         "License :: OSI Approved :: MIT License",
