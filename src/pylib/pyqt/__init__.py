@@ -1,4 +1,4 @@
-"""pylib.pyqt — PyQt6 multi-channel waveform widgets (aligned with uni-plugins MultiChannelWave)."""
+"""pylib.pyqt — PySide6 multi-channel waveform widgets (aligned with uni-plugins MultiChannelWave)."""
 
 from pylib.pyqt.multi_wave import (
     MultiChannelWaveWidget,

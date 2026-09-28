@@ -51,7 +51,7 @@ pip3 install pylib --index-url=http://admin:admin123@127.0.0.1:9001/repository/p
 
 ```
 
-## PyQt 多通道波形（MQTT + zCenter）
+## PySide6 多通道波形（MQTT + zCenter）
 
 对齐前端 `MultiChannelWave` / `MultiWaveMqttDemo`：
 

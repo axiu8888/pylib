@@ -4,8 +4,8 @@ import math
 import time
 from dataclasses import dataclass
 
-from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QFont, QImage, QPainter, QPen
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
 
 from pylib.pyqt.multi_wave.channel import WaveChannel
 from pylib.pyqt.multi_wave.ecg_paper import draw_ecg_paper, parse_color
@@ -22,7 +22,7 @@ class _OffscreenBuf:
 class MultiWaveEngine:
     """
     多通道波形引擎（对齐 TS MultiWaveView）：
-    墙钟匀速吐点、SWEEP/SCROLL、心电走纸、HiDPI、等比例 zoom。
+    墙钟匀速吐点、SWEEP/SCROLL、心电走纸、HiDPI、等比例 zoom（X/Y 同步）。
 
     内部一律按「逻辑坐标 × dpr」画到物理像素缓冲，避免 QTransform + Clear 花屏。
     """
@@ -352,6 +352,84 @@ class MultiWaveEngine:
         p.fillRect(rect, QColor(0, 0, 0, 0))
         p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
 
+    @staticmethod
+    def _stroke_wave_points(p: QPainter, pen: QPen, pts: list[QPointF]) -> None:
+        """
+        绘制折线。点距 < 1 物理像素时按列抽稀：
+        - 用列内「偏离列中点最远」的样本作代表点（尽量保留 QRS 峰）
+        - 大幅值列再补一根 min/max 竖线
+        避免低 zoom 下逐点描线发糊，也避免噪声被画成毛刺厚带。
+        pts 为物理像素坐标。
+        """
+        if len(pts) < 2:
+            return
+        p.setPen(pen)
+
+        span_x = abs(pts[-1].x() - pts[0].x())
+        avg_dx = span_x / (len(pts) - 1) if len(pts) > 1 else 1.0
+        if avg_dx >= 0.85:
+            for i in range(1, len(pts)):
+                p.drawLine(pts[i - 1], pts[i])
+            return
+
+        # 每列: (x, ymin, ymax, rep_y)  rep = 偏离列中值最远的样本
+        cols: list[tuple[float, float, float, float]] = []
+        cur_ix: int | None = None
+        ymin = ymax = 0.0
+        ys: list[float] = []
+
+        def flush(ix: int, lo: float, hi: float, values: list[float]) -> None:
+            mid = (lo + hi) * 0.5
+            rep = values[-1]
+            best = -1.0
+            for v in values:
+                d = abs(v - mid)
+                if d >= best:
+                    best = d
+                    rep = v
+            cols.append((ix + 0.5, lo, hi, rep))
+
+        for pt in pts:
+            ix = int(math.floor(pt.x() + 1e-6))
+            y = pt.y()
+            if cur_ix is None:
+                cur_ix = ix
+                ymin = ymax = y
+                ys = [y]
+            elif ix == cur_ix:
+                if y < ymin:
+                    ymin = y
+                if y > ymax:
+                    ymax = y
+                ys.append(y)
+            else:
+                flush(cur_ix, ymin, ymax, ys)
+                cur_ix = ix
+                ymin = ymax = y
+                ys = [y]
+        if cur_ix is not None:
+            flush(cur_ix, ymin, ymax, ys)
+
+        if len(cols) < 2:
+            if cols:
+                x, lo, hi, rep = cols[0]
+                if abs(hi - lo) >= 2.0:
+                    p.drawLine(QPointF(x, lo), QPointF(x, hi))
+                else:
+                    p.drawPoint(QPointF(x, rep))
+            return
+
+        for i in range(1, len(cols)):
+            x0, lo0, hi0, rep0 = cols[i - 1]
+            x1, lo1, hi1, rep1 = cols[i]
+            p.drawLine(QPointF(x0, rep0), QPointF(x1, rep1))
+            # 仅对「尖峰列」画竖线，普通噪声列不画，避免毛刺带
+            if abs(hi1 - lo1) >= 3.0:
+                p.drawLine(QPointF(x1, lo1), QPointF(x1, hi1))
+        x0, lo0, hi0, _rep0 = cols[0]
+        if abs(hi0 - lo0) >= 3.0:
+            p.drawLine(QPointF(x0, lo0), QPointF(x0, hi0))
+
     def _draw_scroll(self, buf: _OffscreenBuf, ch: WaveChannel, dx: float, pps: float) -> None:
         dpr = self._dpr
         width, height = buf.css_w, buf.css_h
@@ -401,8 +479,7 @@ class MultiWaveEngine:
             )
             for i, sample in enumerate(samples)
         ]
-        for i in range(1, len(pts)):
-            p.drawLine(pts[i - 1], pts[i])
+        self._stroke_wave_points(p, pen, pts)
         p.end()
 
     def _draw_sweep(
@@ -492,12 +569,8 @@ class MultiWaveEngine:
                 cy = center_y * dpr + 0.5
                 p.drawLine(QPointF(ix, cy), QPointF(ix + iw, cy))
 
-        def stroke_poly(pts: list[QPointF]) -> None:
-            if len(pts) < 2:
-                return
-            p.setPen(wave_pen)
-            for i in range(1, len(pts)):
-                p.drawLine(pts[i - 1], pts[i])
+        # 低 zoom 时固定 28px 擦除带会显得过宽，随 zoom 略收
+        wipe_w = max(8.0, self.wipe_width * max(0.35, self.zoom))
 
         # 本批折线（逻辑坐标），整段擦除后再一次画出，接头不断
         x = max(0.0, ch.sweep_cursor_x) if math.isnan(ch.last_draw_x) else ch.last_draw_x
@@ -514,8 +587,8 @@ class MultiWaveEngine:
             if x > width:
                 # 先画完当前段，再换行
                 if batch_right >= batch_left:
-                    wipe_ahead(batch_left + wipe_pad, min(width, batch_right + self.wipe_width))
-                stroke_poly(poly)
+                    wipe_ahead(batch_left + wipe_pad, min(width, batch_right + wipe_w))
+                self._stroke_wave_points(p, wave_pen, poly)
                 poly = []
                 batch_left = float("inf")
                 batch_right = -float("inf")
@@ -530,8 +603,8 @@ class MultiWaveEngine:
             ch.last_draw_y = ny
 
         if batch_right >= batch_left:
-            wipe_ahead(batch_left + wipe_pad, min(width, batch_right + self.wipe_width))
-        stroke_poly(poly)
+            wipe_ahead(batch_left + wipe_pad, min(width, batch_right + wipe_w))
+        self._stroke_wave_points(p, wave_pen, poly)
 
         ch.sweep_cursor_x = x
         p.end()

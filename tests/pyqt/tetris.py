@@ -1,9 +1,9 @@
 import random
 import sys
 
-from PyQt6.QtCore import Qt, QBasicTimer, pyqtSignal
-from PyQt6.QtGui import QPainter, QColor
-from PyQt6.QtWidgets import QMainWindow, QFrame, QApplication
+from PySide6.QtCore import Qt, QBasicTimer, Signal
+from PySide6.QtGui import QPainter, QColor
+from PySide6.QtWidgets import QMainWindow, QFrame, QApplication
 
 
 class Tetris(QMainWindow):
@@ -43,7 +43,7 @@ class Tetris(QMainWindow):
 
 
 class Board(QFrame):
-    msg2Statusbar = pyqtSignal(str)
+    msg2Statusbar = Signal(str)
 
     BoardWidth = 10
     BoardHeight = 22

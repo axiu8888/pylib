@@ -14,8 +14,8 @@ _ROOT = Path(__file__).resolve().parents[2]
 _SRC = _ROOT / "src"
 sys.path.insert(0, str(_SRC))
 
-from PyQt6.QtCore import QObject, QTimer, pyqtSignal, pyqtSlot
-from PyQt6.QtWidgets import (
+from PySide6.QtCore import QObject, QTimer, Signal, Slot
+from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
     QLabel,
@@ -31,12 +31,12 @@ from PyQt6.QtWidgets import (
 from pylib import mqtt
 from pylib.core import utils
 from pylib.hsrg import collector
-from pylib.pyqt import MultiChannelWaveWidget, default_monitor_channels, feed_wave_from_packet
+from pylib.pyqt import MultiChannelWaveWidget, default_monitor_channels, feed_wave_from_packet, qtlib
 
 
 class _PacketBus(QObject):
-    packet = pyqtSignal(object)
-    status = pyqtSignal(str)
+    packet = Signal(object)
+    status = Signal(str)
 
 
 class _ZCenterListener(mqtt.MQTTListener):
@@ -129,7 +129,7 @@ class DemoWindow(QMainWindow):
         self.host_edit.setMaximumWidth(160)
         self.port_edit = QLineEdit("2883")
         self.port_edit.setFixedWidth(56)
-        self.topic_edit = QLineEdit("hardware/+")
+        self.topic_edit = QLineEdit("hardware/01001550")
         self.topic_edit.setMaximumWidth(180)
         self.zoom_label = QLabel("50%")
 
@@ -178,7 +178,7 @@ class DemoWindow(QMainWindow):
         self.setCentralWidget(root)
         self.statusBar().showMessage("未连接")
 
-    @pyqtSlot(object)
+    @Slot(object)
     def _on_packet(self, pkg) -> None:
         info = feed_wave_from_packet(self.wave, pkg)
         if info:
@@ -278,6 +278,7 @@ class DemoWindow(QMainWindow):
 def main() -> int:
     app = QApplication(sys.argv)
     win = DemoWindow()
+    qtlib.move_center2(win)
     win.show()
     return app.exec()
 

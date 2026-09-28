@@ -36,7 +36,7 @@ setup(
     extras_require={
         ':sys_platform == "win32"': ["pywin32"],
         "pyqt": [
-            "PyQt6>=6.5",
+            "PySide6>=6.5",
         ],
     },
     classifiers=[

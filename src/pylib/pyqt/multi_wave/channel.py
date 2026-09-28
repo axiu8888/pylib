@@ -186,14 +186,16 @@ class WaveChannel:
         """
         对齐 Android WaveChannel.mapYFixed：
           y = centerY - (v - baseline) * ppu
-        未设 adc_per_mv 时 ppu = y_scale_ratio（像素/ADC，不是行高比例）。
+        未设 adc_per_mv 时 ppu = y_scale_ratio * zoom（像素/ADC，与横向等比例）。
+        adc_per_mv 模式按走纸 mm 换算；pps 已含 zoom，勿再乘 zoom。
         不把 Y 钳到屏幕边，大值可画出可视区。
         """
         v = self.sanitize(value)
         ref = self.display_baseline()
         if self.adc_per_mv > 0:
             px_per_cm = px_per_second / max(0.1, self.paper_speed_cm_per_sec)
-            ppu = (px_per_cm / self.adc_per_mv) * max(0.01, zoom)
+            # pps 已含 zoom，勿再乘 zoom（否则变成 zoom²）
+            ppu = px_per_cm / self.adc_per_mv
         else:
             ppu = self.y_scale_ratio * max(0.01, zoom)
         return center_y - (v - ref) * ppu

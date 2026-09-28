@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import math
 
-from PyQt6.QtCore import QPointF
-from PyQt6.QtGui import QColor, QFont, QPainter, QPen
+from PySide6.QtCore import QPointF
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
 
 from pylib.pyqt.multi_wave.types import CellRect
 
@@ -46,6 +46,16 @@ def draw_ecg_paper(
     caliper = parse_color(caliper_color)
     px_per_cm = px_per_second / paper_speed
     mm = max(0.5, px_per_cm / 10.0)
+    # 低 zoom 时格子会挤成一片：1mm 太密则只画 5mm/1cm
+    min_line_px = 10.0
+    if mm >= 3.5:
+        line_stride, thick_every = 1, 5
+    elif 5 * mm >= min_line_px:
+        line_stride, thick_every = 5, 5
+    else:
+        line_stride = int(math.ceil(min_line_px / mm))
+        line_stride = int(math.ceil(line_stride / 5.0) * 5)
+        thick_every = line_stride
 
     left, top, w, h = rect.x, rect.y, rect.w, rect.h
     right = left + w
@@ -54,23 +64,25 @@ def draw_ecg_paper(
     h_count = int(math.ceil(h / mm))
 
     painter.save()
-    for i in range(v_count + 1):
+    for i in range(0, v_count + 1, line_stride):
         x = left + i * mm
         if x > right + 0.5:
             break
-        pen = QPen(thick if i % 5 == 0 else thin)
-        pen.setWidthF(1.0 if i % 5 == 0 else 0.5)
+        is_thick = i % thick_every == 0
+        pen = QPen(thick if is_thick else thin)
+        pen.setWidthF(1.0 if is_thick else 0.5)
         pen.setCosmetic(True)
         painter.setPen(pen)
         xx = round(x) + 0.5
         painter.drawLine(QPointF(xx, top), QPointF(xx, bottom))
 
-    for i in range(h_count + 1):
+    for i in range(0, h_count + 1, line_stride):
         y = top + i * mm
         if y > bottom + 0.5:
             break
-        pen = QPen(thick if i % 5 == 0 else thin)
-        pen.setWidthF(1.0 if i % 5 == 0 else 0.5)
+        is_thick = i % thick_every == 0
+        pen = QPen(thick if is_thick else thin)
+        pen.setWidthF(1.0 if is_thick else 0.5)
         pen.setCosmetic(True)
         painter.setPen(pen)
         yy = round(y) + 0.5

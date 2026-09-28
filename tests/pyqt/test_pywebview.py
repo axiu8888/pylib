@@ -17,10 +17,10 @@ def show_webview():
 if __name__ == '__main__':
     print("\n")
 
-    # show_webview()
+    show_webview()
 
     # testTransparent()
     # testApi()
-    testMenu()
+    # testMenu()
 
     ...

@@ -1,14 +1,12 @@
 import os
 import sys
 
-from PyQt6.QtCore import QUrl, QObject, pyqtSlot, pyqtSignal
+from PySide6.QtCore import QUrl, QObject, Slot, Signal
+from PySide6.QtWebChannel import QWebChannel
+from PySide6.QtWebEngineWidgets import QWebEngineView
+from PySide6.QtWidgets import QApplication, QMainWindow
 
-SIGNAL = pyqtSignal(str)
-from PyQt6.QtWebChannel import QWebChannel
-from PyQt6.QtWebEngineWidgets import QWebEngineView
-from PyQt6.QtWidgets import QApplication, QMainWindow
-
-import qtlib
+from pylib.pyqt import qtlib
 
 from src.pylib import logger
 
@@ -18,9 +16,9 @@ log = logger.get_logger()
 # 定义与 JavaScript 交互的对象
 class Bridge(QObject):
     # 定义一个信号，可以在 Python 中触发，在 JavaScript 中接收
-    messageReceived = SIGNAL
+    messageReceived = Signal(str)
 
-    @pyqtSlot(str)
+    @Slot(str)
     def receiveMessage(self, message):
         log.info(f"Received message from JavaScript: {message}")
         # print(f"Received message from JavaScript: {message}")
@@ -32,7 +30,7 @@ class Browser(QMainWindow):
     def __init__(self):
         super().__init__()
 
-        self.setWindowTitle("PyQt6 Web Browser with JS Interaction")
+        self.setWindowTitle("PySide6 Web Browser with JS Interaction")
         # self.setGeometry(100, 100, 1200, 800)
 
         self.browser = QWebEngineView()
@@ -65,7 +63,7 @@ if __name__ == "__main__":
     app = QApplication(sys.argv)
     window = Browser()
 
-    window.setGeometry(0, 0, qtlib.screen_width(scale=5/7), qtlib.screen_height(scale=4/5))
+    window.setGeometry(0, 0, qtlib.screen_width(scale=5 / 7), qtlib.screen_height(scale=4 / 5))
     qtlib.move_center(window)
     window.show()
 
