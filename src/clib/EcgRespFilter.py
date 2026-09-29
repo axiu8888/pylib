@@ -175,12 +175,19 @@ def process(device_id, hp, result=None):
     return result
 
 
-def test(che: str):
+def process_che(che: str, print_log: bool = True, write_txt: bool = True):
+    """
+    处理CHE
+    :param che:
+    :param write_txt:
+    :param print_log:
+    :return:
+    """
     from src.pylib import logger, binary
     from src.pylib.hsrg import collector
 
     log = logger.get_logger()
-    fw = open(che.replace(".CHE", ".txt"), mode="w+", newline="\n")
+    fw = open(che.replace(".CHE", ".txt"), mode="w+", newline="\n") if write_txt else None
 
     with open(che, "rb+") as fr:
         file_head = collector.parser.parse_header(fr.read(576))
@@ -198,23 +205,25 @@ def test(che: str):
             hp = collector.parser.parse_packet(data=udp, device_id=device_id_hex)
             ecgList = hp.ecgList
             result = process(device_id, hp)
-            msg = (
-                f"time: {hp.deviceDate}"
-                f", sn: {hp.packageSn}"
-                f", ecgConnState: {hp.ecgConnState}"
-                f" \necgList1: {JsonEncoder.dumps2(ecgList)}"
-                f" \necgList2: {JsonEncoder.dumps2(result.__dict__['ecgList'])}"
-                f" \nOldRespList: {JsonEncoder.dumps2(hp.__dict__['rawRespList'])}"
-                f" \nChOutList: {JsonEncoder.dumps2(result.__dict__['chList'])}"
-            )
-            log.info(msg)
-            fw.write(msg)
-            fw.write("\n")
+            # msg = (
+            #     f"time: {hp.deviceDate}"
+            #     f", sn: {hp.packageSn}"
+            #     f", ecgConnState: {hp.ecgConnState}"
+            #     f" \necgList1: {JsonEncoder.dumps2(ecgList)}"
+            #     f" \necgList2: {JsonEncoder.dumps2(result.__dict__['ecgList'])}"
+            #     f" \nOldRespList: {JsonEncoder.dumps2(hp.__dict__['rawRespList'])}"
+            #     f" \nChOutList: {JsonEncoder.dumps2(result.__dict__['chList'])}"
+            # )
+            msg = JsonEncoder.dumps2(result.__dict__)
+            if print_log:
+                log.info(msg)
+            if fw is not None:
+                fw.write(msg)
+                fw.write("\n")
 
         _ensure_lib().freeDevice(device_id)
-    fw.flush()
-    fw.close()
+    if fw is not None:
+        fw.flush()
+        fw.close()
+    pass
 
-
-if __name__ == "__main__":
-    test("./CHE/侯俊成01000498-2020_08_17-08_17_53.CHE")

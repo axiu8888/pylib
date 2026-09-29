@@ -13,6 +13,7 @@ cd $dir
 ## 安装pylib依赖
 #pip uninstall pylib -y
 #pip install pylib --index-url=http://198.sensecho.com:9001/repository/pypi-group/simple --trusted-host=198.sensecho.com
+#pip install pylib --index-url=http://192.168.1.200:9001/repository/pypi-group/simple --trusted-host=198.sensecho.com
 pip3 install -r requirements.txt
 bash /opt/app/docker/_pylib_.sh
 
