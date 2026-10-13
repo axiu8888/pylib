@@ -316,6 +316,7 @@ class Utils(object):
         global_section: str = "global",
         global_option: str = None,
         allow_empty: bool = True,
+        raw=True,
     ):
         """
         获取配置
@@ -326,6 +327,7 @@ class Utils(object):
         :param global_section: 全局section，默认 global
         :param global_option: 全局参数
         :param allow_empty:是否允许为
+        :param raw: 是否取原值
         :return: 返回读取的值或默认值
         """
         global_option = (
@@ -336,12 +338,12 @@ class Utils(object):
         if isinstance(cfg, configparser.ConfigParser):
             value = None
             if cfg.has_option(section, option):
-                value = cfg.get(section, option)
+                value = cfg.get(section, option, raw=raw)
                 if global_option and not value:
-                    value = cfg.get(global_section, global_option) if cfg.has_option(global_section, global_option) else None
+                    value = cfg.get(global_section, global_option, raw=raw) if cfg.has_option(global_section, global_option) else None
                 return default_value if not allow_empty and (value is None or value == "") else value
             if cfg.has_option(global_section, global_option):
-                value = cfg.get(global_section, global_option)
+                value = cfg.get(global_section, global_option, raw=raw)
             if value is not None:
                 if not allow_empty and not value == "":
                     return value
