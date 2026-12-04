@@ -24,9 +24,7 @@ from pathlib import Path
 BASE_URL = "http://pr.sensecho.com/api/report/doQuartz"
 
 # 默认 reportId 列表，按需修改
-REPORT_IDS: list[str] = [
-""
-]
+REPORT_IDS: list[str] = [""]
 
 
 def call_do_quartz(zid: str, timeout: float = 30.0) -> tuple[int, str]:
@@ -63,11 +61,7 @@ def collect_report_ids(args: argparse.Namespace) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="循环调用 doQuartz 接口")
-    parser.add_argument(
-        "report_ids",
-        nargs="*",
-        help="zid 列表，例如: python do_quartz.py 101 102",
-    )
+    parser.add_argument("report_ids", nargs="*", help="zid 列表，例如: python do_quartz.py 101 102")
     parser.add_argument("--ids", help="逗号分隔的 zid，例如: 101,102,103")
     parser.add_argument("--file", help="从文本文件读取 zid，每行一个")
     parser.add_argument("--timeout", type=float, default=30.0, help="请求超时秒数，默认 30")

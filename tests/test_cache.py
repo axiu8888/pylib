@@ -11,12 +11,12 @@ def test():
         log.info(f"on_removed, key: {key}, value: {value}, {dateutils.fmt(timestamp)}")
 
     ttlCache = cache.TTLCache(ttl=5, on_removed=on_removed)
-    ttlCache.set('a', 100)
-    print(ttlCache.get('a'))
+    ttlCache.set("a", 100)
+    print(ttlCache.get("a"))
     time.sleep(6)
-    print(ttlCache.get('a'))
+    print(ttlCache.get("a"))
 
-    ttlCache.set('a', 200)
+    ttlCache.set("a", 200)
     ttlCache.start_expired(period=1)
 
     time.sleep(30)
@@ -24,7 +24,7 @@ def test():
     pass
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     print("\n")
 
     test()

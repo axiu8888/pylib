@@ -1,6 +1,6 @@
 import time
 
-from src.pylib import logger, db, redis_client, JsonEncoder
+from src.pylib import logger, redis_client, JsonEncoder
 
 log = logger.get_logger()
 

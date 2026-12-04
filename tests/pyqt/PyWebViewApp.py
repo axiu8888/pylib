@@ -72,7 +72,7 @@ def testTransparent():
     </html>
     """
     # Create a transparent webview window
-    webview.create_window('Transparent window', html=html, transparent=True, frameless=True)
+    webview.create_window("Transparent window", html=html, transparent=True, frameless=True)
     webview.start()
     ...
 
@@ -192,15 +192,11 @@ def testApi():
             for i in range(0, 1000000):
                 _ = i * random.randint(0, 1000)
                 if self.cancel_heavy_stuff_flag:
-                    response = {'message': 'Operation cancelled'}
+                    response = {"message": "Operation cancelled"}
                     break
             else:
                 then = time.time()
-                response = {
-                    'message': 'Operation took {0:.1f} seconds on the thread {1}'.format(
-                        (then - now), threading.current_thread()
-                    )
-                }
+                response = {"message": "Operation took {0:.1f} seconds on the thread {1}".format((then - now), threading.current_thread())}
             return response
 
         def cancelHeavyStuff(self):
@@ -209,35 +205,31 @@ def testApi():
 
     class NotExposedApi:
         def notExposedMethod(self):
-            return 'This method is not exposed'
+            return "This method is not exposed"
 
     class Api:
         heavy_stuff = HeavyStuffAPI()
         _this_wont_be_exposed = NotExposedApi()
 
         def init(self):
-            response = {'message': 'Hello from Python {0}'.format(sys.version)}
+            response = {"message": "Hello from Python {0}".format(sys.version)}
             return response
 
         def getRandomNumber(self):
-            response = {
-                'message': 'Here is a random number courtesy of randint: {0}'.format(
-                    random.randint(0, 100000000)
-                )
-            }
+            response = {"message": "Here is a random number courtesy of randint: {0}".format(random.randint(0, 100000000))}
             log.info("getRandomNumber response: {}".format(response))
             return response
 
         def sayHelloTo(self, name):
-            response = {'message': 'Hello {0}!'.format(name)}
+            response = {"message": "Hello {0}!".format(name)}
             log.info("sayHelloTo response: {}".format(response))
             return response
 
         def error(self):
-            raise Exception('This is a Python exception')
+            raise Exception("This is a Python exception")
 
     api = Api()
-    window = webview.create_window('JS API example', html=html, js_api=api)
+    window = webview.create_window("JS API example", html=html, js_api=api)
     webview.start()
     ...
 
@@ -249,12 +241,12 @@ def testMenu():
     def change_active_window_content():
         active_window = webview.active_window()
         if active_window:
-            active_window.load_html('<h1>You changed this window!</h1>')
+            active_window.load_html("<h1>You changed this window!</h1>")
 
     def click_me():
         active_window = webview.active_window()
         if active_window:
-            active_window.load_html('<h1>You clicked me!</h1>')
+            active_window.load_html("<h1>You clicked me!</h1>")
 
     def do_nothing():
         pass
@@ -262,35 +254,18 @@ def testMenu():
     def say_this_is_window_2():
         active_window = webview.active_window()
         if active_window:
-            active_window.load_html('<h1>This is window 2</h2>')
+            active_window.load_html("<h1>This is window 2</h2>")
 
     def open_file_dialog():
         active_window = webview.active_window()
-        active_window.create_file_dialog(webview.SAVE_DIALOG, directory='/', save_filename='test.file')
+        active_window.create_file_dialog(webview.SAVE_DIALOG, directory="/", save_filename="test.file")
 
-    window_1 = webview.create_window(
-        'Application Menu Example', 'https://pywebview.flowrl.com/hello'
-    )
-    window_2 = webview.create_window(
-        'Another Window', html='<h1>Another window to test application menu</h1>'
-    )
+    window_1 = webview.create_window("Application Menu Example", "https://pywebview.flowrl.com/hello")
+    window_2 = webview.create_window("Another Window", html="<h1>Another window to test application menu</h1>")
 
     menu_items = [
-        wm.Menu(
-            'Test Menu',
-            [
-                wm.MenuAction('Change Active Window Content', change_active_window_content),
-                wm.MenuSeparator(),
-                wm.Menu(
-                    'Random',
-                    [
-                        wm.MenuAction('Click Me', click_me),
-                        wm.MenuAction('File Dialog', open_file_dialog),
-                    ],
-                ),
-            ],
-        ),
-        wm.Menu('Nothing Here', [wm.MenuAction('This will do nothing', do_nothing)]),
+        wm.Menu("Test Menu", [wm.MenuAction("Change Active Window Content", change_active_window_content), wm.MenuSeparator(), wm.Menu("Random", [wm.MenuAction("Click Me", click_me), wm.MenuAction("File Dialog", open_file_dialog)])]),
+        wm.Menu("Nothing Here", [wm.MenuAction("This will do nothing", do_nothing)]),
     ]
 
     webview.start(menu=menu_items)

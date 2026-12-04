@@ -9,7 +9,7 @@ log = logger.get_logger()
 def test():
     log.info("start ...")
     # 读取整个 Excel 文件
-    lines = IO.read_lines(f'{os.getcwd()}/赵秀华常规通气01243712-ID8170.XLS', strip=True)
+    lines = IO.read_lines(f"{os.getcwd()}/赵秀华常规通气01243712-ID8170.XLS", strip=True)
     for item in lines:
         log.info(item)
 

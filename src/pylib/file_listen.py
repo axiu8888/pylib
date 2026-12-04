@@ -46,12 +46,7 @@ class EventHandler(FileSystemEventHandler):
         ...
 
 
-def start(
-    dirs: str | list[str],
-    handler: EventHandler,
-    interval: int = 5,
-    multiLevel: bool = True,
-):
+def start(dirs: str | list[str], handler: EventHandler, interval: int = 5, multiLevel: bool = True):
     alive = [True]
     observer = Observer()
 
@@ -80,9 +75,7 @@ def start(
     # 监听文件
     for sub_dir in listen_dirs:
         IO.mkdirs(sub_dir)
-        observer.schedule(
-            EventHandlerProxy(sub_dir, handler), sub_dir, recursive=multiLevel
-        )
+        observer.schedule(EventHandlerProxy(sub_dir, handler), sub_dir, recursive=multiLevel)
     observer.start()
 
     def list_files_job():
@@ -91,12 +84,7 @@ def start(
             for file in files:
                 handler.process("job", base_dir, IO.filepath(file))
 
-    looper.executor.schedule_at_fixed_rate(
-        command=list_files_job,
-        initial_delay=0,
-        period=interval,
-        unit=looper.TimeUnit.MINUTES,
-    )
+    looper.executor.schedule_at_fixed_rate(command=list_files_job, initial_delay=0, period=interval, unit=looper.TimeUnit.MINUTES)
 
     try:
         while alive[0]:

@@ -76,10 +76,7 @@ def fetch_indexes(conn: Connection, schema: str, table_names: list[str]) -> list
         cur.execute(query, (schema, table_names))
         rows = cur.fetchall()
 
-    return [
-        IndexInfo(schema=row[0], table_name=row[1], index_name=row[2], indexdef=row[3])
-        for row in rows
-    ]
+    return [IndexInfo(schema=row[0], table_name=row[1], index_name=row[2], indexdef=row[3]) for row in rows]
 
 
 def matview_exists(conn: Connection, schema: str, name: str) -> bool:
@@ -109,10 +106,7 @@ def index_exists(conn: Connection, schema: str, index_name: str) -> bool:
 
 
 def drop_matview(conn: Connection, schema: str, name: str, dry_run: bool) -> None:
-    stmt = sql.SQL("DROP MATERIALIZED VIEW IF EXISTS {}.{} CASCADE").format(
-        sql.Identifier(schema),
-        sql.Identifier(name),
-    )
+    stmt = sql.SQL("DROP MATERIALIZED VIEW IF EXISTS {}.{} CASCADE").format(sql.Identifier(schema), sql.Identifier(name))
     print(f"  DROP MATERIALIZED VIEW {schema}.{name}")
     if not dry_run:
         with conn.cursor() as cur:
@@ -121,11 +115,7 @@ def drop_matview(conn: Connection, schema: str, name: str, dry_run: bool) -> Non
 
 
 def create_matview(conn: Connection, matview: MatviewInfo, dry_run: bool) -> None:
-    stmt = sql.SQL("CREATE MATERIALIZED VIEW {}.{} AS\n{}").format(
-        sql.Identifier(matview.schema),
-        sql.Identifier(matview.name),
-        sql.SQL(matview.definition),
-    )
+    stmt = sql.SQL("CREATE MATERIALIZED VIEW {}.{} AS\n{}").format(sql.Identifier(matview.schema), sql.Identifier(matview.name), sql.SQL(matview.definition))
     print(f"  CREATE MATERIALIZED VIEW {matview.schema}.{matview.name}")
     if not dry_run:
         with conn.cursor() as cur:
@@ -142,10 +132,7 @@ def create_index(conn: Connection, index: IndexInfo, dry_run: bool) -> None:
 
 
 def refresh_matview(conn: Connection, schema: str, name: str, dry_run: bool) -> None:
-    stmt = sql.SQL("REFRESH MATERIALIZED VIEW {}.{}").format(
-        sql.Identifier(schema),
-        sql.Identifier(name),
-    )
+    stmt = sql.SQL("REFRESH MATERIALIZED VIEW {}.{}").format(sql.Identifier(schema), sql.Identifier(name))
     print(f"  REFRESH MATERIALIZED VIEW {schema}.{name}")
     if not dry_run:
         with conn.cursor() as cur:
@@ -153,15 +140,7 @@ def refresh_matview(conn: Connection, schema: str, name: str, dry_run: bool) -> 
         conn.commit()
 
 
-def sync_matviews(
-    source: SysEnv.DbConfig,
-    target: SysEnv.DbConfig,
-    schema: str,
-    only_names: list[str] | None,
-    dry_run: bool,
-    recreate: bool,
-    refresh: bool,
-) -> int:
+def sync_matviews(source: SysEnv.DbConfig, target: SysEnv.DbConfig, schema: str, only_names: list[str] | None, dry_run: bool, recreate: bool, refresh: bool) -> int:
     source_conn = source.connect()
     target_conn = target.connect()
     errors = 0
@@ -203,11 +182,7 @@ def sync_matviews(
             try:
                 if not matview_exists(target_conn, index.schema, index.table_name):
                     errors += 1
-                    print(
-                        f"  ERROR: materialized view {index.schema}.{index.table_name} "
-                        "does not exist on target",
-                        file=sys.stderr,
-                    )
+                    print(f"  ERROR: materialized view {index.schema}.{index.table_name} " "does not exist on target", file=sys.stderr)
                     continue
 
                 if index_exists(target_conn, index.schema, index.index_name):
@@ -257,15 +232,7 @@ def main() -> None:
         print("Mode: DRY RUN")
 
     only_names = args.matview or None
-    errors = sync_matviews(
-        source=source,
-        target=target,
-        schema=source.schema,
-        only_names=only_names,
-        dry_run=args.dry_run,
-        recreate=args.recreate,
-        refresh=args.refresh,
-    )
+    errors = sync_matviews(source=source, target=target, schema=source.schema, only_names=only_names, dry_run=args.dry_run, recreate=args.recreate, refresh=args.refresh)
 
     if errors:
         print(f"\nFinished with {errors} error(s).", file=sys.stderr)

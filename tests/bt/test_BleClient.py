@@ -6,12 +6,7 @@ from src.pylib import logger, ble, binary
 
 log = logger.get_logger()
 
-UUID_COLLECTOR = ble.OpUuid(
-    service="6e400001-b5a3-f393-e0a9-e50e24dcca9e",
-    read="6e400003-b5a3-f393-e0a9-e50e24dcca9e",
-    write="6e400002-b5a3-f393-e0a9-e50e24dcca9e",
-    notify="6e400003-b5a3-f393-e0a9-e50e24dcca9e",
-)
+UUID_COLLECTOR = ble.OpUuid(service="6e400001-b5a3-f393-e0a9-e50e24dcca9e", read="6e400003-b5a3-f393-e0a9-e50e24dcca9e", write="6e400002-b5a3-f393-e0a9-e50e24dcca9e", notify="6e400003-b5a3-f393-e0a9-e50e24dcca9e")
 """ 采集器UUID """
 collector_client: ble.BleClient = None
 
@@ -22,15 +17,8 @@ class Listener(ble.BleClientListener):
         log.info(f"{client.address_or_ble_device}, 客户端连接成功...")
         ...
 
-    def on_characteristic_changed(
-        self,
-        client: ble.BleClient,
-        characteristic: BleakGATTCharacteristic,
-        value: bytearray,
-    ):
-        log.info(
-            f"{client.address_or_ble_device}, 接收数据, value[{len(value)}]: {binary.bytes_to_hex(value)}]"
-        )
+    def on_characteristic_changed(self, client: ble.BleClient, characteristic: BleakGATTCharacteristic, value: bytearray):
+        log.info(f"{client.address_or_ble_device}, 接收数据, value[{len(value)}]: {binary.bytes_to_hex(value)}]")
         ...
 
     def on_disconnected(self, client: ble.BleClient, auto: bool = False):
@@ -54,12 +42,7 @@ if __name__ == "__main__":
             device: BLEDevice = value[0]
             if device.name in filters:
                 if collector_client is None:
-                    collector_client = ble.BleClient(
-                        address_or_ble_device=device,
-                        uuid=UUID_COLLECTOR,
-                        timeout=10,
-                        listener=Listener(),
-                    )
+                    collector_client = ble.BleClient(address_or_ble_device=device, uuid=UUID_COLLECTOR, timeout=10, listener=Listener())
 
                 log.info(f"连接设备 --------------------->: {device}")
                 collector_client.connect(device=device)  # 连接
@@ -74,14 +57,7 @@ if __name__ == "__main__":
         log.info(f"bt scan cancel: {auto}")
         ...
 
-    bt_scanner = ble.BleScanner(
-        on_scan=on_scan,
-        on_error=on_error,
-        on_cancel=on_cancel,
-        name_filers=["HSRG_11"],
-        timeout=1.0,
-        scan_duration=1200,
-    )
+    bt_scanner = ble.BleScanner(on_scan=on_scan, on_error=on_error, on_cancel=on_cancel, name_filers=["HSRG_11"], timeout=1.0, scan_duration=1200)
 
     bt_scanner.start()
 

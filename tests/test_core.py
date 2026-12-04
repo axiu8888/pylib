@@ -4,7 +4,7 @@ log = logger.get_logger()
 
 
 def test_run_cmd():
-    result = utils.run_cmd('java -version')
+    result = utils.run_cmd("java -version")
     log.info(f"result: {JsonEncoder.dumps2(result)}")
     pass
 
@@ -21,7 +21,7 @@ def test_uuid():
     pass
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
 
     # test_run_cmd()
     # test_md5()

@@ -1,4 +1,3 @@
-
 from src.pylib import logger, eventbus
 
 log = logger.get_logger()
@@ -14,7 +13,7 @@ def on_event2(evt):
     ...
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     print("\n")
 
     # pip install pymitter
@@ -35,6 +34,3 @@ if __name__ == '__main__':
     eventbus.emit("event2", {"key": "value"})
 
     ...
-
-
-

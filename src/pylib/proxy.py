@@ -1,14 +1,10 @@
-
-
 class Proxy:
     def __init__(self, target):
         self._target = target
 
-    def __setattr__(self, key, value):
-        ...
+    def __setattr__(self, key, value): ...
 
-    def __getattr__(self, item):
-        ...
+    def __getattr__(self, item): ...
 
     # def __getattr__(self, name):
     #     """动态获取属性/方法"""

@@ -1,0 +1,4 @@
+[tool.black]
+line-length = 280
+# 忽略"尾随逗号",避免 Black 因末尾的 , 强制把调用/签名拆成多行
+skip-magic-trailing-comma = true

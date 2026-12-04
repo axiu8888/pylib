@@ -8,24 +8,7 @@ import binascii
 import math
 from typing import Union, Optional, Literal
 
-_BINARY_STR = (
-    "0000",
-    "0001",
-    "0010",
-    "0011",
-    "0100",
-    "0101",
-    "0110",
-    "0111",
-    "1000",
-    "1001",
-    "1010",
-    "1011",
-    "1100",
-    "1101",
-    "1110",
-    "1111",
-)
+_BINARY_STR = ("0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111", "1000", "1001", "1010", "1011", "1100", "1101", "1110", "1111")
 
 _bits = [8, 16, 32, 64]
 
@@ -54,9 +37,7 @@ def hex_to_number(data: str):
     return bytes_to_number(binascii.unhexlify(data))
 
 
-def bytes_to_number(
-    data: list[int] | bytes | bytearray, start=0, size=0, big_endian=True, signed=False
-):
+def bytes_to_number(data: list[int] | bytes | bytearray, start=0, size=0, big_endian=True, signed=False):
     """
     字节转为数值
     :param data: 数据
@@ -145,14 +126,7 @@ def bytes_to_binary(data, start=0, size=0, split=None, split_len=1):
     return strbuilder
 
 
-def bytes_to_number_array(
-    data,
-    bit: int,
-    big_endian=True,
-    signed=False,
-    skip_before=0,
-    skip_after=0,
-):
+def bytes_to_number_array(data, bit: int, big_endian=True, signed=False, skip_before=0, skip_after=0):
     if _bits.count(bit) <= 0:
         raise Exception("错误的字节位数(8/16/32/64): " + str(bit))
 
@@ -161,9 +135,7 @@ def bytes_to_number_array(
     i, j = 0, 0
     while len(data) > i:
         i += skip_before
-        arr[j] = bytes_to_number(
-            data=data[i : i + count], big_endian=big_endian, signed=signed
-        )
+        arr[j] = bytes_to_number(data=data[i : i + count], big_endian=big_endian, signed=signed)
         i += skip_after + count
         j += 1
     return arr
@@ -212,16 +184,17 @@ def hexdump(value: bytes | bytearray | list[int]):
     return bytes_to_hex(value)
 
 
-
 """
 字节缓冲区，用于存储字节数据。
 """
+
+
 class ByteBuf:
     def __init__(self, initial_capacity: int = 64):
         self._buf = bytearray(initial_capacity)
-        self._r = 0          # 读指针
-        self._w = 0          # 写指针
-        self._mark: Optional[int] = None   # 读指针标记（用于回退）
+        self._r = 0  # 读指针
+        self._w = 0  # 写指针
+        self._mark: Optional[int] = None  # 读指针标记（用于回退）
 
     # ---------- 基础容量与指针管理 ----------
     def capacity(self) -> int:
@@ -242,7 +215,7 @@ class ByteBuf:
             new_capacity = max(new_capacity * 2, 1)
         new_buf = bytearray(new_capacity)
         # 只复制有效数据（_r ~ _w）
-        new_buf[:self.readable_bytes()] = self._buf[self._r:self._w]
+        new_buf[: self.readable_bytes()] = self._buf[self._r : self._w]
         self._buf = new_buf
         self._w = self.readable_bytes()
         self._r = 0
@@ -256,7 +229,7 @@ class ByteBuf:
             self._r = self._w = 0
             self._mark = None
             return
-        self._buf[0:self.readable_bytes()] = self._buf[self._r:self._w]
+        self._buf[0 : self.readable_bytes()] = self._buf[self._r : self._w]
         self._w = self.readable_bytes()
         self._r = 0
         self._mark = None
@@ -278,13 +251,13 @@ class ByteBuf:
         length = len(expected)
         if self.readable_bytes() - offset < length:
             return False
-        return memoryview(self._buf)[self._r + offset:self._r  + offset + length] == expected
+        return memoryview(self._buf)[self._r + offset : self._r + offset + length] == expected
 
     # ---------- 顺序写 ----------
     def write_bytes(self, data: Union[bytes, bytearray, memoryview]) -> None:
         length = len(data)
         self._ensure_writable(length)
-        self._buf[self._w:self._w + length] = data
+        self._buf[self._w : self._w + length] = data
         self._w += length
 
     def write_byte(self, b: int) -> None:
@@ -294,14 +267,14 @@ class ByteBuf:
 
     def write_int(self, value: int, size: int = 4, byteorder: Literal["little", "big"] = "big") -> None:
         self._ensure_writable(size)
-        self._buf[self._w:self._w + size] = value.to_bytes(size, byteorder)
+        self._buf[self._w : self._w + size] = value.to_bytes(size, byteorder)
         self._w += size
 
     # ---------- 顺序读 ----------
     def read_bytes(self, length: int) -> bytes:
         if length > self.readable_bytes():
             raise IndexError("readable bytes不足")
-        data = bytes(self._buf[self._r:self._r + length])
+        data = bytes(self._buf[self._r : self._r + length])
         self._r += length
         return data
 
@@ -315,7 +288,7 @@ class ByteBuf:
     def read_int(self, size: int = 4, byteorder: Literal["little", "big"] = "big") -> int:
         if self.readable_bytes() < size:
             raise IndexError("readable bytes不足")
-        val = int.from_bytes(self._buf[self._r:self._r + size], byteorder)
+        val = int.from_bytes(self._buf[self._r : self._r + size], byteorder)
         self._r += size
         return val
 
@@ -340,7 +313,7 @@ class ByteBuf:
     def get_bytes(self, index: int, length: int) -> bytes:
         if index < 0 or index + length > self._w:
             raise IndexError("index out of range")
-        return bytes(self._buf[index:index + length])
+        return bytes(self._buf[index : index + length])
 
     # ---------- 指针查看 ----------
     def reader_index(self) -> int:

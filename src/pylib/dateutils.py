@@ -1,9 +1,10 @@
 import datetime
+
 import pytz
 from tzlocal import get_localzone
 
 # 1. 获取当前系统的本地时区（返回一个 pytz 时区对象）
-LOCAL_TZ = get_localzone()   # 例如：<DstTzInfo 'Asia/Shanghai' LMT+8:06:00 STD>
+LOCAL_TZ = get_localzone()  # 例如：<DstTzInfo 'Asia/Shanghai' LMT+8:06:00 STD>
 UTC = pytz.UTC
 
 
@@ -62,11 +63,7 @@ def fmts(date: datetime.datetime | float | int) -> str:
     return fmt(date, YmdHMSF, None)
 
 
-def fmt(
-    date: datetime.datetime | float | int,
-    pattern=YmdHMS,
-    tz: str | datetime.tzinfo = None,
-) -> str:
+def fmt(date: datetime.datetime | float | int, pattern=YmdHMS, tz: str | datetime.tzinfo = None) -> str:
     """
     格式化时间，默认为：yyyy-MM-dd HH:mm:ss
     :param date: 时间
@@ -82,7 +79,7 @@ def fmt(
     return date.strftime(pattern)
 
 
-def fmtnow(pattern=YmdHMS, tz: str | datetime.tzinfo = None,) -> str:
+def fmtnow(pattern=YmdHMS, tz: str | datetime.tzinfo = None) -> str:
     """
     格式化当前时间，默认：yyyy-MM-dd HH:mm:ss
     """
@@ -196,12 +193,7 @@ def parse_cn(time_str: str, pattern: str = None):
     :return: 返回解析的时间
     """
     is_pm = "下午" in time_str or "PM" in time_str
-    time_str = (
-        time_str.replace("上午", "")
-        .replace("AM", "")
-        .replace("下午", "")
-        .replace("PM", "")
-    )
+    time_str = time_str.replace("上午", "").replace("AM", "").replace("下午", "").replace("PM", "")
     if len(time_str) == 0:
         return None
     if pattern is None:
@@ -226,20 +218,10 @@ def get_specific_day(year=None, month=None, day=None):
     :param day: 天
     :returns 返回时间戳
     """
-    return get_specific_time(
-        year=year, month=month, day=day, hour=0, minute=0, second=0, microsecond=0
-    )
+    return get_specific_time(year=year, month=month, day=day, hour=0, minute=0, second=0, microsecond=0)
 
 
-def get_specific_time(
-    year=None,
-    month=None,
-    day=None,
-    hour=None,
-    minute=None,
-    second=None,
-    microsecond=None,
-):
+def get_specific_time(year=None, month=None, day=None, hour=None, minute=None, second=None, microsecond=None):
     """
     获取具体时间
     :param year: 年
@@ -273,9 +255,7 @@ def get_yesterday(hour=None, minute=None, second=None, microsecond=None):
     :param microsecond: 毫秒
     :returns 返回时间戳
     """
-    return get_after(
-        days=-1, hour=hour, minute=minute, second=second, microsecond=microsecond
-    )
+    return get_after(days=-1, hour=hour, minute=minute, second=second, microsecond=microsecond)
 
 
 def get_tomorrow(hour=None, minute=None, second=None, microsecond=None):
@@ -300,12 +280,7 @@ def get_after(days=None, hour=None, minute=None, second=None, microsecond=None):
     :returns 返回时间戳
     """
     t1 = datetime.datetime.now() + datetime.timedelta(days=days)
-    t2 = t1.replace(
-        hour=hour if hour is not None else t1.hour,
-        minute=minute if minute is not None else t1.minute,
-        second=second if second is not None else t1.second,
-        microsecond=microsecond if microsecond is not None else t1.microsecond,
-    )
+    t2 = t1.replace(hour=hour if hour is not None else t1.hour, minute=minute if minute is not None else t1.minute, second=second if second is not None else t1.second, microsecond=microsecond if microsecond is not None else t1.microsecond)
     return t2.timestamp()
 
 
@@ -328,14 +303,7 @@ class DatePreprocessor:
 
         # 识别中英文的AM/PM标记
         am_pm = None
-        am_pm_indicators = {
-            "AM": "AM",
-            "PM": "PM",
-            "am": "AM",
-            "pm": "PM",
-            "上午": "AM",
-            "下午": "PM",
-        }
+        am_pm_indicators = {"AM": "AM", "PM": "PM", "am": "AM", "pm": "PM", "上午": "AM", "下午": "PM"}
 
         # 检查并移除AM/PM标记
         for indicator, value in am_pm_indicators.items():

@@ -46,4 +46,3 @@ def move_center2(window: QWidget):
     cp = window.screen().availableGeometry().center()
     qr.moveCenter(cp)
     window.move(qr.topLeft())
-

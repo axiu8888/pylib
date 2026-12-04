@@ -46,12 +46,7 @@ class TriggerInfo:
     definition: str
 
 
-def fetch_functions(
-    conn: Connection,
-    schema: str,
-    only_names: Iterable[str] | None = None,
-    include_extension: bool = False,
-) -> list[FunctionInfo]:
+def fetch_functions(conn: Connection, schema: str, only_names: Iterable[str] | None = None, include_extension: bool = False) -> list[FunctionInfo]:
     query = """
         SELECT
             n.nspname,
@@ -83,10 +78,7 @@ def fetch_functions(
         cur.execute(query, params)
         rows = cur.fetchall()
 
-    return [
-        FunctionInfo(schema=row[0], name=row[1], identity_args=row[2], definition=row[3])
-        for row in rows
-    ]
+    return [FunctionInfo(schema=row[0], name=row[1], identity_args=row[2], definition=row[3]) for row in rows]
 
 
 def fetch_triggers_for_function(conn: Connection, schema: str, func: FunctionInfo) -> list[TriggerInfo]:
@@ -113,10 +105,7 @@ def fetch_triggers_for_function(conn: Connection, schema: str, func: FunctionInf
         )
         rows = cur.fetchall()
 
-    return [
-        TriggerInfo(schema=row[0], table_name=row[1], trigger_name=row[2], definition=row[3])
-        for row in rows
-    ]
+    return [TriggerInfo(schema=row[0], table_name=row[1], trigger_name=row[2], definition=row[3]) for row in rows]
 
 
 def function_exists(conn: Connection, func: FunctionInfo) -> bool:
@@ -154,11 +143,7 @@ def trigger_exists(conn: Connection, trigger: TriggerInfo) -> bool:
 
 
 def drop_trigger(conn: Connection, trigger: TriggerInfo, dry_run: bool) -> None:
-    stmt = sql.SQL("DROP TRIGGER IF EXISTS {} ON {}.{}").format(
-        sql.Identifier(trigger.trigger_name),
-        sql.Identifier(trigger.schema),
-        sql.Identifier(trigger.table_name),
-    )
+    stmt = sql.SQL("DROP TRIGGER IF EXISTS {} ON {}.{}").format(sql.Identifier(trigger.trigger_name), sql.Identifier(trigger.schema), sql.Identifier(trigger.table_name))
     print(f"  DROP TRIGGER {trigger.trigger_name} ON {trigger.schema}.{trigger.table_name}")
     if not dry_run:
         with conn.cursor() as cur:
@@ -178,16 +163,9 @@ def replace_function(conn: Connection, func: FunctionInfo, dry_run: bool) -> Non
 
 def drop_function(conn: Connection, func: FunctionInfo, dry_run: bool) -> None:
     if func.identity_args:
-        stmt = sql.SQL("DROP FUNCTION IF EXISTS {}.{}({})").format(
-            sql.Identifier(func.schema),
-            sql.Identifier(func.name),
-            sql.SQL(func.identity_args),
-        )
+        stmt = sql.SQL("DROP FUNCTION IF EXISTS {}.{}({})").format(sql.Identifier(func.schema), sql.Identifier(func.name), sql.SQL(func.identity_args))
     else:
-        stmt = sql.SQL("DROP FUNCTION IF EXISTS {}.{}()").format(
-            sql.Identifier(func.schema),
-            sql.Identifier(func.name),
-        )
+        stmt = sql.SQL("DROP FUNCTION IF EXISTS {}.{}()").format(sql.Identifier(func.schema), sql.Identifier(func.name))
     signature = f"{func.schema}.{func.name}({func.identity_args})"
     print(f"  DROP FUNCTION {signature}")
     if not dry_run:
@@ -204,12 +182,7 @@ def create_trigger(conn: Connection, trigger: TriggerInfo, dry_run: bool) -> Non
         conn.commit()
 
 
-def sync_one_function(
-    source_conn: Connection,
-    target_conn: Connection,
-    func: FunctionInfo,
-    dry_run: bool,
-) -> int:
+def sync_one_function(source_conn: Connection, target_conn: Connection, func: FunctionInfo, dry_run: bool) -> int:
     errors = 0
     signature = f"{func.schema}.{func.name}({func.identity_args})"
     print(f"\n=> {signature}")
@@ -241,11 +214,7 @@ def sync_one_function(
         target_conn.rollback()
         print(f"  ERROR replacing function: {exc}", file=sys.stderr)
         if function_exists(target_conn, func):
-            print(
-                "  HINT: signature may have changed; drop the old overload manually, "
-                "or use --include-extension only when you really intend to replace extension objects.",
-                file=sys.stderr,
-            )
+            print("  HINT: signature may have changed; drop the old overload manually, " "or use --include-extension only when you really intend to replace extension objects.", file=sys.stderr)
         return errors
 
     print("  [3/3] Recreate triggers from source")
@@ -262,34 +231,20 @@ def sync_one_function(
     return errors
 
 
-def count_skipped_extension_functions(
-    conn: Connection,
-    schema: str,
-    only_names: list[str] | None,
-) -> int:
+def count_skipped_extension_functions(conn: Connection, schema: str, only_names: list[str] | None) -> int:
     all_funcs = fetch_functions(conn, schema, only_names, include_extension=True)
     user_funcs = fetch_functions(conn, schema, only_names, include_extension=False)
     return len(all_funcs) - len(user_funcs)
 
 
-def sync_functions(
-    source: SysEnv.DbConfig,
-    target: SysEnv.DbConfig,
-    only_names: list[str] | None,
-    dry_run: bool,
-    include_extension: bool = False,
-) -> int:
+def sync_functions(source: SysEnv.DbConfig, target: SysEnv.DbConfig, only_names: list[str] | None, dry_run: bool, include_extension: bool = False) -> int:
     source_conn = source.connect()
     target_conn = target.connect()
     errors = 0
 
     try:
-        skipped = 0 if include_extension else count_skipped_extension_functions(
-            source_conn, source.schema, only_names
-        )
-        functions = fetch_functions(
-            source_conn, source.schema, only_names, include_extension=include_extension
-        )
+        skipped = 0 if include_extension else count_skipped_extension_functions(source_conn, source.schema, only_names)
+        functions = fetch_functions(source_conn, source.schema, only_names, include_extension=include_extension)
         if not functions:
             print(f"No functions found in schema '{source.schema}'.")
             return 0
@@ -323,13 +278,7 @@ def main() -> None:
         print("Mode: DRY RUN")
 
     only_names = args.function or None
-    errors = sync_functions(
-        source=source,
-        target=target,
-        only_names=only_names,
-        dry_run=args.dry_run,
-        include_extension=args.include_extension,
-    )
+    errors = sync_functions(source=source, target=target, only_names=only_names, dry_run=args.dry_run, include_extension=args.include_extension)
 
     if errors:
         print(f"\nFinished with {errors} error(s).", file=sys.stderr)

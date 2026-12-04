@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import asyncio
@@ -33,51 +32,45 @@ class SerialPortListener:
             log.print(self.log_level, f"[serialport] {ser.port}:{ser.baudrate}, on_close...")
         pass
 
+
 class SerialPort(serial.Serial):
-    
-    def __init__(self,
-                 listener: SerialPortListener,
-                 port=None,
-                 baudrate=9600,
-                 bytesize=serial.EIGHTBITS,
-                 parity=serial.PARITY_NONE,
-                 stopbits=serial.STOPBITS_ONE,
-                 timeout=None,
-                 xonxoff=False,
-                 rtscts=False,
-                 write_timeout=None,
-                 dsrdtr=False,
-                 inter_byte_timeout=None,
-                 exclusive=None,
-                 readsize: bool | int = True,
-                 wait: float = 0.05,
-                 **kwargs):
-        super().__init__(port=port,
-                         baudrate=baudrate,
-                         bytesize=bytesize,
-                         parity=parity,
-                         stopbits=stopbits,
-                         timeout=timeout,
-                         xonxoff=xonxoff,
-                         rtscts=rtscts,
-                         write_timeout=write_timeout,
-                         dsrdtr=dsrdtr,
-                         inter_byte_timeout=inter_byte_timeout,
-                         exclusive=exclusive,
-                         **kwargs,
-                         )
+
+    def __init__(
+        self,
+        listener: SerialPortListener,
+        port=None,
+        baudrate=9600,
+        bytesize=serial.EIGHTBITS,
+        parity=serial.PARITY_NONE,
+        stopbits=serial.STOPBITS_ONE,
+        timeout=None,
+        xonxoff=False,
+        rtscts=False,
+        write_timeout=None,
+        dsrdtr=False,
+        inter_byte_timeout=None,
+        exclusive=None,
+        readsize: bool | int = True,
+        wait: float = 0.05,
+        **kwargs,
+    ):
+        super().__init__(port=port, baudrate=baudrate, bytesize=bytesize, parity=parity, stopbits=stopbits, timeout=timeout, xonxoff=xonxoff, rtscts=rtscts, write_timeout=write_timeout, dsrdtr=dsrdtr, inter_byte_timeout=inter_byte_timeout, exclusive=exclusive, **kwargs)
         self.listener = listener
 
         myself = self
+
         async def run():
             try:
-                if log.isDebug(): log.debug(f"打开串口, comport: {port}, baudrate: {baudrate}, readsize: {readsize}")
-                if listener: listener.on_open(myself)
+                if log.isDebug():
+                    log.debug(f"打开串口, comport: {port}, baudrate: {baudrate}, readsize: {readsize}")
+                if listener:
+                    listener.on_open(myself)
                 readline = isinstance(readsize, bool) and readsize
                 while True:
                     data = myself.readline() if readline else myself.read(readsize)
                     if data and len(data) > 0:
-                        if listener: listener.on_data(myself, data)
+                        if listener:
+                            listener.on_data(myself, data)
                     # 可以加入短暂延时避免CPU占用过高
                     await asyncio.sleep(wait)
             except serial.SerialException as e:
@@ -90,9 +83,9 @@ class SerialPort(serial.Serial):
             finally:
                 if myself.is_open:
                     myself.close()
+
         looper.run(run())
         pass
-
 
 
 # def bind(port: str,
@@ -194,6 +187,3 @@ def print_info():
     """打印串口信息"""
     print(list_ports_text())
     pass
-
-
-

@@ -37,9 +37,7 @@ def test():
     for line in lines:
         data = line.split(" -->: ")[1]
         report = JsonEncoder.loads(data)
-        looper.executor.execute(
-            command=lambda *args, **kwargs: send(report, *args, **kwargs), tag=f"{idx}"
-        )
+        looper.executor.execute(command=lambda *args, **kwargs: send(report, *args, **kwargs), tag=f"{idx}")
         idx = idx + 1
     pass
 
@@ -49,12 +47,13 @@ def test2():
     host = "pr.sensecho.com"
     lines = IO.read_lines(filepath)
     for line in lines:
-        if len(line.strip()) <= 0: continue
+        if len(line.strip()) <= 0:
+            continue
         data = line.split(" -->: ")[1]
         report = JsonEncoder.loads(data)
-        report_info = report['report_object']['report_info']
-        if 'number' not in report_info or report_info['number'] == "":
-            report_info['number'] = report_info['hospital_number']
+        report_info = report["report_object"]["report_info"]
+        if "number" not in report_info or report_info["number"] == "":
+            report_info["number"] = report_info["hospital_number"]
         send(report, host=host)
     pass
 

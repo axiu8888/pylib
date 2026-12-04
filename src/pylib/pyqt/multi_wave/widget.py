@@ -54,18 +54,7 @@ class MultiChannelWaveWidget(QWidget):
         # 默认 min 要小：过大时会被父布局裁切，最下面通道（如 SpO2）直接看不见
         self.setMinimumHeight(max(60, int(minimum_height)))
 
-        self._engine = MultiWaveEngine(
-            MultiWaveOptions(
-                px_per_second=px_per_second,
-                bg_color=bg_color,
-                wipe_width=wipe_width,
-                draw_interval_ms=draw_interval_ms,
-                clear_overtime_ms=clear_overtime_ms,
-                grid_rows=grid_rows,
-                grid_cols=grid_cols,
-                zoom=zoom,
-            )
-        )
+        self._engine = MultiWaveEngine(MultiWaveOptions(px_per_second=px_per_second, bg_color=bg_color, wipe_width=wipe_width, draw_interval_ms=draw_interval_ms, clear_overtime_ms=clear_overtime_ms, grid_rows=grid_rows, grid_cols=grid_cols, zoom=zoom))
         if channels:
             for c in channels:
                 self._engine.add_channel(c)

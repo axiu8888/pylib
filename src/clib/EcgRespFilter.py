@@ -5,6 +5,23 @@ import platform
 
 from src.pylib import IO, JsonEncoder
 
+# public int hr;			//心率值
+# public int arrhythmia;		//心律失常  0：无 ，其它类型
+# public int[] ecgfilterList = new int[200];
+# public int[] chDatafilter = new int[25];
+# public int[] abDatafilter = new int[25];
+# public int rr;			//呼吸频率
+# public int SignalQualityflag;	//信号质量标志
+#
+# public int[] xyzOutList = new int[25];//三轴加速度拟合值
+# public int gesture;	//姿势
+#
+# public int ecgsignalQualityflag;//心电信号质量标志
+# public int[] chDataRaw = new int[25]; //原始胸呼吸信号处理后波形 -new add
+# public int[] abDataRaw = new int[25];  //原始腹呼吸信号处理后波形 -new add
+
+
+
 local_dir = os.getcwd()
 
 os_name = platform.system()
@@ -20,8 +37,6 @@ lib_path = IO.filepath(f"{local_dir}/{lib_name}")
 if not IO.exist(lib_name):
     lib_path = IO.filepath(f"{local_dir[: local_dir.rindex('pylib') + 5]}/{lib_name}")
 logging.info(f"lib_path -->: {lib_path}")
-
-_lib_instance = None
 
 
 # ---------------------------- 结构体定义 ----------------------------
@@ -65,27 +80,15 @@ class ParamsOut(ctypes.Structure):
     ]
 
 
-def _ensure_lib():
-    global _lib_instance
-    if _lib_instance is not None:
-        return _lib_instance
-    _lib_instance = ctypes.CDLL(lib_path)
-    # Java: processSignal(ParamsIn.ByValue, ParamsOut.ByReference)
-    _lib_instance.processSignal.argtypes = [ParamsIn, ctypes.POINTER(ParamsOut)]
-    _lib_instance.processSignal.restype = ctypes.c_bool
-    _lib_instance.initDevice.argtypes = [ctypes.c_int]
-    _lib_instance.initDevice.restype = None
-    _lib_instance.freeDevice.argtypes = [ctypes.c_int]
-    _lib_instance.freeDevice.restype = None
-    return _lib_instance
 
-
-class _LazyLib:
-    def __getattr__(self, name):
-        return getattr(_ensure_lib(), name)
-
-
-lib = _LazyLib()
+lib = ctypes.CDLL(lib_path)
+# Java: processSignal(ParamsIn.ByValue, ParamsOut.ByReference)
+lib.processSignal.argtypes = [ParamsIn, ctypes.POINTER(ParamsOut)]
+lib.processSignal.restype = ctypes.c_bool
+lib.initDevice.argtypes = [ctypes.c_int]
+lib.initDevice.restype = None
+lib.freeDevice.argtypes = [ctypes.c_int]
+lib.freeDevice.restype = None
 
 
 def _as_signed_short_int_list(values):
@@ -124,20 +127,35 @@ class AlgorithmOutVo:
 
     def __init__(self):
         self.ecgList = []
+        """ 过滤后的心电 """
         self.hr = 0
+        """ 心率 """
         self.arrhythmia = 0
+        """ 心律失常  0：无 ，其它类型 """
         self.rr = 0
+        """ 呼吸率 """
         self.chList = []
+        """ 过滤后的胸呼吸 """
         self.abList = []
+        """ 过滤后的腹呼吸 """
         self.signalQualityFlag = 0
+        """ 信号质量标志 """
         self.gesture = 0
+        """ 姿势 """
         self.xyzList = []
+        """ 三轴加速度拟合值 """
         self.ecgSignalQualityFlag = 0
+        """ 心电信号质量标志 """
         self.chbr = []
+        """ 原始胸呼吸信号处理后波形 """
         self.abbr = []
+        """ 腹呼吸 """
         self.hr_alarm = 0
+        """ 心率报警 """
         self.rr_alarm = 0
+        """ 呼吸率报警 """
         self.spo2_alarm = 0
+        """ 血氧报警 """
 
 
 def process(device_id, hp, result=None):
@@ -150,7 +168,7 @@ def process(device_id, hp, result=None):
 
     params_in = _build_params_in(device_id, hp)
     params_out = ParamsOut()
-    ok = _ensure_lib().processSignal(params_in, ctypes.byref(params_out))
+    ok = lib.processSignal(params_in, ctypes.byref(params_out))
     if not ok:
         raise RuntimeError(
             f"processSignal failed, deviceId={params_in.deviceId}, packageSn={params_in.packageSn}"
@@ -192,8 +210,8 @@ def process_che(che: str, print_log: bool = True, write_txt: bool = True):
     with open(che, "rb+") as fr:
         file_head = collector.parser.parse_header(fr.read(576))
         device_id_hex = file_head["deviceId"] if "deviceId" in file_head else "11001234"
-        device_id = binary.hex_to_number(device_id_hex)
-        _ensure_lib().initDevice(device_id)
+        device_code = binary.hex_to_number(device_id_hex)
+        lib.initDevice(device_code)
         while fr.readable():
             data = fr.read(576)
             if len(data) < 576 or not data:
@@ -204,7 +222,7 @@ def process_che(che: str, print_log: bool = True, write_txt: bool = True):
             )
             hp = collector.parser.parse_packet(data=udp, device_id=device_id_hex)
             ecgList = hp.ecgList
-            result = process(device_id, hp)
+            result = process(device_code, hp)
             # msg = (
             #     f"time: {hp.deviceDate}"
             #     f", sn: {hp.packageSn}"
@@ -221,9 +239,10 @@ def process_che(che: str, print_log: bool = True, write_txt: bool = True):
                 fw.write(msg)
                 fw.write("\n")
 
-        _ensure_lib().freeDevice(device_id)
+        lib.freeDevice(device_code)
     if fw is not None:
         fw.flush()
         fw.close()
     pass
+
 

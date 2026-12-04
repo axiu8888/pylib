@@ -6,22 +6,24 @@ from datetime import datetime
 from typing import List, Optional
 
 from build.lib.pylib import JsonEncoder
-from src.pylib import IO, dateutils
+
+from src.pylib import dateutils
 
 
 # ---------- 辅助函数：字节解析（与 Java 逻辑一致） ----------
 def _bytes_to_uint32_le(data: bytes, offset: int) -> int:
     """小端序 4 字节转无符号 32 位整数"""
-    return int.from_bytes(data[offset:offset + 4], byteorder='little', signed=False)
+    return int.from_bytes(data[offset : offset + 4], byteorder="little", signed=False)
 
-def _bytes_to_uint32(data: bytes, offset: int, byteorder='big', signed=False) -> int:
+
+def _bytes_to_uint32(data: bytes, offset: int, byteorder="big", signed=False) -> int:
     """小端序 4 字节转无符号 32 位整数"""
-    return int.from_bytes(data[offset:offset + 4], byteorder=byteorder, signed=signed)
+    return int.from_bytes(data[offset : offset + 4], byteorder=byteorder, signed=signed)
 
 
 def _bytes_to_temperature(data: bytes, offset: int) -> float:
     """大端序 2 字节体温值（单位 0.1℃）"""
-    raw = int.from_bytes(data[offset:offset + 2], byteorder='big', signed=False)
+    raw = int.from_bytes(data[offset : offset + 2], byteorder="big", signed=False)
     return raw / 10.0
 
 
@@ -32,7 +34,7 @@ def _bytes_to_uint8(data: bytes, offset: int) -> int:
 
 def _bytes_to_int16_le_signed(data: bytes, offset: int) -> int:
     """小端序 2 字节有符号整数"""
-    return int.from_bytes(data[offset:offset + 2], byteorder='little', signed=True)
+    return int.from_bytes(data[offset : offset + 2], byteorder="little", signed=True)
 
 
 def _parse_ppg_data(data: bytes, offset: int) -> List[int]:
@@ -65,6 +67,7 @@ def _parse_ppg_data(data: bytes, offset: int) -> List[int]:
 @dataclass
 class InfluxWatchesPacket:
     """对应 Java 的 InfluxWatchesPacket（字段类型已适配 Python）"""
+
     time: int
     patientId: Optional[str]
     orgId: Optional[str]
@@ -77,12 +80,12 @@ class InfluxWatchesPacket:
     hrAlarm: int
     spo2Alarm: int
     tempAlarm: int
-    ppg1: str      # JSON 字符串
-    ppg2: str      # JSON 字符串
-    x: str         # JSON 字符串
-    y: str         # JSON 字符串
-    z: str         # JSON 字符串
-    xyz: str       # JSON 字符串
+    ppg1: str  # JSON 字符串
+    ppg2: str  # JSON 字符串
+    x: str  # JSON 字符串
+    y: str  # JSON 字符串
+    z: str  # JSON 字符串
+    xyz: str  # JSON 字符串
     saveTime: str  # 当前时间字符串
 
 
@@ -90,6 +93,7 @@ class InfluxWatchesPacket:
 @dataclass
 class HgWatchesPacket:
     """对应 Java 的 HgWatchesPacket，使用 dataclass 实现"""
+
     deviceSn: Optional[int] = None
     time_str: str = 0
     time: float = 0
@@ -112,7 +116,7 @@ class HgWatchesPacket:
         if self.time > 0:
             # 模拟 DateFmtter.fmt(time * 1000) —— 这里使用常见格式
             dt = datetime.fromtimestamp(self.time)
-            return dt.strftime('%Y-%m-%d %H:%M:%S')
+            return dt.strftime("%Y-%m-%d %H:%M:%S")
         return None
 
     def to_influx(self) -> InfluxWatchesPacket:
@@ -136,11 +140,11 @@ class HgWatchesPacket:
             y=json.dumps(self.y),
             z=json.dumps(self.z),
             xyz=json.dumps(self.xyz),
-            saveTime=datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            saveTime=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         )
 
     @staticmethod
-    def from_bytes(data: bytes) -> Optional['HgWatchesPacket']:
+    def from_bytes(data: bytes) -> Optional["HgWatchesPacket"]:
         """直接调用 HgWatchesDataParser.parse 的快捷方法"""
         return HgWatchesDataParser.parse(data)
 
@@ -148,6 +152,7 @@ class HgWatchesPacket:
 # ---------- HgWatchesDataParser 定义 ----------
 class HgWatchesDataParser:
     """华为手表蓝牙数据解析器（对应 Java 类）"""
+
     FRAME_SIZE = 283  # 完整数据帧字节数
 
     @staticmethod
@@ -164,7 +169,7 @@ class HgWatchesDataParser:
 
         # 可选的前缀：如果数据长度 = 283 + 2，则前两字节为设备序号（小端序）
         if len(data) == HgWatchesDataParser.FRAME_SIZE + 2:
-            device_sn = struct.unpack('<H', data[0:2])[0]  # 小端序 2 字节无符号
+            device_sn = struct.unpack("<H", data[0:2])[0]  # 小端序 2 字节无符号
             packet.deviceSn = device_sn
             offset += 2
 
@@ -226,11 +231,11 @@ class HgWatchesDataParser:
         return data is not None and len(data) >= HgWatchesDataParser.FRAME_SIZE
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     print("\n")
 
-    path = 'E:/.tmp/cache/support/data_1766975143'
-    with open(path, 'rb') as fr:
+    path = "E:/.tmp/cache/support/data_1766975143"
+    with open(path, "rb") as fr:
         while True:
             data = fr.read(HgWatchesDataParser.FRAME_SIZE)
             if data is None or len(data) <= 0:

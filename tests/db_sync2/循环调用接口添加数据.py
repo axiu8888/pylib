@@ -34,7 +34,7 @@ disease_list = [
     "缩窄性心包炎",
     "主动脉瘤",
     "肺动脉栓塞",
-    "肾动脉狭窄"
+    "肾动脉狭窄",
 ]
 
 # API配置
@@ -42,10 +42,7 @@ url = "http://192.168.1.198/support/api/disease/dict"
 token = "eyJhbGciOiJIUzUxMiJ9.eyJvcmdJZCI6IjFiMDc3ZmIxYzZhODRkM2ZhMTU3OGVhODdkOTJjNzY3Iiwicm9vdE9yZ0lkIjoiMWIwNzdmYjFjNmE4NGQzZmExNTc4ZWE4N2Q5MmM3NjciLCJpc0FkbWluIjpmYWxzZSwidXNlclR5cGUiOiJ1c2VyIiwianRpIjoiZjk0ODE2ZjZlMjJlNGI0M2I4YTQ5Yzc1ZDZlYjg3NWYiLCJzdWIiOiI3MDI0YWVjZDBiNDc2YTRiMDY2N2Q4YzdjODMxMjc2NCIsImlzcyI6ImhzcmciLCJpYXQiOjE3NzcyODE2NTUsImV4cCI6MTc3Nzg4NjQ1NX0.ziGkX9AVJPs0zYZWLdI1ZlJmU0quDr95oGFSJL3x01k7_cfdbHxDXA5jr1bG5BypHgZRPwfI64RQq_oLn3ocRQ"
 
 # 设置请求头
-headers = {
-    "Content-Type": "application/json",
-    "Authorization": f"Bearer {token}"
-}
+headers = {"Content-Type": "application/json", "Authorization": f"Bearer {token}"}
 
 # 循环添加疾病
 success_count = 0
@@ -55,10 +52,10 @@ for disease_name in disease_list:
     try:
         # 构造请求body
         body = {"name": disease_name}
-        
+
         # 发送POST请求
         response = requests.post(url, json=body, headers=headers)
-        
+
         # 检查响应状态
         if response.status_code == 200:
             result = response.json()
@@ -68,15 +65,15 @@ for disease_name in disease_list:
             print(f"✗ 失败: {disease_name} - HTTP状态码: {response.status_code}")
             print(f"  响应内容: {response.text}")
             fail_count += 1
-            
+
     except Exception as e:
         print(f"✗ 异常: {disease_name} - {str(e)}")
         fail_count += 1
 
 # 输出统计信息
-print("\n" + "="*50)
+print("\n" + "=" * 50)
 print(f"添加完成!")
 print(f"成功: {success_count} 条")
 print(f"失败: {fail_count} 条")
 print(f"总计: {len(disease_list)} 条")
-print("="*50)
+print("=" * 50)

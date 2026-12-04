@@ -15,21 +15,14 @@ class WaveChannel:
         self.id = opt.id
         self.label = opt.label or opt.id
         self.sample_rate = max(1.0, float(opt.sample_rate))
-        self.draw_sample_rate = max(
-            1.0,
-            float(opt.draw_sample_rate if opt.draw_sample_rate is not None else self.sample_rate),
-        )
+        self.draw_sample_rate = max(1.0, float(opt.draw_sample_rate if opt.draw_sample_rate is not None else self.sample_rate))
         self.mode: WaveMode = opt.mode
         self.color = opt.color
         self.stroke_width = float(opt.stroke_width)
         self.auto_scale = bool(opt.auto_scale)
         self.min_value = float(opt.min_value)
         self.max_value = float(opt.max_value)
-        self.baseline = (
-            float(opt.baseline)
-            if opt.baseline is not None
-            else (self.min_value + self.max_value) / 2.0
-        )
+        self.baseline = float(opt.baseline) if opt.baseline is not None else (self.min_value + self.max_value) / 2.0
         self.y_scale_ratio = float(opt.y_scale_ratio)
         self.adc_per_mv = float(opt.adc_per_mv)
         self.clamp_to_range = bool(opt.clamp_to_range)
@@ -200,23 +193,12 @@ class WaveChannel:
             ppu = self.y_scale_ratio * max(0.01, zoom)
         return center_y - (v - ref) * ppu
 
-    def map_y_fixed_clamped(
-        self,
-        value: float,
-        center_y: float,
-        px_per_second: float,
-        zoom: float,
-        height: float,
-    ) -> float:
+    def map_y_fixed_clamped(self, value: float, center_y: float, px_per_second: float, zoom: float, height: float) -> float:
         """默认等同 map_y_fixed；仅 fit_to_height=True 时按行高比例映射并钳位。"""
         if self.fit_to_height and height > 1 and self.adc_per_mv <= 0:
             v = self.sanitize(value)
             ref = self.display_baseline()
-            half_span = max(
-                abs(self.max_value - self.baseline),
-                abs(self.min_value - self.baseline),
-                1.0,
-            )
+            half_span = max(abs(self.max_value - self.baseline), abs(self.min_value - self.baseline), 1.0)
             amp = (height * 0.5) * max(0.05, self.y_scale_ratio) * max(0.01, zoom)
             y = center_y - (v - ref) / half_span * amp
             return max(0.0, min(height, y))

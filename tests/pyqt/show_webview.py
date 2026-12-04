@@ -7,7 +7,6 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QApplication, QMainWindow
 
 from pylib.pyqt import qtlib
-
 from src.pylib import logger
 
 log = logger.get_logger()
@@ -54,7 +53,6 @@ class Browser(QMainWindow):
     def sendToJavaScript(self, message):
         # 通过执行 JavaScript，将消息发送回页面
         self.browser.page().runJavaScript(f"receiveMessageFromPython('{message}');")
-
 
 
 if __name__ == "__main__":

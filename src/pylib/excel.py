@@ -5,12 +5,11 @@ excel 工具
 """
 
 from copy import copy
+
 from openpyxl import load_workbook, Workbook
 
 
-def read(
-    path: str, sheetName: str = None, useName: bool = True, useHead: bool = True
-) -> list:
+def read(path: str, sheetName: str = None, useName: bool = True, useHead: bool = True) -> list:
     """
     读取excel
     :param path: xlsx 文件地址
@@ -20,9 +19,7 @@ def read(
     """
     # 加载工作簿
     wb = load_workbook(path)
-    sheet = (
-        wb.active if sheetName is None else wb[sheetName]
-    )  # 或 wb.active 获取活动工作表
+    sheet = wb.active if sheetName is None else wb[sheetName]  # 或 wb.active 获取活动工作表
 
     heads = []
     items = []
@@ -38,11 +35,7 @@ def read(
             for cell in row:
                 head = heads[cell.column - 1] if useHead else cell
                 if useName:
-                    name = (
-                        head.value
-                        if head.value is not None
-                        else f"[{head.row},{head.column}]"
-                    )
+                    name = head.value if head.value is not None else f"[{head.row},{head.column}]"
                     item[name] = cell.value
                 else:
                     name = f"[{head.row},{head.column}]"
@@ -57,14 +50,15 @@ def read(
         ignore = 0
         stop = False
         for ni in new_items:
-            if stop: break
+            if stop:
+                break
             for col in ni.values():
                 if col[1] is not None:
                     stop = True
                     break
             ignore = ignore + 1
         count = len(items) - ignore
-        items = items[0:count + 1]
+        items = items[0 : count + 1]
 
     return items
 
@@ -105,9 +99,7 @@ def process_placeholder(ws, data: list):
                     except Exception as e:
                         v2 = None
                     result = v.replace(placeholder, f"{v2 if v2 is not None else ''}")
-                    placeholders.append(
-                        [cell.row, cell.column, result, placeholder, v2, field, v]
-                    )
+                    placeholders.append([cell.row, cell.column, result, placeholder, v2, field, v])
                     ...
                 ...
             # -------------------------------------------------------
@@ -144,9 +136,7 @@ def process_placeholder(ws, data: list):
     return [placeholders, print_txt]
 
 
-def write_file(
-    path: str, data: list, wb: Workbook = None, sheet: tuple[str, int] = None
-):
+def write_file(path: str, data: list, wb: Workbook = None, sheet: tuple[str, int] = None):
     """
     写入到文件中
     :param path: 写入的excel路径

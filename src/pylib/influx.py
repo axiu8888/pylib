@@ -1,7 +1,9 @@
 """
 influxdb工具
 """
+
 from __future__ import annotations
+
 import datetime
 import gzip
 import io
@@ -11,6 +13,7 @@ import random
 import struct
 import time
 from enum import Enum
+from urllib.parse import unquote
 
 import msgpack
 import pytz
@@ -21,7 +24,6 @@ from influxdb.exceptions import InfluxDBServerError, InfluxDBClientError
 from influxdb.resultset import ResultSet
 
 from . import dateutils, IO, logger
-from urllib.parse import unquote
 
 log = logger.get_logger()
 
@@ -107,52 +109,15 @@ class InfluxDBClient(Client):
         session=None,
         headers=None,
     ):
-        super().__init__(
-            host,
-            port,
-            username,
-            password,
-            database,
-            ssl,
-            verify_ssl,
-            timeout,
-            retries,
-            use_udp,
-            udp_port,
-            proxies,
-            pool_size,
-            path,
-            cert,
-            gzip,
-            session,
-            headers,
-        )
+        super().__init__(host, port, username, password, database, ssl, verify_ssl, timeout, retries, use_udp, udp_port, proxies, pool_size, path, cert, gzip, session, headers)
         self.retention_policy = retention_policy
         self.precision = precision
         self.consistency = consistency
-        self._headers.update(
-            {
-                "Content-Type": "application/json;charset=utf-8",
-                "Accept": "application/x-msgpack;charset=utf-8",
-            }
-        )
+        self._headers.update({"Content-Type": "application/json;charset=utf-8", "Accept": "application/x-msgpack;charset=utf-8"})
         username_password = f"{username}:{password}"
         self._token = f"Basic {str(username_password.encode('ISO-8859-1'))}"
 
-    def query(
-        self,
-        query,
-        params=None,
-        bind_params=None,
-        epoch=None,
-        expected_response_code=200,
-        database=None,
-        raise_errors=True,
-        chunked=False,
-        chunk_size=0,
-        method="GET",
-        headers=None,
-    ):
+    def query(self, query, params=None, bind_params=None, epoch=None, expected_response_code=200, database=None, raise_errors=True, chunked=False, chunk_size=0, method="GET", headers=None):
         """Send a query to InfluxDB.
 
         .. danger::
@@ -226,15 +191,7 @@ class InfluxDBClient(Client):
         if query.lower().startswith("select ") and " into " in query.lower():
             method = "POST"
 
-        response = self.request(
-            url="query",
-            method=method,
-            params=params,
-            data=None,
-            stream=chunked,
-            expected_response_code=expected_response_code,
-            headers=headers,
-        )
+        response = self.request(url="query", method=method, params=params, data=None, stream=chunked, expected_response_code=expected_response_code, headers=headers)
 
         data = response._msgpack
         if not data:
@@ -246,9 +203,7 @@ class InfluxDBClient(Client):
                     data = json.loads(lines[0])
                     results = data.get("results", [])
                 else:
-                    return self.read_chunked_response(
-                        lines=lines, is_msgpack=False, raise_errors=raise_errors
-                    )
+                    return self.read_chunked_response(lines=lines, is_msgpack=False, raise_errors=raise_errors)
             else:
                 data = response.json()
                 results = data.get("results", [])
@@ -260,16 +215,7 @@ class InfluxDBClient(Client):
             return results[0]
         return results
 
-    def request(
-        self,
-        url,
-        method="GET",
-        params=None,
-        data=None,
-        stream=False,
-        expected_response_code=200,
-        headers=None,
-    ):
+    def request(self, url, method="GET", params=None, data=None, stream=False, expected_response_code=200, headers=None):
         """Make a HTTP request to the InfluxDB API.
 
         :param url: the path of the HTTP request, e.g. write, query, etc.
@@ -315,12 +261,7 @@ class InfluxDBClient(Client):
 
         if self._gzip:
             # Receive and send compressed data
-            headers.update(
-                {
-                    "Accept-Encoding": "gzip",
-                    "Content-Encoding": "gzip",
-                }
-            )
+            headers.update({"Accept-Encoding": "gzip", "Content-Encoding": "gzip"})
             if data is not None:
                 # For Py 2.7 compatability use Gzipfile
                 compressed = io.BytesIO()
@@ -334,24 +275,9 @@ class InfluxDBClient(Client):
         while retry:
             try:
                 auth = (self._username, self._password)
-                response = self._session.request(
-                    method=method,
-                    url=url,
-                    auth=auth if None not in auth else None,
-                    params=params,
-                    data=data,
-                    stream=stream,
-                    headers=headers,
-                    proxies=self._proxies,
-                    verify=self._verify_ssl,
-                    timeout=self._timeout,
-                )
+                response = self._session.request(method=method, url=url, auth=auth if None not in auth else None, params=params, data=data, stream=stream, headers=headers, proxies=self._proxies, verify=self._verify_ssl, timeout=self._timeout)
                 break
-            except (
-                requests.exceptions.ConnectionError,
-                requests.exceptions.HTTPError,
-                requests.exceptions.Timeout,
-            ):
+            except (requests.exceptions.ConnectionError, requests.exceptions.HTTPError, requests.exceptions.Timeout):
                 _try += 1
                 if self._retries != 0:
                     retry = _try < self._retries
@@ -362,9 +288,7 @@ class InfluxDBClient(Client):
 
         type_header = response.headers and response.headers.get("Content-Type")
         if type_header == "application/x-msgpack" and response.content:
-            response._msgpack = self.read_chunked_response(
-                lines=response.content.splitlines(), is_msgpack=True, raise_errors=True
-            )
+            response._msgpack = self.read_chunked_response(lines=response.content.splitlines(), is_msgpack=True, raise_errors=True)
         else:
             response._msgpack = None
 
@@ -381,37 +305,18 @@ class InfluxDBClient(Client):
             return response
         else:
             err_msg = reformat_error(response)
-            raise InfluxDBClientError(
-                f"{err_msg}, url: {unquote(response.request.url)}",
-                response.status_code,
-            )
+            raise InfluxDBClientError(f"{err_msg}, url: {unquote(response.request.url)}", response.status_code)
 
     def post_query(self, query: str, db: str = None):
         db = db if db else self._database
         url = f"{self._baseurl}/query"
         payload = {"db": db, "q": f"{query}"}
-        resp = requests.post(
-            url=url,
-            headers={
-                "Authorization": f"Token {self._token}",
-                "Content-Type": "application/x-www-form-urlencoded",
-            },
-            data=payload,
-        )
+        resp = requests.post(url=url, headers={"Authorization": f"Token {self._token}", "Content-Type": "application/x-www-form-urlencoded"}, data=payload)
         if int(resp.status_code / 200) == 1:
             return resp.content.decode("utf-8").replace("\n", "")
         raise Exception(f"{resp.status_code}: {resp.text}")
 
-    def write_lines(
-        self,
-        lines: str = None,
-        file: str = None,
-        db=None,
-        retention_policy=None,
-        precision: Precision = None,
-        consistency: Consistency = None,
-        gzip: bool = False,
-    ):
+    def write_lines(self, lines: str = None, file: str = None, db=None, retention_policy=None, precision: Precision = None, consistency: Consistency = None, gzip: bool = False):
         """
         上传行协议数据
         :param lines: 行协议数据
@@ -423,46 +328,22 @@ class InfluxDBClient(Client):
         :param gzip: 是否开启gzip压缩
         """
         db = db if db else self._database
-        retention_policy = (
-            retention_policy if retention_policy else self.retention_policy
-        )
+        retention_policy = retention_policy if retention_policy else self.retention_policy
         precision = precision.value if precision else self.precision.value
         consistency = consistency.value if consistency else self.consistency.value
         # 文件或行协议文件
         file = file.replace("\\", "/").replace("//", "/") if file else None
         if gzip:
-            data = (
-                IO.gzip(file) if os.path.exists(file) else IO.gzip(data=lines)
-            ).getvalue()
+            data = (IO.gzip(file) if os.path.exists(file) else IO.gzip(data=lines)).getvalue()
         else:
-            data = (
-                open(file, mode="rb+").read()
-                if os.path.exists(file)
-                else ("\n".join(lines) + "\n").encode("utf-8")
-            )
+            data = open(file, mode="rb+").read() if os.path.exists(file) else ("\n".join(lines) + "\n").encode("utf-8")
         try:
             headers = self._headers.copy()
-            headers.update(
-                {
-                    "Content-Type": "application/octet-stream",
-                }
-            )
+            headers.update({"Content-Type": "application/octet-stream"})
             if gzip:
                 headers["Content-Encoding"] = "gzip"
                 headers["Content-Type"] = "application/octet-stream;"
-            resp = self.request(
-                url="write",
-                method="POST",
-                headers=headers,
-                params={
-                    "db": db,
-                    "rp": retention_policy,
-                    "precision": precision,
-                    "consistency": consistency,
-                },
-                data=data,
-                expected_response_code=204,
-            )
+            resp = self.request(url="write", method="POST", headers=headers, params={"db": db, "rp": retention_policy, "precision": precision, "consistency": consistency}, data=data, expected_response_code=204)
             if int(resp.status_code / 200) == 1:
                 return True
             raise Exception(resp.content.decode("utf-8"))
@@ -490,9 +371,7 @@ class InfluxDBClient(Client):
         """
         return get_points(result, tag_keys, tag_value_none)
 
-    def parse_points(
-        self, result, tag_keys: list[str] = None, tag_value_none=True, handle=None
-    ):
+    def parse_points(self, result, tag_keys: list[str] = None, tag_value_none=True, handle=None):
         """
         解析数据
         :param result: 结果集, ResultSet
@@ -500,21 +379,9 @@ class InfluxDBClient(Client):
         :param tag_value_none: 允许tag为None
         :param handle: 处理函数，参数: (point, series, columns, values)
         """
-        parse_points(
-            result=result,
-            tag_keys=tag_keys,
-            tag_value_none=tag_value_none,
-            handle=handle,
-        )
+        parse_points(result=result, tag_keys=tag_keys, tag_value_none=tag_value_none, handle=handle)
 
-    def count_info(
-        self,
-        table: str,
-        field: str,
-        condition: str,
-        starttime: float | datetime.datetime,
-        endtime: float | datetime.datetime,
-    ):
+    def count_info(self, table: str, field: str, condition: str, starttime: float | datetime.datetime, endtime: float | datetime.datetime):
         """
         统计信息
         :param table: 表
@@ -524,14 +391,7 @@ class InfluxDBClient(Client):
         :param endtime: 结束时间
         :return: 返回统计的信息
         """
-        return count_info(
-            client=self,
-            table=table,
-            field=field,
-            condition=condition,
-            starttime=starttime,
-            endtime=endtime,
-        )
+        return count_info(client=self, table=table, field=field, condition=condition, starttime=starttime, endtime=endtime)
 
     @staticmethod
     def read_chunked_response(lines, is_msgpack=False, raise_errors=True):
@@ -539,13 +399,9 @@ class InfluxDBClient(Client):
             for line in lines:
                 if is_msgpack:
                     if isinstance(line, bytes):
-                        data = msgpack.unpackb(
-                            packed=line, ext_hook=_msgpack_parse_hook, raw=False
-                        )
+                        data = msgpack.unpackb(packed=line, ext_hook=_msgpack_parse_hook, raw=False)
                     else:
-                        data = msgpack.unpack(
-                            packed=line, ext_hook=_msgpack_parse_hook, raw=False
-                        )
+                        data = msgpack.unpack(packed=line, ext_hook=_msgpack_parse_hook, raw=False)
                 else:
                     if isinstance(line, bytes):
                         line = line.decode("utf-8")
@@ -560,23 +416,8 @@ class InfluxDBClient(Client):
             log.exception(e)
             raise e
 
-    def write_file(
-        self,
-        file: str,
-        db: str = None,
-        retention_policy: str = None,
-        consistency=Consistency.all,
-        precision=Precision.n,
-        gzip: bool = None,
-    ):
-        self.write_lines(
-            file=file,
-            db=db,
-            retention_policy=retention_policy,
-            consistency=consistency,
-            precision=precision,
-            gzip=gzip if gzip is not None else self._gzip,
-        )
+    def write_file(self, file: str, db: str = None, retention_policy: str = None, consistency=Consistency.all, precision=Precision.n, gzip: bool = None):
+        self.write_lines(file=file, db=db, retention_policy=retention_policy, consistency=consistency, precision=precision, gzip=gzip if gzip is not None else self._gzip)
 
     def show_retention_policies(self, db: str = None):
         """
@@ -596,12 +437,7 @@ class InfluxDBClient(Client):
         db = self._database if db is None else db
         return show_measurements(self, db=db)
 
-    def show_field_keys(
-        self,
-        db: str = None,
-        retention_policy=None,
-        measurement: str = None,
-    ):
+    def show_field_keys(self, db: str = None, retention_policy=None, measurement: str = None):
         """
         查询所有的测量表
         :param db: 数据库名称
@@ -610,16 +446,9 @@ class InfluxDBClient(Client):
         :returns [{'fieldKey': 'deviceId', 'fieldType': 'string'}, {'fieldKey': 'hr', 'fieldType': 'integer'}, {'fieldKey': 'simulate', 'fieldType': 'boolean'}]
         """
         db = self._database if db is None else db
-        return show_field_keys(
-            self, db=db, retention_policy=retention_policy, measurement=measurement
-        )
+        return show_field_keys(self, db=db, retention_policy=retention_policy, measurement=measurement)
 
-    def show_tag_keys(
-        self,
-        db: str = None,
-        retention_policy=None,
-        measurement: str = None,
-    ):
+    def show_tag_keys(self, db: str = None, retention_policy=None, measurement: str = None):
         """
         查询测量表tag的键
         :param db: 数据库名称
@@ -629,17 +458,9 @@ class InfluxDBClient(Client):
         :returns ['data_type', 'device_id', 'org_id', 'patient_id', 'person_id', 'person_zid']
         """
         db = self._database if db is None else db
-        return show_tag_keys(
-            self, db=db, retention_policy=retention_policy, measurement=measurement
-        )
+        return show_tag_keys(self, db=db, retention_policy=retention_policy, measurement=measurement)
 
-    def show_tag_values(
-        self,
-        db: str = None,
-        retention_policy=None,
-        measurement: str = None,
-        tag_key: str = None,
-    ):
+    def show_tag_values(self, db: str = None, retention_policy=None, measurement: str = None, tag_key: str = None):
         """
         查询测量表tag的值
         :param db: 数据库名称
@@ -649,20 +470,9 @@ class InfluxDBClient(Client):
         :returns ['00000002', '00000004', '01000461', '01000856', '01000923']
         """
         db = self._database if db is None else db
-        return show_tag_values(
-            self,
-            db=db,
-            retention_policy=retention_policy,
-            measurement=measurement,
-            tag_key=tag_key,
-        )
+        return show_tag_values(self, db=db, retention_policy=retention_policy, measurement=measurement, tag_key=tag_key)
 
-    def show_tag_key_values(
-        self,
-        db: str = None,
-        retention_policy=None,
-        measurement: str = None,
-    ):
+    def show_tag_key_values(self, db: str = None, retention_policy=None, measurement: str = None):
         """
         查询测量表tag value值
         :param db: 数据库名称
@@ -671,18 +481,9 @@ class InfluxDBClient(Client):
         :returns ['00000002', '00000004', '01000461', '01000856', '01000923']
         """
         db = self._database if db is None else db
-        return show_tag_key_values(
-            self, db=db, retention_policy=retention_policy, measurement=measurement
-        )
+        return show_tag_key_values(self, db=db, retention_policy=retention_policy, measurement=measurement)
 
-    def export(
-        self,
-        dir,
-        measurement: str,
-        starttime: datetime,
-        endtime: datetime,
-        condition: str = "",
-    ):
+    def export(self, dir, measurement: str, starttime: datetime, endtime: datetime, condition: str = ""):
         """
         导出数据
         :param db: 数据库名称
@@ -691,15 +492,7 @@ class InfluxDBClient(Client):
         :param condition: 条件
         :returns path
         """
-        return export(
-            self,
-            dir=dir,
-            db=self._database,
-            measurement=measurement,
-            starttime=starttime,
-            endtime=endtime,
-            condition=condition,
-        )
+        return export(self, dir=dir, db=self._database, measurement=measurement, starttime=starttime, endtime=endtime, condition=condition)
 
     def list_lines(self, dir: str, multi_level=False):
         """
@@ -723,13 +516,9 @@ class InfluxDBClient(Client):
             password=conf["password"] if "password" in conf else "",
             database=conf["db"],
             gzip=conf["gzip"] if "gzip" in conf else True,
-            retention_policy=(
-                conf["retentionPolicy"] if "retentionPolicy" in conf else None
-            ),
+            retention_policy=(conf["retentionPolicy"] if "retentionPolicy" in conf else None),
             precision=Precision[conf["precision"]] if "precision" in conf else None,
-            consistency=(
-                Consistency[conf["consistency"]] if "consistency" in conf else None
-            ),
+            consistency=(Consistency[conf["consistency"]] if "consistency" in conf else None),
         )
         client.create_database(client._database)  # 创建数据库
         return client
@@ -746,8 +535,10 @@ class InfluxDBClient(Client):
         files = IO.list_files(dir=dir, multi_level=multi_level)
         return [f for f in files if f.endswith(".line")]
 
+
 class Point:
     """点数据"""
+
     def __init__(self, measurement: str = None, time: float = None, tags=None, fields=None):
         """
         初始化方法，用于创建一个新的测量数据点对象
@@ -766,7 +557,7 @@ class Point:
 
 def _msgpack_parse_hook(code, data):
     if code == 5:
-        (epoch_s, epoch_ns) = struct.unpack(">QI", data)
+        epoch_s, epoch_ns = struct.unpack(">QI", data)
         timestamp = datetime.datetime.utcfromtimestamp(epoch_s)
         timestamp += datetime.timedelta(microseconds=(epoch_ns / 1000))
         return timestamp.isoformat() + "Z"
@@ -776,13 +567,7 @@ def _msgpack_parse_hook(code, data):
 class LineProtocol:
     """行协议数据包"""
 
-    def __init__(
-        self,
-        measurement: str = None,
-        timestamp: float = None,
-        tags=None,
-        fields=None,
-    ):
+    def __init__(self, measurement: str = None, timestamp: float = None, tags=None, fields=None):
         if fields is None:
             fields = dict({})
         if tags is None:
@@ -838,9 +623,7 @@ class LineProtocol:
                             if _str == "" or _str == " ":
                                 continue
                             splits = _str.split("=")
-                            lp.fields[splits[0]] = LineProtocol._parse_value(
-                                splits[1]
-                            )  # 待解析
+                            lp.fields[splits[0]] = LineProtocol._parse_value(splits[1])  # 待解析
                         elif stage == 3:
                             lp.time = float(line[start_at : len(line)])
                         stage = stage + (1 if ch == " " else 0)
@@ -880,21 +663,9 @@ class LineProtocol:
         转换为行协议文本
         """
         tag_keys = sorted(self.tags.keys())
-        tag = ",".join(
-            [
-                f"{key}={self.tags[key]}"
-                for key in tag_keys
-                if self.tags[key] is not None
-            ]
-        )
+        tag = ",".join([f"{key}={self.tags[key]}" for key in tag_keys if self.tags[key] is not None])
         fields_keys = sorted(self.fields.keys())
-        field = ",".join(
-            [
-                f"{key}={self._to_value(key, self.fields[key])}"
-                for key in fields_keys
-                if self.fields[key] is not None
-            ]
-        )
+        field = ",".join([f"{key}={self._to_value(key, self.fields[key])}" for key in fields_keys if self.fields[key] is not None])
         return f"{self.measurement},{tag} {field} {int(self.time * 10 ** 9)}"
 
     @staticmethod
@@ -954,12 +725,7 @@ def get_points(result, tag_keys: list[str] = None, tag_value_none=False) -> list
     def _handle(point, series, columns, values):
         return points.append(point)
 
-    parse_points(
-        result=result,
-        tag_keys=tag_keys,
-        tag_value_none=tag_value_none,
-        handle=_handle,
-    )
+    parse_points(result=result, tag_keys=tag_keys, tag_value_none=tag_value_none, handle=_handle)
     return points
 
 
@@ -971,11 +737,7 @@ def _point_handle(handle, r, tag_keys: list[str], tag_value_none=True):
             columns = series["columns"]
             for values in series["values"]:
                 i = 0
-                point = Point(measurement=series["name"],
-                              time=float(datetime.datetime.fromisoformat(values[0].replace("Z", "+00:00")).timestamp()),
-                              tags=series["tags"] if "tags" in series else dict({}),
-                              fields= dict({}),
-                              )
+                point = Point(measurement=series["name"], time=float(datetime.datetime.fromisoformat(values[0].replace("Z", "+00:00")).timestamp()), tags=series["tags"] if "tags" in series else dict({}), fields=dict({}))
                 for col in columns:
                     if tag_keys is not None and col in tag_keys:
                         point.tags.setdefault(col, values[i])
@@ -1028,12 +790,7 @@ def show_measurements(client: InfluxDBClient, db: str):
     return measurements
 
 
-def show_field_keys(
-    client: InfluxDBClient,
-    db: str = None,
-    retention_policy=None,
-    measurement: str = None,
-):
+def show_field_keys(client: InfluxDBClient, db: str = None, retention_policy=None, measurement: str = None):
     """
     查询所有的测量表
     :param client: 客户端
@@ -1042,21 +799,14 @@ def show_field_keys(
     :param measurement: 测量表
     :returns [{'fieldKey': 'deviceId', 'fieldType': 'string'}, {'fieldKey': 'hr', 'fieldType': 'integer'}, {'fieldKey': 'simulate', 'fieldType': 'boolean'}]
     """
-    retention_policy = (
-        '"' + retention_policy + '".' if retention_policy is not None else ""
-    )
+    retention_policy = '"' + retention_policy + '".' if retention_policy is not None else ""
     sql = f'SHOW FIELD KEYS FROM {retention_policy}"{measurement}"'
     result = client.query(query=sql, database=db)
     values = [v for r in result for v in r]
     return values
 
 
-def show_tag_keys(
-    client: InfluxDBClient,
-    db: str = None,
-    retention_policy=None,
-    measurement: str = None,
-):
+def show_tag_keys(client: InfluxDBClient, db: str = None, retention_policy=None, measurement: str = None):
     """
     查询测量表tag的键
     :param client: 客户端
@@ -1066,22 +816,14 @@ def show_tag_keys(
     :param tag_key: 字段
     :returns ['data_type', 'device_id', 'org_id', 'patient_id', 'person_id', 'person_zid']
     """
-    retention_policy = (
-        '"' + retention_policy + '".' if retention_policy is not None else ""
-    )
+    retention_policy = '"' + retention_policy + '".' if retention_policy is not None else ""
     sql = f'SHOW TAG KEYS FROM {retention_policy}"{measurement}"'
     result = client.query(query=sql, database=db)
     values = [v["tagKey"] for r in result for v in r]
     return values
 
 
-def show_tag_values(
-    client: InfluxDBClient,
-    db: str = None,
-    retention_policy=None,
-    measurement: str = None,
-    tag_key: str = None,
-):
+def show_tag_values(client: InfluxDBClient, db: str = None, retention_policy=None, measurement: str = None, tag_key: str = None):
     """
     查询测量表tag的值
     :param client: 客户端
@@ -1091,23 +833,14 @@ def show_tag_values(
     :param tag_key: 字段
     :returns ['00000002', '00000004', '01000461', '01000856', '01000923']
     """
-    retention_policy = (
-        '"' + retention_policy + '".' if retention_policy is not None else ""
-    )
-    sql = (
-        f'SHOW TAG VALUES FROM {retention_policy}"{measurement}" WITH KEY = "{tag_key}"'
-    )
+    retention_policy = '"' + retention_policy + '".' if retention_policy is not None else ""
+    sql = f'SHOW TAG VALUES FROM {retention_policy}"{measurement}" WITH KEY = "{tag_key}"'
     result = client.query(query=sql, database=db)
     values = [v["value"] for r in result for v in r]
     return values
 
 
-def show_tag_key_values(
-    client: InfluxDBClient,
-    db: str = None,
-    retention_policy=None,
-    measurement: str = None,
-):
+def show_tag_key_values(client: InfluxDBClient, db: str = None, retention_policy=None, measurement: str = None):
     """
     查询测量表tag value值
     :param client: 客户端
@@ -1123,15 +856,7 @@ def show_tag_key_values(
     return kvs
 
 
-def export(
-    client: InfluxDBClient,
-    dir,
-    db: str = None,
-    measurement: str = None,
-    starttime: datetime = None,
-    endtime: datetime = None,
-    condition: str = "",
-):
+def export(client: InfluxDBClient, dir, db: str = None, measurement: str = None, starttime: datetime = None, endtime: datetime = None, condition: str = ""):
     """
     导出数据
     :param client: 客户端
@@ -1143,27 +868,15 @@ def export(
     """
     if measurement is None:
         raise Exception("measurement 不能为空！")
-    st = (
-        starttime.astimezone(pytz.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        if starttime
-        else None
-    )
-    et = (
-        endtime.astimezone(pytz.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if endtime else None
-    )
+    st = starttime.astimezone(pytz.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if starttime else None
+    et = endtime.astimezone(pytz.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if endtime else None
     condition = "" if condition is None else condition
     clause_st = f"time >= '{st}'" if st else ""
     clause_et = f"AND time <= '{et}'" if et else ""
     sql = f"SELECT * FROM {measurement} WHERE {clause_st} {clause_et} {condition}"
     keys = client.show_tag_keys(measurement=measurement)
     log.debug(f"sql =>: {sql}, keys =>: {keys}")
-    result = client.query(
-        query=sql,
-        database=db,
-        chunked=True,
-        chunk_size=100,
-        method="POST",
-    )
+    result = client.query(query=sql, database=db, chunked=True, chunk_size=100, method="POST")
     line_file = f"{dir}/{measurement}.line"
     with open(line_file, mode="w+", encoding="utf-8", newline="\n") as f:
 
@@ -1186,14 +899,7 @@ def export(
         return None
 
 
-def count_info(
-    client,
-    table: str,
-    field: str,
-    condition: str,
-    starttime: float | datetime.datetime,
-    endtime: float | datetime.datetime,
-):
+def count_info(client, table: str, field: str, condition: str, starttime: float | datetime.datetime, endtime: float | datetime.datetime):
     """
     统计信息
     :param client: influxdb客户端
@@ -1204,24 +910,11 @@ def count_info(
     :param endtime: 结束时间
     :return: 返回统计的信息
     """
-    suffix = (
-        f"FROM {table} WHERE time > '{dateutils.fmtutc(starttime)}' AND time <= '{dateutils.fmtutc(endtime)}'"
-        f"{'' if condition is None else f' {condition.strip()}'};"
-    )
-    sql = (
-        f"SELECT COUNT({field}) AS count {suffix}"
-        f"\nSELECT first({field}) AS start_time {suffix}"
-        f"\nSELECT last({field}) AS end_time {suffix}"
-    )
+    suffix = f"FROM {table} WHERE time > '{dateutils.fmtutc(starttime)}' AND time <= '{dateutils.fmtutc(endtime)}'" f"{'' if condition is None else f' {condition.strip()}'};"
+    sql = f"SELECT COUNT({field}) AS count {suffix}" f"\nSELECT first({field}) AS start_time {suffix}" f"\nSELECT last({field}) AS end_time {suffix}"
     log.info(f"sql --> {sql}")
     points = get_points(client.query(sql))
-    info = {
-        "count": 0,
-        "start_time": None,
-        "end_time": None,
-        "table": table,
-        "sql": sql,
-    }
+    info = {"count": 0, "start_time": None, "end_time": None, "table": table, "sql": sql}
     for point in points:
         fields = point.fields
         if "count" in fields:

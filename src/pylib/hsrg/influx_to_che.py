@@ -5,7 +5,7 @@ from .. import logger, binary, IO, influx
 log = logger.get_logger()
 
 
-class ChePacket(object):
+class ChePacket:
     time: float
     """ 时间(毫秒) """
     package_sn: int
@@ -109,12 +109,8 @@ class ChePacket(object):
 def to_bytes(cp: ChePacket) -> list[int] | bytes | bytearray:
     data = [0] * 576
 
-    binary.arraycopy(
-        binary.number_to_bytes(int(cp.package_sn), 4), 0, data, 0, 4
-    )  # 包序号, 0-3
-    binary.arraycopy(
-        binary.number_to_bytes(int(cp.time), 4), 0, data, 4, 4
-    )  # 时间, 4-9, 忽略时间的后2个字节
+    binary.arraycopy(binary.number_to_bytes(int(cp.package_sn), 4), 0, data, 0, 4)  # 包序号, 0-3
+    binary.arraycopy(binary.number_to_bytes(int(cp.time), 4), 0, data, 4, 4)  # 时间, 4-9, 忽略时间的后2个字节
     # 胸呼吸
     for i in range(len(cp.resp_points)):
         j = 10 + i * 2
@@ -148,9 +144,7 @@ def to_bytes(cp: ChePacket) -> list[int] | bytes | bytearray:
     # data[512] = # 参数高位 512
     data[513] = (cp.spo2_signal & 0xFF) if cp.spo2_signal else 0  # 血氧信号强度
     data[514] = (cp.resp_conn_state & 0xFF) if cp.resp_conn_state else 0  # 胸呼吸系数
-    data[515] = (
-        (cp.abdomina_conn_state & 0xFF) if cp.abdomina_conn_state else 0
-    )  # 腹呼吸系数
+    data[515] = (cp.abdomina_conn_state & 0xFF) if cp.abdomina_conn_state else 0  # 腹呼吸系数
     data[516] = (cp.temperature & 0xFF) if cp.temperature else 0  # 体温低位
     data[517] = (cp.spo2 & 0xFF) if cp.spo2 else 0  # 血氧饱和度
 

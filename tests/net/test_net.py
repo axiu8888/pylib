@@ -43,9 +43,7 @@ def test_tcpserver():
 
 def test_tcpclient():
     tl = net.TcpClientListener(log_level=logging.INFO)
-    client = net.TcpClient(
-        address=("127.0.0.1", 80), auto_connect=True, reconnect_interval=10, listener=tl
-    )
+    client = net.TcpClient(address=("127.0.0.1", 80), auto_connect=True, reconnect_interval=10, listener=tl)
     client.connect()
     while True:
         if client.is_connected():

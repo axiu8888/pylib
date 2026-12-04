@@ -17,6 +17,7 @@ def locking(func):
     def wrapper(self, *args, **kwargs):
         with self._lock:
             return func(self, *args, **kwargs)
+
     return wrapper
 
 
@@ -101,6 +102,7 @@ def start_expired(cache: TTLCache, period: int = 5, unit=looper.TimeUnit.SECONDS
         if len(_cache) > 0:
             for key in _cache.keys():
                 cache.unsafe_get(key)
+
     return expired_executor.schedule_at_fixed_rate(command=lambda: cache.locked(run), initial_delay=0, period=period, unit=unit)
 
 

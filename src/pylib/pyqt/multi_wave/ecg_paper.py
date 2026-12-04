@@ -28,17 +28,7 @@ def parse_color(c: str, alpha: int | None = None) -> QColor:
     return color
 
 
-def draw_ecg_paper(
-    painter: QPainter,
-    rect: CellRect,
-    px_per_second: float,
-    *,
-    paper_speed_cm_per_sec: float = 2.5,
-    show_mv_caliper: bool = True,
-    thin_color: str = "rgba(192,112,112,0.35)",
-    thick_color: str = "rgba(192,112,112,0.55)",
-    caliper_color: str = "#eeeeee",
-) -> None:
+def draw_ecg_paper(painter: QPainter, rect: CellRect, px_per_second: float, *, paper_speed_cm_per_sec: float = 2.5, show_mv_caliper: bool = True, thin_color: str = "rgba(192,112,112,0.35)", thick_color: str = "rgba(192,112,112,0.55)", caliper_color: str = "#eeeeee") -> None:
     """心电走纸逻辑网格：1 秒宽度 = px_per_second = paper_speed_cm 厘米。"""
     paper_speed = max(0.1, paper_speed_cm_per_sec)
     thin = parse_color(thin_color)

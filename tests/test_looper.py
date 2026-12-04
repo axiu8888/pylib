@@ -14,17 +14,14 @@ def test_main():
         log.info(f"[{dateutils.fmtnow()}] Task {name} executed with value {value}")
         return f"Result from {name}: {value}"
 
-
     def error_task():
         raise ValueError("This is a test error")
-
 
     def long_running_task(name, duration=2):
         log.info(f"[{dateutils.fmtnow()}] Long task {name} started")
         time.sleep(duration)
         log.info(f"[{dateutils.fmtnow()}] Long task {name} completed")
         return f"Long result from {name}"
-
 
     # 测试 submit 方法
     future1 = executor.submit(simple_task, "Submit-1", 42)
@@ -38,11 +35,7 @@ def test_main():
     future3 = executor.schedule(lambda: simple_task("Scheduled"), delay=1.0)
 
     # 测试周期性任务
-    future4 = executor.schedule_at_fixed_rate(
-        lambda: simple_task("Fixed-Rate"),
-        initial_delay=2.0,
-        period=1.0
-    )
+    future4 = executor.schedule_at_fixed_rate(lambda: simple_task("Fixed-Rate"), initial_delay=2.0, period=1.0)
 
     # 获取 submit 的结果
     try:
@@ -88,21 +81,22 @@ def test_TimeUnit():
     log.info(f"TimeUnit.WEEKS.to_second(60) -->: {looper.TimeUnit.WEEKS.to_second(1)}")
     ...
 
+
 def test_run():
 
     async def say(msg: str):
         log.info(f"from --> {msg}")
-        return f'say: {msg}'
+        return f"say: {msg}"
 
     result = looper.run(say("1你好")).result()
     log.info(f"result: {result}")
-
 
     result = looper.run_wait_for(say("2你好"))
     log.info(f"result: {result}")
 
     # time.sleep(1000)
     pass
+
 
 def test_loop_call_at():
     import asyncio
@@ -134,6 +128,5 @@ if __name__ == "__main__":
     # test_TimeUnit()
     # test_run()
     test_loop_call_at()
-
 
     pass

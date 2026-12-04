@@ -1,0 +1,14 @@
+[style]
+based_on_style = pep8
+
+# YAPF 没有"不限制行宽"的开关；给一个足够大的正数即可。
+# 注意：column_limit = 0 不是无限，YAPF 会除零崩溃（0.43.0 实测）。
+column_limit = 1024
+
+# 不在左括号后、第一个参数前换行，保持调用在一行
+split_before_first_argument = False
+split_before_dot = False
+coalesce_brackets = True
+
+# 备注：如果调用里写了尾随逗号，YAPF 的尾逗号启发式仍会强制拆成多行。
+# 想保持一行的调用请不要写尾随逗号；确实需要换行时自己用字符串拼接处理。

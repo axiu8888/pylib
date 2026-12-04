@@ -1,3 +1,3 @@
 from . import collector
-from . import collector_client
+from . import btcollector
 from . import influx_to_che

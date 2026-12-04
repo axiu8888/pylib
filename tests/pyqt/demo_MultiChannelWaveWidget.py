@@ -15,18 +15,7 @@ _SRC = _ROOT / "src"
 sys.path.insert(0, str(_SRC))
 
 from PySide6.QtCore import QObject, QTimer, Signal, Slot
-from PySide6.QtWidgets import (
-    QApplication,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QMainWindow,
-    QMessageBox,
-    QPushButton,
-    QSizePolicy,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from pylib import mqtt
 from pylib.core import utils
@@ -80,15 +69,7 @@ class ChannelStack(QWidget):
         # 心电稍高，其余均分
         stretch = {"ecg": 2, "chest": 1, "spo2": 1}
         for opt in channel_opts:
-            w = MultiChannelWaveWidget(
-                channels=[opt],
-                grid_rows=1,
-                grid_cols=1,
-                px_per_second=200,
-                zoom=0.5,
-                bg_color="#1a1a1a",
-                minimum_height=40,
-            )
+            w = MultiChannelWaveWidget(channels=[opt], grid_rows=1, grid_cols=1, px_per_second=200, zoom=0.5, bg_color="#1a1a1a", minimum_height=40)
             w.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
             layout.addWidget(w, stretch.get(opt.id, 1))
             self._waves[opt.id] = w
@@ -149,16 +130,7 @@ class DemoWindow(QMainWindow):
         bar.setSpacing(4)
         for w in (QLabel("Host"), self.host_edit, QLabel("Port"), self.port_edit, QLabel("Topic"), self.topic_edit):
             bar.addWidget(w)
-        for text, slot in [
-            ("连接", self.connect_mqtt),
-            ("断开", self.disconnect_mqtt),
-            ("暂停", self.toggle_pause),
-            ("清屏", self.wave.clear_all),
-            ("假数据", self.fill_fake),
-            ("−", self.zoom_out),
-            ("+", self.zoom_in),
-            ("复位", self.zoom_reset),
-        ]:
+        for text, slot in [("连接", self.connect_mqtt), ("断开", self.disconnect_mqtt), ("暂停", self.toggle_pause), ("清屏", self.wave.clear_all), ("假数据", self.fill_fake), ("−", self.zoom_out), ("+", self.zoom_in), ("复位", self.zoom_reset)]:
             b = QPushButton(text)
             b.setFixedHeight(28)
             b.clicked.connect(slot)
@@ -194,13 +166,7 @@ class DemoWindow(QMainWindow):
             return
         topic = self.topic_edit.text().strip() or "hardware/01001642"
         try:
-            self._client = mqtt.MQTTClient(
-                host=host,
-                port=port,
-                client_id=f"pywave_{utils.uuid()[0:8]}",
-                auto_connect=True,
-                reconnect_interval=5,
-            )
+            self._client = mqtt.MQTTClient(host=host, port=port, client_id=f"pywave_{utils.uuid()[0:8]}", auto_connect=True, reconnect_interval=5)
             self._listener = _ZCenterListener(self._bus, topic)
             self._client.add_listener(self._listener)
             self._client.connect()
@@ -259,10 +225,7 @@ class DemoWindow(QMainWindow):
                     v -= 40
                 ecg.append(v)
             resp = [512 + math.sin(t / 8) * 80]
-            spo2 = [
-                max(0, min(100, round(50 + math.sin(t / 2.0) * 35))),
-                max(0, min(100, round(50 + math.sin((t + 0.5) / 2.0) * 35))),
-            ]
+            spo2 = [max(0, min(100, round(50 + math.sin(t / 2.0) * 35))), max(0, min(100, round(50 + math.sin((t + 0.5) / 2.0) * 35)))]
             self.wave.add_samples("ecg", ecg)
             self.wave.add_samples("chest", resp)
             self.wave.add_samples("spo2", spo2)

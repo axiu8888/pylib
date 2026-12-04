@@ -2,9 +2,9 @@ import logging
 
 from src.pylib import serialport
 
-
 log = serialport.log
 log.setLevel(logging.DEBUG)
+
 
 def test1():
     def callback(ser, data):
@@ -28,7 +28,7 @@ def test3():
     pass
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     print("\n")
 
     # test1()

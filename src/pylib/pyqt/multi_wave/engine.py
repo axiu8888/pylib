@@ -173,11 +173,7 @@ class MultiWaveEngine:
             return False
 
         now = time.time() * 1000.0
-        interval = (
-            float(frame_interval_ms)
-            if frame_interval_ms is not None and frame_interval_ms > 0
-            else float(self.draw_interval_ms)
-        )
+        interval = float(frame_interval_ms) if frame_interval_ms is not None and frame_interval_ms > 0 else float(self.draw_interval_ms)
         # 单列时行数始终等于通道数，避免 grid_rows 过小把后面的通道裁掉
         if self.grid_cols <= 1:
             self.grid_rows = max(1, len(self._channels))
@@ -196,11 +192,7 @@ class MultiWaveEngine:
             pace_need = math.ceil(ch.draw_sample_rate * 3) + 16
             ch.ensure_capacity(max(need, pace_need))
 
-            if (
-                self.clear_overtime_ms > 0
-                and ch.last_sample_at_ms > 0
-                and now - ch.last_sample_at_ms > self.clear_overtime_ms
-            ):
+            if self.clear_overtime_ms > 0 and ch.last_sample_at_ms > 0 and now - ch.last_sample_at_ms > self.clear_overtime_ms:
                 ch.clear()
                 buf = self._obtain_offscreen(ch, wr.w, wr.h)
                 buf.image.fill(Qt.GlobalColor.transparent)
@@ -245,30 +237,18 @@ class MultiWaveEngine:
             font.setPixelSize(max(11, int(round(13 * dpr))))
             painter.setFont(font)
             label = ch.label if ch.total_written > 0 else f"{ch.label}  (no data)"
-            painter.drawText(
-                QPointF(sx + 6 * dpr, sy + self.label_height * 0.72 * dpr),
-                label,
-            )
+            painter.drawText(QPointF(sx + 6 * dpr, sy + self.label_height * 0.72 * dpr), label)
 
             if ch.ecg_paper:
                 phys_wr = CellRect(wr.x * dpr, wr.y * dpr, wr.w * dpr, wr.h * dpr)
-                draw_ecg_paper(
-                    painter,
-                    phys_wr,
-                    pps * dpr,
-                    paper_speed_cm_per_sec=ch.paper_speed_cm_per_sec,
-                    show_mv_caliper=ch.show_mv_caliper,
-                )
+                draw_ecg_paper(painter, phys_wr, pps * dpr, paper_speed_cm_per_sec=ch.paper_speed_cm_per_sec, show_mv_caliper=ch.show_mv_caliper)
                 # 透明擦除：中线在纸上、波形下，与 1mV 底边同高
                 if wr.h > 2:
                     pen = QPen(QColor(255, 255, 255, 32))
                     pen.setWidthF(max(1.0, dpr))
                     painter.setPen(pen)
                     cy = (wr.y + wr.h / 2.0) * dpr + 0.5
-                    painter.drawLine(
-                        QPointF(wr.x * dpr, cy),
-                        QPointF((wr.x + wr.w) * dpr, cy),
-                    )
+                    painter.drawLine(QPointF(wr.x * dpr, cy), QPointF((wr.x + wr.w) * dpr, cy))
 
             buf = self._offscreens.get(ch.id)
             if buf is not None:
@@ -281,10 +261,7 @@ class MultiWaveEngine:
                 pen.setWidthF(max(1.0, dpr))
                 painter.setPen(pen)
                 cy = (wr.y + wr.h / 2.0) * dpr + 0.5
-                painter.drawLine(
-                    QPointF(wr.x * dpr, cy),
-                    QPointF((wr.x + wr.w) * dpr, cy),
-                )
+                painter.drawLine(QPointF(wr.x * dpr, cy), QPointF((wr.x + wr.w) * dpr, cy))
 
         painter.end()
         return True
@@ -309,20 +286,10 @@ class MultiWaveEngine:
         cell_h = usable_h / rows
         row = index // cols
         col = index % cols
-        return CellRect(
-            x=pad + col * (cell_w + gap),
-            y=pad + row * (cell_h + gap),
-            w=cell_w,
-            h=cell_h,
-        )
+        return CellRect(x=pad + col * (cell_w + gap), y=pad + row * (cell_h + gap), w=cell_w, h=cell_h)
 
     def _wave_rect(self, cell: CellRect) -> CellRect:
-        return CellRect(
-            x=cell.x,
-            y=cell.y + self.label_height,
-            w=cell.w,
-            h=max(1.0, cell.h - self.label_height),
-        )
+        return CellRect(x=cell.x, y=cell.y + self.label_height, w=cell.w, h=max(1.0, cell.h - self.label_height))
 
     def _obtain_offscreen(self, ch: WaveChannel, w: float, h: float) -> _OffscreenBuf:
         css_w = max(1, int(round(w)))
@@ -330,13 +297,7 @@ class MultiWaveEngine:
         iw = max(1, int(round(css_w * self._dpr)))
         ih = max(1, int(round(css_h * self._dpr)))
         buf = self._offscreens.get(ch.id)
-        if (
-            buf is None
-            or buf.image.width() != iw
-            or buf.image.height() != ih
-            or buf.css_w != css_w
-            or buf.css_h != css_h
-        ):
+        if buf is None or buf.image.width() != iw or buf.image.height() != ih or buf.css_w != css_w or buf.css_h != css_h:
             img = QImage(iw, ih, QImage.Format.Format_ARGB32)
             img.fill(Qt.GlobalColor.transparent)
             buf = _OffscreenBuf(image=img, css_w=css_w, css_h=css_h)
@@ -472,24 +433,11 @@ class MultiWaveEngine:
                 return ch.map_y_fixed_clamped(sample, center_y, pps, self.zoom, height)
             return max(0.0, min(height, height - ((sample - y_min) / y_range) * height))
 
-        pts = [
-            QPointF(
-                (width - (len(samples) - 1 - i) * dx) * dpr,
-                map_y(sample) * dpr,
-            )
-            for i, sample in enumerate(samples)
-        ]
+        pts = [QPointF((width - (len(samples) - 1 - i) * dx) * dpr, map_y(sample) * dpr) for i, sample in enumerate(samples)]
         self._stroke_wave_points(p, pen, pts)
         p.end()
 
-    def _draw_sweep(
-        self,
-        buf: _OffscreenBuf,
-        ch: WaveChannel,
-        dx: float,
-        max_points: int,
-        pps: float,
-    ) -> None:
+    def _draw_sweep(self, buf: _OffscreenBuf, ch: WaveChannel, dx: float, max_points: int, pps: float) -> None:
         dpr = self._dpr
         width, height = float(buf.css_w), float(buf.css_h)
         samples = ch.drain_undrawn(max_points)

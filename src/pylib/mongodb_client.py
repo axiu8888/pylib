@@ -1,5 +1,4 @@
 import pymongo
-from Demos.win32ts_logoff_disconnected import username
 
 
 def connect(config):
@@ -13,10 +12,5 @@ def connect(config):
     """
 
     get_value = lambda key, dv: config[key] if key in config else dv
-    client = pymongo.MongoClient(
-        host=get_value("host", "127.0.0.1"),
-        port=int(get_value("port", 27017)),
-        username=get_value("username", None),
-        password=get_value("password", None),
-    )
+    client = pymongo.MongoClient(host=get_value("host", "127.0.0.1"), port=int(get_value("port", 27017)), username=get_value("username", None), password=get_value("password", None))
     return client

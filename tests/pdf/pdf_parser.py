@@ -7,8 +7,9 @@ log = logger.get_logger()
 
 def parse_PyPDF2(pdfpath: str):
     import PyPDF2
+
     # 打开PDF文件
-    with open(pdfpath, 'rb') as file:
+    with open(pdfpath, "rb") as file:
         # 创建PDF阅读器对象
         pdf_reader = PyPDF2.PdfReader(file)
         # 获取第一页
@@ -47,17 +48,18 @@ def parse_PyPDF2(pdfpath: str):
             return None
 
         test_info = {
-            'recordId': None,
-            'personName': parse_value(find(lines, '名字'), done=lambda v1, v2, v3: v3.split('ID1')[0]),
-            'birthday': parse_value(find(lines, '出生日期'), done=lambda v1, v2, v3: dateutils.parse(v3.split('ID2')[0].strip(), "%Y/%m/%d")),
-            'gender': parse_value(find(lines, '性别'), done=lambda v1, v2, v3: v3.split('年龄')[0]),
-            'height': parse_value(find(lines, '身高(cm)'), done=lambda v1, v2, v3: float(v3.strip())),
-            'weight': parse_value(find(lines, '体重(kg)'), done=lambda v1, v2, v3: float(v3.split('身高')[0].strip())),
-            'testId': parse_value(find(lines, 'ID1'), done=lambda v1, v2, v3: v3.split('性别')[0].replace('--', '').strip()),
-            'testDate': parse_value(find(lines, '访问日期'), done=lambda v1, v2, v3: dateutils.parse(v3.strip(), "%Y/%m/%d")),
+            "recordId": None,
+            "personName": parse_value(find(lines, "名字"), done=lambda v1, v2, v3: v3.split("ID1")[0]),
+            "birthday": parse_value(find(lines, "出生日期"), done=lambda v1, v2, v3: dateutils.parse(v3.split("ID2")[0].strip(), "%Y/%m/%d")),
+            "gender": parse_value(find(lines, "性别"), done=lambda v1, v2, v3: v3.split("年龄")[0]),
+            "height": parse_value(find(lines, "身高(cm)"), done=lambda v1, v2, v3: float(v3.strip())),
+            "weight": parse_value(find(lines, "体重(kg)"), done=lambda v1, v2, v3: float(v3.split("身高")[0].strip())),
+            "testId": parse_value(find(lines, "ID1"), done=lambda v1, v2, v3: v3.split("性别")[0].replace("--", "").strip()),
+            "testDate": parse_value(find(lines, "访问日期"), done=lambda v1, v2, v3: dateutils.parse(v3.strip(), "%Y/%m/%d")),
         }
         log.info(f"test_info -->: {JsonEncoder.dumps(test_info)}")
         return test_info
+
 
 def parse_pdfplumber(pdfpath: str):
     import pdfplumber
@@ -96,6 +98,7 @@ def parse_pdfminer_six(pdfpath: str):
                 log.info(element.get_text())
     pass
 
+
 def parse_fitz(pdfpath: str):
     import fitz  # PyMuPDF
 
@@ -120,7 +123,7 @@ def parse_fitz(pdfpath: str):
 
 
 def test():
-    pdfpath = f'{os.getcwd()}/data/2__打印.pdf'
+    pdfpath = f"{os.getcwd()}/data/2__打印.pdf"
     parse_PyPDF2(pdfpath)
     # parse_pdfplumber(pdfpath)
     # parse_pdfminer_six(pdfpath)
@@ -139,6 +142,7 @@ def extract_text_from_pdf(pdf_path: str):
         str: 提取的文本内容
     """
     from PyPDF2 import PdfReader
+
     try:
         log.info(f"开始提取PDF文本: {pdf_path}")
         reader = PdfReader(pdf_path)
@@ -162,7 +166,8 @@ def test2():
     log.info(f" --> \n\n{content}\n\n")
     pass
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
 
     # pip install PyPDF2 pdfplumber pdfminer.six pymupdf
 

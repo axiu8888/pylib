@@ -1,11 +1,11 @@
 from typing import Any
 
-import pymysql
 import psycopg2
+import pymysql
 from psycopg2 import sql
 
-from .core import singleton
 from . import logger
+from .core import singleton
 
 log = logger.get_logger()
 
@@ -15,14 +15,7 @@ def connect_postgresql(conf: dict, **kwargs: Any):
     连接 postgresql 数据库
     :param conf: 配置： host、port、username、password、db
     """
-    return psycopg2.connect(
-        host=conf["host"],
-        port=conf["port"],
-        user=conf["username"],
-        password=conf["password"],
-        dbname=conf["db"],
-        **kwargs,
-    )
+    return psycopg2.connect(host=conf["host"], port=conf["port"], user=conf["username"], password=conf["password"], dbname=conf["db"], **kwargs)
 
 
 def connect_mysql(conf: dict, **kwargs: Any):
@@ -30,14 +23,7 @@ def connect_mysql(conf: dict, **kwargs: Any):
     连接 mysql 数据库
     :param conf: 配置： host、port、username、password、db
     """
-    return pymysql.connect(
-        host=conf["host"],
-        port=conf["port"],
-        user=conf["username"],
-        password=conf["password"],
-        database=conf["db"],
-        **kwargs,
-    )
+    return pymysql.connect(host=conf["host"], port=conf["port"], user=conf["username"], password=conf["password"], database=conf["db"], **kwargs)
     # import mysql.connector
     # return mysql.connector.connect(
     #     host=conf['host'],
@@ -90,14 +76,7 @@ def count(conn, command: str):
     return arr[0] if len(arr) == 1 else arr
 
 
-def insert_or_update(
-    conn,
-    table: str,
-    records: list[object],
-    primary_key: str = "id",
-    auto_commit=True,
-    auto_close=True,
-):
+def insert_or_update(conn, table: str, records: list[object], primary_key: str = "id", auto_commit=True, auto_close=True):
     """
     数据库插入或更新
     :param conn: 连接（MySQL 或 PostgreSQL）
@@ -120,11 +99,7 @@ def insert_or_update(
             values = [record[name] for name in record]
             placeholder = ["%s" for field in record]
             if isinstance(conn, pymysql.Connection):
-                update_fields = [
-                    f"{field} = VALUES({field})"
-                    for field in record
-                    if field != primary_key
-                ]
+                update_fields = [f"{field} = VALUES({field})" for field in record if field != primary_key]
                 insert_sql = f"""INSERT INTO {table} ({", ".join(fields)}) VALUES ({', '.join(placeholder)}) ON DUPLICATE KEY UPDATE {", ".join(update_fields)};"""
                 log.debug(insert_sql)
                 cur.execute(insert_sql, values)
@@ -144,9 +119,7 @@ def insert_or_update(
     pass
 
 
-def execute(
-    conn, command: str, handle=None, fetchall=False, auto_commit=False, auto_close=True
-):
+def execute(conn, command: str, handle=None, fetchall=False, auto_commit=False, auto_close=True):
     """
     执行SQL
     :param conn: 连接（MySQL 或 PostgreSQL）
@@ -190,9 +163,7 @@ def execute_sql(conn, command: str):
     :return: 返回结果
     """
     try:
-        return execute(
-            conn=conn, command=command, auto_commit=True, handle=None, fetchall=False
-        )
+        return execute(conn=conn, command=command, auto_commit=True, handle=None, fetchall=False)
     except Exception as e:
         log.warn(f"exec error, sql: {command}")
         raise e
@@ -215,9 +186,7 @@ def parse_cmd_query(lines: list[str]):
             values = [v.strip() for v in line.split(" | ")]
             record = {}
             for j, header in enumerate(headers):
-                record[header] = (
-                    values[j] if j < len(values) and len(values[j]) > 0 else None
-                )
+                record[header] = values[j] if j < len(values) and len(values[j]) > 0 else None
             records.append(record)
     return records
 
@@ -230,30 +199,24 @@ def pg_table_comment_sql(table, comment):
 postgresql 表注释
 """
 
-pg_column_comment_sql = (
-    lambda table, column, comment: f"COMMENT ON COLUMN {table}.{column} IS '{comment}'"
-)
+pg_column_comment_sql = lambda table, column, comment: f"COMMENT ON COLUMN {table}.{column} IS '{comment}'"
 """
 postgresql 字段注释
 """
 
-pg_fk_comment_sql = (
-    lambda table, fk_name, comment: f"COMMENT ON CONSTRAIN {fk_name} ON {table} IS '{comment}'"
-)
+pg_fk_comment_sql = lambda table, fk_name, comment: f"COMMENT ON CONSTRAIN {fk_name} ON {table} IS '{comment}'"
 """
 postgresql 外键注释
 """
 
-pg_idx_comment_sql = (
-    lambda idx_name, comment: f"COMMENT ON INDEX {idx_name} IS '{comment}'"
-)
+pg_idx_comment_sql = lambda idx_name, comment: f"COMMENT ON INDEX {idx_name} IS '{comment}'"
 """
 postgresql 索引注释
 """
 
 
 @singleton
-class DbUtils(object):
+class DbUtils:
     """
     数据库操作
     """
@@ -292,15 +255,7 @@ class DbUtils(object):
         """
         return count(conn=conn, command=command)
 
-    def insert_or_update(
-        self,
-        conn,
-        table: str,
-        records: list[object],
-        primary_key: str = "id",
-        auto_commit=True,
-        auto_close=True,
-    ):
+    def insert_or_update(self, conn, table: str, records: list[object], primary_key: str = "id", auto_commit=True, auto_close=True):
         """
         数据库插入或更新
         :param conn: 连接（MySQL 或 PostgreSQL）
@@ -310,25 +265,10 @@ class DbUtils(object):
         :param auto_commit: 是否自动提交
         :param auto_close: 是否自动关闭
         """
-        insert_or_update(
-            conn=conn,
-            table=table,
-            records=records,
-            primary_key=primary_key,
-            auto_commit=auto_commit,
-            auto_close=auto_close,
-        )
+        insert_or_update(conn=conn, table=table, records=records, primary_key=primary_key, auto_commit=auto_commit, auto_close=auto_close)
         ...
 
-    def execute(
-        self,
-        conn,
-        command: str,
-        handle=None,
-        fetchall=False,
-        auto_commit=False,
-        auto_close=True,
-    ):
+    def execute(self, conn, command: str, handle=None, fetchall=False, auto_commit=False, auto_close=True):
         """
         执行SQL
         :param conn: 连接（MySQL 或 PostgreSQL）
@@ -337,14 +277,7 @@ class DbUtils(object):
         :param auto_close: 是否自动关闭
         :param handle: 结果处理
         """
-        execute(
-            conn=conn,
-            command=command,
-            handle=handle,
-            fetchall=fetchall,
-            auto_commit=auto_commit,
-            auto_close=auto_close,
-        )
+        execute(conn=conn, command=command, handle=handle, fetchall=fetchall, auto_commit=auto_commit, auto_close=auto_close)
 
     def execute_sql(self, conn, command: str):
         """
@@ -390,7 +323,7 @@ class DbUtils(object):
 
 
 @singleton
-class PostgresUtils(object):
+class PostgresUtils:
 
     def __init__(self): ...
 
@@ -440,17 +373,7 @@ class PostgresUtils(object):
         :return: 返回sql [创建表的SQL，注释的SQL]
         """
         columns_sql = ",\n\t".join([" ".join([c[0], c[1]]) for c in columns])
-        return [
-            f"CREATE TABLE IF NOT EXISTS {table}(\n\t{columns_sql}\n);",
-            ";\n".join(
-                [
-                    self.column_comment_sql(table, c[0], c[2])
-                    for c in columns
-                    if len(c) >= 3
-                ]
-            )
-            + ";",
-        ]
+        return [f"CREATE TABLE IF NOT EXISTS {table}(\n\t{columns_sql}\n);", ";\n".join([self.column_comment_sql(table, c[0], c[2]) for c in columns if len(c) >= 3]) + ";"]
 
 
 dbutils = DbUtils()

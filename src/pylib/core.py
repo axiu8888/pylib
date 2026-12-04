@@ -17,6 +17,7 @@ import uuid
 import warnings
 from functools import wraps
 from uuid import UUID
+
 from snowflake import SnowflakeGenerator
 
 from . import logger
@@ -24,7 +25,7 @@ from . import logger
 log = logger.get_logger()
 
 
-class singleton(object):
+class singleton:
     """
     单例注解
     """
@@ -66,7 +67,7 @@ class PlatformUtils:
 
 
 @singleton
-class Utils(object):
+class Utils:
     def __init__(self):
         # self.debug = sys.flags.debug
         # 启动时是否携带 -0 ，如 python -0 xx.py --debug=False，如果是 -0 表示是不debug模式
@@ -79,14 +80,7 @@ class Utils(object):
     def run_cmd(self, cmd: str | list[str], cwd=None, env=None):
         try:
             # 创建进程
-            process = subprocess.Popen(
-                cmd,
-                cwd=cwd,
-                env=env,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-            )
+            process = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             # 获取输出和错误
             stdout, stderr = process.communicate()
             return_code = process.wait()
@@ -96,12 +90,7 @@ class Utils(object):
                     msg = stdout
                 elif len(stderr) > 0:
                     msg = stderr
-            return {
-                "code": return_code,
-                "success": return_code == 0,
-                "msg": msg,
-                "err": stderr,
-            }
+            return {"code": return_code, "success": return_code == 0, "msg": msg, "err": stderr}
         except Exception as e:
             raise e
 
@@ -134,9 +123,7 @@ class Utils(object):
         :param kwargs: 关键字
         :return: 返回执行的结果
         """
-        return self.try_catch(
-            fun, error_callback=lambda e: traceback.print_exc(), *args, **kwargs
-        )
+        return self.try_catch(fun, error_callback=lambda e: traceback.print_exc(), *args, **kwargs)
 
     def try_catch_log(self, fun, *args, **kwargs):
         """
@@ -146,9 +133,7 @@ class Utils(object):
         :param kwargs: 关键字
         :return: 返回执行的结果
         """
-        return self.try_catch(
-            fun, error_callback=lambda e: logging.exception(e), *args, **kwargs
-        )
+        return self.try_catch(fun, error_callback=lambda e: logging.exception(e), *args, **kwargs)
 
     def get_os_name(self):
         system = platform.system()
@@ -271,9 +256,7 @@ class Utils(object):
             conf_name = self.get_config_name(names, dev)
         return conf_name
 
-    def load_config(
-        self, names: str | list[str], encoding="utf-8", dev=False
-    ) -> configparser.ConfigParser | object:
+    def load_config(self, names: str | list[str], encoding="utf-8", dev=False) -> configparser.ConfigParser | object:
         """
         加载配置文件
         :param names: 配置文件
@@ -283,9 +266,7 @@ class Utils(object):
         """
         conf_name = self.get_selective_config_name(names, dev)
         if not os.path.exists(conf_name):
-            raise Exception(
-                f"缺少 {conf_name if isinstance(names, list) else ', '.join(names)} 配置文件"
-            )
+            raise Exception(f"缺少 {conf_name if isinstance(names, list) else ', '.join(names)} 配置文件")
         if conf_name.endswith(".json"):
             return JsonEncoder.load(conf_name, remove_comments=True)
         else:
@@ -307,17 +288,7 @@ class Utils(object):
             lines.append("\n")  # 添加空行分隔不同 Section
         return lines
 
-    def get_option(
-        self,
-        cfg: configparser.ConfigParser | object,
-        section: str,
-        option: str,
-        default_value=None,
-        global_section: str = "global",
-        global_option: str = None,
-        allow_empty: bool = True,
-        raw=True,
-    ):
+    def get_option(self, cfg: configparser.ConfigParser | object, section: str, option: str, default_value=None, global_section: str = "global", global_option: str = None, allow_empty: bool = True, raw=True):
         """
         获取配置
         :param cfg: 配置对象
@@ -330,11 +301,7 @@ class Utils(object):
         :param raw: 是否取原值
         :return: 返回读取的值或默认值
         """
-        global_option = (
-            global_option
-            if global_option is not None and len(global_option.strip()) > 0
-            else option
-        )
+        global_option = global_option if global_option is not None and len(global_option.strip()) > 0 else option
         if isinstance(cfg, configparser.ConfigParser):
             value = None
             if cfg.has_option(section, option):
@@ -350,17 +317,9 @@ class Utils(object):
                 return value
             return default_value
         else:
-            value = (
-                cfg[section][option]
-                if section in cfg and option in cfg[section]
-                else None
-            )
+            value = cfg[section][option] if section in cfg and option in cfg[section] else None
             if value is None:
-                value = (
-                    cfg[global_section][global_option]
-                    if global_section in cfg and global_option in cfg[global_section]
-                    else None
-                )
+                value = cfg[global_section][global_option] if global_section in cfg and global_option in cfg[global_section] else None
             return default_value if not allow_empty and value == "" else value
 
     def basic_token(self, username: str, password: str) -> str:
@@ -395,18 +354,14 @@ def deprecated(func):
 
     @wraps(func)
     def wrapper(*args, **kwargs):
-        warnings.warn(
-            f"函数 {func.__name__} 已过时，将在未来版本中移除",
-            category=DeprecationWarning,
-            stacklevel=2,
-        )
+        warnings.warn(f"函数 {func.__name__} 已过时，将在未来版本中移除", category=DeprecationWarning, stacklevel=2)
         return func(*args, **kwargs)
 
     return wrapper
 
 
 @singleton
-class ShutdownHook(object):
+class ShutdownHook:
     """结束的钩子"""
 
     def __init__(self):
@@ -428,29 +383,8 @@ class ShutdownHook(object):
 
 # 自定义 JSON 编码器处理 datetime 类型的对象
 class JsonEncoder(json.JSONEncoder):
-    def __init__(
-        self,
-        *,
-        skipkeys=False,
-        ensure_ascii=True,
-        check_circular=True,
-        allow_nan=True,
-        sort_keys=False,
-        indent=None,
-        separators=None,
-        default=None,
-        pattern="%Y-%m-%d %H:%M:%S",
-    ):
-        super().__init__(
-            skipkeys=skipkeys,
-            ensure_ascii=ensure_ascii,
-            check_circular=check_circular,
-            allow_nan=allow_nan,
-            sort_keys=sort_keys,
-            indent=indent,
-            separators=separators,
-            default=default,
-        )
+    def __init__(self, *, skipkeys=False, ensure_ascii=True, check_circular=True, allow_nan=True, sort_keys=False, indent=None, separators=None, default=None, pattern="%Y-%m-%d %H:%M:%S"):
+        super().__init__(skipkeys=skipkeys, ensure_ascii=ensure_ascii, check_circular=check_circular, allow_nan=allow_nan, sort_keys=sort_keys, indent=indent, separators=separators, default=default)
         self.pattern = pattern
 
     def default(self, obj):
@@ -477,63 +411,13 @@ class JsonEncoder(json.JSONEncoder):
             raise e
 
     @staticmethod
-    def dumps(
-        obj,
-        *,
-        skipkeys=False,
-        ensure_ascii=False,
-        check_circular=True,
-        allow_nan=True,
-        cls=None,
-        indent=4,
-        separators=(", ", ": "),
-        default=None,
-        sort_keys=False,
-        **kw,
-    ):
+    def dumps(obj, *, skipkeys=False, ensure_ascii=False, check_circular=True, allow_nan=True, cls=None, indent=4, separators=(", ", ": "), default=None, sort_keys=False, **kw):
         cls = JsonEncoder if cls is None else cls
-        return json.dumps(
-            obj,
-            skipkeys=skipkeys,
-            ensure_ascii=ensure_ascii,
-            check_circular=check_circular,
-            allow_nan=allow_nan,
-            cls=cls,
-            indent=indent,
-            separators=separators,
-            default=default,
-            sort_keys=sort_keys,
-            **kw,
-        )
+        return json.dumps(obj, skipkeys=skipkeys, ensure_ascii=ensure_ascii, check_circular=check_circular, allow_nan=allow_nan, cls=cls, indent=indent, separators=separators, default=default, sort_keys=sort_keys, **kw)
 
     @staticmethod
-    def dumps2(
-        obj,
-        *,
-        skipkeys=False,
-        ensure_ascii=False,
-        check_circular=True,
-        allow_nan=True,
-        cls=None,
-        indent=None,
-        separators=(",", ":"),
-        default=None,
-        sort_keys=False,
-        **kw,
-    ):
-        return JsonEncoder.dumps(
-            obj,
-            skipkeys=skipkeys,
-            ensure_ascii=ensure_ascii,
-            check_circular=check_circular,
-            allow_nan=allow_nan,
-            cls=cls,
-            indent=indent,
-            separators=separators,
-            default=default,
-            sort_keys=sort_keys,
-            **kw,
-        )
+    def dumps2(obj, *, skipkeys=False, ensure_ascii=False, check_circular=True, allow_nan=True, cls=None, indent=None, separators=(",", ":"), default=None, sort_keys=False, **kw):
+        return JsonEncoder.dumps(obj, skipkeys=skipkeys, ensure_ascii=ensure_ascii, check_circular=check_circular, allow_nan=allow_nan, cls=cls, indent=indent, separators=separators, default=default, sort_keys=sort_keys, **kw)
 
     @staticmethod
     def load(file: str, mode="r", encoding="utf-8", remove_comments: bool = False):

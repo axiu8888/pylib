@@ -7,29 +7,14 @@ import os.path
 import sys
 from logging import handlers
 
-global_fmt: str = (
-    "%(asctime)s [%(levelname)s] %(threadName)s [%(name)s] - %(filename)s:%(lineno)d -->: %(message)s"
-)
+global_fmt: str = "%(asctime)s [%(levelname)s] %(threadName)s [%(name)s] - %(filename)s:%(lineno)d -->: %(message)s"
 global_datefmt: str = "%Y-%m-%d %H:%M:%S.%f"
 global_level: int = logging.INFO
 __loggers__ = {}
 
 
-def basicConfig(
-        level: int = global_level,
-        format: str = global_fmt,
-        datefmt: str = global_datefmt,
-        filename: str = None,
-        encoding: str = "utf-8",
-):
-    logging.basicConfig(
-        level=level,
-        format=format,
-        datefmt=datefmt,
-        filename=filename,  # 日志文件路径
-        encoding=encoding,  #
-        filemode="a",  # 文件模式，'a' 表示追加模式，'w' 表示写入模式（覆盖）
-    )
+def basicConfig(level: int = global_level, format: str = global_fmt, datefmt: str = global_datefmt, filename: str = None, encoding: str = "utf-8"):
+    logging.basicConfig(level=level, format=format, datefmt=datefmt, filename=filename, encoding=encoding, filemode="a")  # 日志文件路径  #  # 文件模式，'a' 表示追加模式，'w' 表示写入模式（覆盖）
 
 
 class CustomHandler(logging.StreamHandler):
@@ -78,9 +63,7 @@ def __add_handler__(log: logging.Logger, filename: str, timed_rotating: bool):
     # 日志文件
     if filename:
         if timed_rotating:
-            file = handlers.TimedRotatingFileHandler(
-                filename=filename, when="D", interval=0, backupCount=4, encoding="utf-8"
-            )  # 往文件里写入#指定间隔时间自动生成文件的处理器
+            file = handlers.TimedRotatingFileHandler(filename=filename, when="D", interval=0, backupCount=4, encoding="utf-8")  # 往文件里写入#指定间隔时间自动生成文件的处理器
             file.suffix = "%Y-%m-%d"
             # 实例化TimedRotatingFileHandler
             # interval是时间间隔，backupCount是备份文件的个数，如果超过这个个数，就会自动删除，when是间隔的时间单位，单位有以下几种：
@@ -88,16 +71,12 @@ def __add_handler__(log: logging.Logger, filename: str, timed_rotating: bool):
             # midnight 每天凌晨
         else:
             file = CustomHandler(filename=filename)
-        file.setFormatter(
-            CustomFormatter(global_fmt, datefmt=global_datefmt)
-        )  # 使用自定义 Formatter
+        file.setFormatter(CustomFormatter(global_fmt, datefmt=global_datefmt))  # 使用自定义 Formatter
         log.addHandler(file)  # 添加自定义的处理器
     pass
 
 
-def __new__(
-        name: str = None, level: int = global_level, filename=None, timed_rotating=False
-) -> logging.Logger:
+def __new__(name: str = None, level: int = global_level, filename=None, timed_rotating=False) -> logging.Logger:
     log = logging.getLogger(name)
     log.setLevel(level)
     if log.handlers:
@@ -112,12 +91,7 @@ def __new__(
 
 def __handler_exception__(exctype, value, traceback):
     print("__handler_exception__", exctype, "\n")
-    get_logger().fatal(
-        "[%s] system has a Fatal Error",
-        (datetime.datetime.now()),
-        exc_info=value,
-        stack_info=traceback,
-    )
+    get_logger().fatal("[%s] system has a Fatal Error", (datetime.datetime.now()), exc_info=value, stack_info=traceback)
 
 
 sys.excepthook = __handler_exception__
@@ -167,9 +141,7 @@ def print(log: logging.Logger, level: int, msg: str) -> None:
 
 
 # 获取日志记录器
-def get_logger(
-        name: str = "root", level: int = global_level, filename=None, timed_rotating=False
-) -> logging.Logger | ILogger:
+def get_logger(name: str = "root", level: int = global_level, filename=None, timed_rotating=False) -> logging.Logger | ILogger:
     if name in __loggers__:
         log = __loggers__[name]
     else:
@@ -209,6 +181,7 @@ def setLogLevel(level: str, log: logging.Logger):
         log.setLevel(logging.CRITICAL)
     else:
         log.setLevel(logging.INFO)
+
 
 # 测试日志记录
 # log.info('start....')

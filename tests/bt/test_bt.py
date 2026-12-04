@@ -4,7 +4,7 @@ from bleak import BleakScanner, BleakGATTCharacteristic
 from paho.mqtt import client as paho_mqtt_client
 
 from src.pylib import logger, binary, looper, mqtt
-from src.pylib.hsrg import collector, collector_client, influx_to_che
+from src.pylib.hsrg import collector, btcollector
 
 log = logger.get_logger()
 
@@ -17,9 +17,7 @@ def test_collector():
     async def main():
         # (D8:46:1A:3F:AE:77, HSRG_11002551)
         mac = "D8:46:1A:3F:AE:77"
-        device = await BleakScanner.find_device_by_address(
-            mac, cb=dict(use_bdaddr=None), timeout=30.0
-        )
+        device = await BleakScanner.find_device_by_address(mac, cb=dict(use_bdaddr=None), timeout=30.0)
         log.info(f"扫描到设备，device --> {device}")
 
         def on_connect(client):
@@ -30,27 +28,12 @@ def test_collector():
             log.info(f"蓝牙设备【{client.address}】断开连接..., auto: {auto}")
             ...
 
-        def on_data_callback(
-            client: collector_client.Client,
-            ch: BleakGATTCharacteristic,
-            data: list[int] | bytearray,
-            device_id: str,
-            type: collector.PacketType,
-        ):
-            log.info(
-                f"on_data_callback, ch: {ch}, deviceId: {device_id}, data: {binary.bytes_to_hex(data)}"
-            )
+        def on_data_callback(client: btcollector.Client, ch: BleakGATTCharacteristic, data: list[int] | bytearray, device_id: str, type: collector.PacketType):
+            log.info(f"on_data_callback, ch: {ch}, deviceId: {device_id}, data: {binary.bytes_to_hex(data)}")
             mqtt_client.send(device_id=device_id, data=data)
             ...
 
-        client = collector_client.Client(
-            device=device,
-            timeout=3.0,
-            auto_reconnect=True,
-            on_connected_callback=on_connect,
-            on_disconnected_callback=on_disconnect,
-            on_data_callback=on_data_callback,
-        )
+        client = btcollector.Client(device=device, timeout=3.0, auto_reconnect=True, on_connected_callback=on_connect, on_disconnected_callback=on_disconnect, on_data_callback=on_data_callback)
 
         def feedback(msg: paho_mqtt_client.MQTTMessage):
             type = collector.parser.get_packet_type(msg.payload)

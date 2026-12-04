@@ -1,4 +1,4 @@
-from src.pylib import logger, db, mongodb_client, JsonEncoder
+from src.pylib import logger, mongodb_client
 
 log = logger.get_logger()
 

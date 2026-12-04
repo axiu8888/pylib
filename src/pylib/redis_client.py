@@ -68,11 +68,7 @@ def publish(client: redis.Redis, channel: str, message: str):
     pass
 
 
-def subscribe(
-    client: redis.Redis,
-    channel: str,
-    callback: Callable[[dict[str, str | bytes] | dict[str, str | None | bytes]], None],
-):
+def subscribe(client: redis.Redis, channel: str, callback: Callable[[dict[str, str | bytes] | dict[str, str | None | bytes]], None]):
     """
     订阅
     """

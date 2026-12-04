@@ -1,5 +1,3 @@
-
-
 from math import gcd
 
 import numpy as np
@@ -28,8 +26,8 @@ def resample(arr, target_len):
     if m == 1:
         return np.full(target_len, arr[0], dtype=float)
 
-    x_old = np.linspace(0, 1, m)            # 原数组的相对位置
-    x_new = np.linspace(0, 1, target_len)   # 目标相对位置
+    x_old = np.linspace(0, 1, m)  # 原数组的相对位置
+    x_new = np.linspace(0, 1, target_len)  # 目标相对位置
     return np.interp(x_new, x_old, arr)
 
 

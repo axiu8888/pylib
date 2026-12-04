@@ -1,5 +1,6 @@
 import json
 import os
+
 import matplotlib.pyplot as plt
 
 from src.pylib import logger, IO, JsonEncoder

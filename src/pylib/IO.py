@@ -250,6 +250,7 @@ def list_dirs(dir: str, multi_level: bool = False) -> list[str]:
     """
     return list_files(dir=dir, multi_level=multi_level, only_dir=True)
 
+
 def list_files(dir: str, multi_level: bool = False, only_file: bool = False, only_dir: bool = False) -> list[str]:
     """
     列出全部的子文件或目录
@@ -259,7 +260,8 @@ def list_files(dir: str, multi_level: bool = False, only_file: bool = False, onl
     :param only_dir: 仅目录
     :return: 返回列出的子文件
     """
-    if only_file and only_dir: raise Exception("only_file 和 only_dir 只能有一个是 true")
+    if only_file and only_dir:
+        raise Exception("only_file 和 only_dir 只能有一个是 true")
     if not os.path.isdir(dir):
         return []
     dir = filepath(dir)
@@ -276,9 +278,7 @@ def list_files(dir: str, multi_level: bool = False, only_file: bool = False, onl
     return [sf.replace("\\", "/").replace("//", "/") for sf in sub_files]
 
 
-def open_utf8(
-    file: str, auto_create: bool = False, mode="a+", encoding="utf-8", newline="\n"
-):
+def open_utf8(file: str, auto_create: bool = False, mode="wt+", encoding="utf-8", newline="\n"):
     """
     打开文件
     :param file: 文件
@@ -294,7 +294,7 @@ def write_file(filename: str, data, mode=None, encoding="utf-8", newline="\n"):
     写入文件
     :param filename: 文件
     :param data:  文件
-    :param mode:  模式 r、w、x、a、b、t、+
+    :param mode:  模式 r、w、x、a、b、t、+  （ Python 规定 r / w / a / x 必须且只能出现一个 ）
     :param encoding: 编码格式
     """
     newfile(filename)
@@ -313,7 +313,7 @@ def read_file(path: str, mode="rb+", encoding=None):
     """
     读取文件
     :param path: 文件路径
-    :param mode: 模式
+    :param mode: 模式 （ Python 规定 r / w / a / x 必须且只能出现一个 ）
         'r'       open for reading (default)
         'w'       open for writing, truncating the file first
         'x'       create a new file and open it for writing
@@ -424,13 +424,7 @@ def move(src: str, dest: str):
             shutil.move(src, dest)
 
 
-def split_file(
-    path: str,
-    encoding="utf-8",
-    max_size: int = 100 * (1024 << 10),
-    dest_dir: str = None,
-    newline="\n",
-):
+def split_file(path: str, encoding="utf-8", max_size: int = 100 * (1024 << 10), dest_dir: str = None, newline="\n"):
     """
     文件分隔板
     :param path: 文件全路径
@@ -452,9 +446,7 @@ def split_file(
                 if fw is None:
                     filename = get_filename(path)
                     suffix = get_suffix(filename)
-                    line_file = (
-                        f"{dest_dir}/{filename.replace(suffix, '')}__{index}{suffix}"
-                    )
+                    line_file = f"{dest_dir}/{filename.replace(suffix, '')}__{index}{suffix}"
                     index = index + 1
                     out_files.append(line_file)
                     newfile(line_file)
@@ -470,9 +462,7 @@ def split_file(
     return []
 
 
-def gzip_file(
-    src: str = None, dest_name: str = None, dest_dir: str = None, gzip_level=9
-):
+def gzip_file(src: str = None, dest_name: str = None, dest_dir: str = None, gzip_level=9):
     """
     对文件压缩
     :param src: 文件地址
@@ -526,9 +516,7 @@ def gzip(path: str = None, data: str = None, gzip_level=9):
                 shutil.copyfileobj(f_in, gzip_io)
             return gzip_io
         else:
-            with gzip.GzipFile(
-                fileobj=gzip_io, mode="wb", compresslevel=gzip_level
-            ) as gw:
+            with gzip.GzipFile(fileobj=gzip_io, mode="wb", compresslevel=gzip_level) as gw:
                 gw.write(data.encode("utf-8"))
             return gzip_io
     finally:
@@ -544,22 +532,12 @@ def zip(path: str, zip_name: str = None):
     """
     if os.path.isfile(path):
         suffix = get_suffix(path)
-        zip_name = (
-            filepath(
-                f"{get_parentdir(path)}/{get_filename(path).replace(suffix, '.zip')}"
-            )
-            if zip_name is None
-            else zip_name
-        )
+        zip_name = filepath(f"{get_parentdir(path)}/{get_filename(path).replace(suffix, '.zip')}") if zip_name is None else zip_name
         with zipfile.ZipFile(zip_name, "w") as zipf:
             zipf.write(path)
             return zip_name
     else:
-        zip_name = newfile(
-            filepath(f"{get_parentdir(path)}/{get_filename(path)}.zip")
-            if zip_name is None
-            else zip_name
-        )
+        zip_name = newfile(filepath(f"{get_parentdir(path)}/{get_filename(path)}.zip") if zip_name is None else zip_name)
         with zipfile.ZipFile(zip_name, "w", zipfile.ZIP_DEFLATED) as zipf:
             for root, dirs, files in os.walk(path):
                 for file in files:

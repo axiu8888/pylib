@@ -1,6 +1,6 @@
 import binascii
-import os
 import ctypes
+import os
 import platform
 
 import numpy as np
@@ -10,64 +10,44 @@ from src.pylib import IO, utils, JsonEncoder
 # 加载so
 os_name = platform.system()
 lib_name: str
-if os_name == 'Windows':
-    lib_name = IO.filepath(f'{os.getcwd()}/clib/AbnormalHr.dll').replace("/clib/clib", "/clib")
-elif os_name == 'Linux':
-    lib_name = IO.filepath(f'{os.getcwd()}/clib/libAbnormalHr.so').replace("/clib/clib", "/clib")
-elif os_name == 'Darwin':
+if os_name == "Windows":
+    lib_name = IO.filepath(f"{os.getcwd()}/clib/AbnormalHr.dll").replace("/clib/clib", "/clib")
+elif os_name == "Linux":
+    lib_name = IO.filepath(f"{os.getcwd()}/clib/libAbnormalHr.so").replace("/clib/clib", "/clib")
+elif os_name == "Darwin":
     raise Exception("不支持MacOS")
 
 lib = ctypes.cdll.LoadLibrary(lib_name)
 # 函数名
 func = lib.getHeartRate
 # 参数类型
-func.argtypes = [ctypes.c_int,
-                 ctypes.POINTER(ctypes.c_int),
-                 ctypes.POINTER(ctypes.c_int),
-                 ctypes.POINTER(ctypes.c_int),
-                 ctypes.POINTER(ctypes.c_int),
-                 ctypes.POINTER(ctypes.c_int),
-                 ctypes.POINTER(ctypes.c_int),
-                 ctypes.POINTER(ctypes.c_int),
-                 ctypes.POINTER(ctypes.c_int),
-                 ctypes.POINTER(ctypes.c_int),
-                 ctypes.POINTER(ctypes.c_int),
-                 ctypes.POINTER(ctypes.c_int),
-                 ctypes.POINTER(ctypes.c_int),
-                 ctypes.c_int,
-                 ctypes.c_bool * 12,
-                 ctypes.POINTER(ctypes.c_int),
-                 ctypes.POINTER(ctypes.c_int),
-                 ctypes.POINTER(ctypes.c_int),
-                 ctypes.POINTER(ctypes.c_int)
-                 ]
+func.argtypes = [
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.c_int,
+    ctypes.c_bool * 12,
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_int),
+]
 # 返回类型
 func.restype = ctypes.c_int
 
 
-
 class ParamOut:
-    def __init__(self,
-                 I: [],
-                 II: [],
-                 III: [],
-                 aVR: [],
-                 aVL: [],
-                 aVF: [],
-                 V1: [],
-                 V2: [],
-                 V3: [],
-                 V4: [],
-                 V5: [],
-                 V6: [],
-                 r_peaks: [],
-                 r_peaks_size: int,
-                 beat_hr: [],
-                 beat_type: [],
-                 type: [],
-                 arrhythmia_events: [],
-                 ecg: [] = None,
-                 ):
+    def __init__(self, I: [], II: [], III: [], aVR: [], aVL: [], aVF: [], V1: [], V2: [], V3: [], V4: [], V5: [], V6: [], r_peaks: [], r_peaks_size: int, beat_hr: [], beat_type: [], type: [], arrhythmia_events: [], ecg: [] = None):
         self.I: [] = I
         self.II: [] = II
         self.III: [] = III
@@ -112,7 +92,7 @@ def process1(ecg: []):
     ignored = np.zeros(len(ecg)).astype(int).tolist()
     out = process0(flags, ecg, ignored, ignored, ignored, ignored, ignored, ignored, ignored, ignored, ignored, ignored, ignored)
     out.ecg = out.I
-    fields = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6']
+    fields = ["I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4", "V5", "V6"]
     for field in fields:
         del out.__dict__[field]
     return out
@@ -195,9 +175,7 @@ def process0(flags, I: [], II: [], III: [], aVR: [], aVL: [], aVF: [], V1: [], V
     BeatType = (ctypes.c_int * len(BeatType))(*BeatType)
 
     # 调用
-    r = lib.getHeartRate(id, I, II, III, aVR, aVL, aVF, V1, V2, V3, V4, V5, V6, in_size,
-                         flags,
-                         out_peak, out_peak_size_ptr, BeatHr, BeatType)
+    r = lib.getHeartRate(id, I, II, III, aVR, aVL, aVF, V1, V2, V3, V4, V5, V6, in_size, flags, out_peak, out_peak_size_ptr, BeatHr, BeatType)
 
     out_I = np.array(list(I)).tolist()
     out_II = np.array(list(II)).tolist()
@@ -217,25 +195,26 @@ def process0(flags, I: [], II: [], III: [], aVR: [], aVL: [], aVF: [], V1: [], V
 
     out_BeatHr = np.array(list(BeatHr))[:len_r_peaks].tolist()
     out_BeatType = BeatType[:len_r_peaks]
-    result = ParamOut(I=out_I,
-                      II=out_II,
-                      III=out_III,
-                      aVR=out_aVR,
-                      aVL=out_aVL,
-                      aVF=out_aVF,
-                      V1=out_V1,
-                      V2=out_V2,
-                      V3=out_V3,
-                      V4=out_V4,
-                      V5=out_V5,
-                      V6=out_V6,
-                      r_peaks=out_peaks,
-                      r_peaks_size=len_r_peaks,
-                      beat_hr=out_BeatHr,
-                      beat_type=out_BeatType,
-                      type=[_get_type(v) for v in out_BeatType],
-                      arrhythmia_events=_find_ranges(out_BeatType, r_peaks=out_peaks)
-                      )
+    result = ParamOut(
+        I=out_I,
+        II=out_II,
+        III=out_III,
+        aVR=out_aVR,
+        aVL=out_aVL,
+        aVF=out_aVF,
+        V1=out_V1,
+        V2=out_V2,
+        V3=out_V3,
+        V4=out_V4,
+        V5=out_V5,
+        V6=out_V6,
+        r_peaks=out_peaks,
+        r_peaks_size=len_r_peaks,
+        beat_hr=out_BeatHr,
+        beat_type=out_BeatType,
+        type=[_get_type(v) for v in out_BeatType],
+        arrhythmia_events=_find_ranges(out_BeatType, r_peaks=out_peaks),
+    )
     lib.freeDevice(id)
     return result
 
@@ -261,7 +240,8 @@ def _find_ranges(arr: [], r_peaks: []):
 
     start = 0  # 连续序列的开始索引
     for i in range(1, len(arr)):
-        if _get_type(arr[i]) == 'N': continue
+        if _get_type(arr[i]) == "N":
+            continue
         # 如果当前元素与前一个元素不同，或者到达数组末尾
         if arr[i] != arr[i - 1] or i == len(arr) - 1:
             if i - start > 1 and arr[start] != 1:  # 确保是连续的序列且不是1
@@ -273,27 +253,15 @@ def _find_ranges(arr: [], r_peaks: []):
     return result
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     print("\n")
 
-    base_dir = './tmp/'
+    base_dir = "./tmp/"
 
     for i in range(100):
-        filename = f'{base_dir}/ecg_array12.json'
+        filename = f"{base_dir}/ecg_array12.json"
         ecg = utils.read_as_json(filename)
-        result = process12(I=ecg['I'],
-                           II=ecg['II'],
-                           III=ecg['III'],
-                           aVR=ecg['aVR'],
-                           aVL=ecg['aVL'],
-                           aVF=ecg['aVF'],
-                           V1=ecg['V1'],
-                           V2=ecg['V2'],
-                           V3=ecg['V3'],
-                           V4=ecg['V4'],
-                           V5=ecg['V5'],
-                           V6=ecg['V6'],
-                           )
+        result = process12(I=ecg["I"], II=ecg["II"], III=ecg["III"], aVR=ecg["aVR"], aVL=ecg["aVL"], aVF=ecg["aVF"], V1=ecg["V1"], V2=ecg["V2"], V3=ecg["V3"], V4=ecg["V4"], V5=ecg["V5"], V6=ecg["V6"])
 
         # filename = f'{base_dir}/ecg.txt'
         # ecg = utils.read_as_json(filename)
