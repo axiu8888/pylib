@@ -1441,7 +1441,15 @@ class CmdGenerator:
         :param device_id: 设备ID
         :return: 返回指令
         """
-        return self.wrap(device_id, 0x11, binary.to_bytes(device_id))
+        return self.wrap(device_id, 0x11, binary.hex_to_bytes(device_id))
+
+    def start_circle(self, device_id: str):
+        """ 开始加圈 """
+        return parser.set_check_sum(self.generate(device_id, 0xC1, 14))
+
+    def stop_circle(self, device_id: str):
+        """ 停止加圈 """
+        return parser.set_check_sum(self.generate(device_id, 0xC3, 14))
 
 
 cmdGenerator = CmdGenerator()
